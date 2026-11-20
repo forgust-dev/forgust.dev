@@ -1,0 +1,5 @@
+{
+  "title": "Security",
+  "icon": "ShieldCheck",
+  "pages": ["index", "scanners", "tokens", "two-factor"]
+}

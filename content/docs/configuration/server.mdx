@@ -1,0 +1,30 @@
+---
+title: Server
+description: Listen addresses, external URL, SSH, data directory and roles.
+---
+
+Settings for this page live in the `[server]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Addresses and URLs
+
+`listen`, `external_url`, `ssh_listen`, `ssh_external`.
+
+## Data directory
+
+`data_dir`: repositories, the secret key, the SSH host key, the code index.
+
+## Roles
+
+`roles = ["api", "worker", "storage"]`: running everything in one process or splitting them.
+
+## Commit identity
+
+`commit_name` and `commit_email` for merges, squashes and rebases.
+
+## Trusted proxies
+
+`trusted_proxies`: whose `X-Forwarded-For` is believed.

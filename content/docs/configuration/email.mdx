@@ -1,0 +1,22 @@
+---
+title: Email
+description: Send notifications, invitations and password resets over SMTP.
+---
+
+Settings for this page live in the `[email]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## SMTP URL
+
+`smtps://` (TLS), `smtp://…?tls=required` (STARTTLS), plain `smtp://` for a local relay only.
+
+## Sender address
+
+`from`.
+
+## Testing with Mailpit
+
+The mail catcher in the development compose file.

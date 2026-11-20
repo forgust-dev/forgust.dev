@@ -1,0 +1,55 @@
+---
+title: Configuration overview
+description: How Forgust reads its configuration from a file and the environment.
+icon: Settings2
+---
+
+Forgust reads a TOML file, then lets environment variables override any key.
+
+## The configuration file
+
+By default Forgust reads `./forgust.toml` when it exists. Point it elsewhere with
+`--config` or `FORGUST_CONFIG`:
+
+```bash
+forgust --config /etc/forgust/forgust.toml serve
+```
+
+Start from
+[`forgust.example.toml`](https://github.com/forgust-dev/forgust/blob/main/forgust.example.toml),
+which documents every key.
+
+## Environment variables
+
+Every key can be set as `FORGUST_<SECTION>__<KEY>` (two underscores between section
+and key):
+
+| Key | Environment variable |
+| --- | --- |
+| `database.url` | `FORGUST_DATABASE__URL` |
+| `server.external_url` | `FORGUST_SERVER__EXTERNAL_URL` |
+| `ai_review.enabled` | `FORGUST_AI_REVIEW__ENABLED` |
+
+## Checking the effective configuration
+
+```bash
+forgust config
+```
+
+prints the configuration after the file and the environment are merged.
+
+## Sections
+
+<Cards>
+  <Card title="Server" href="/docs/configuration/server" />
+  <Card title="Database" href="/docs/configuration/database" />
+  <Card title="Storage" href="/docs/configuration/storage" />
+  <Card title="Authentication" href="/docs/configuration/authentication" />
+  <Card title="Email" href="/docs/configuration/email" />
+  <Card title="Reverse proxy and TLS" href="/docs/configuration/reverse-proxy" />
+  <Card title="Logs and telemetry" href="/docs/configuration/telemetry" />
+  <Card title="Code search" href="/docs/configuration/code-search" />
+  <Card title="AI review" href="/docs/configuration/ai-review" />
+</Cards>
+
+The full list of keys is in the [configuration reference](/docs/reference/configuration).

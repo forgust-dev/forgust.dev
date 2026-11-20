@@ -1,0 +1,30 @@
+---
+title: Storage
+description: "Where Forgust keeps blobs: local disk or S3-compatible object storage."
+---
+
+Settings for this page live in the `[blobs]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Local disk
+
+`backend = "local"`, under `data_dir`.
+
+## S3-compatible storage
+
+`backend = "s3"`, bucket and endpoint (AWS, MinIO, Garage, R2…).
+
+## What goes where
+
+Repositories, LFS objects, CI artifacts and logs, registry layers, Pages.
+
+## Git processes
+
+`storage.max_git_processes`.
+
+## Rate limits
+
+`limits.anonymous_heavy_reads_per_minute`.

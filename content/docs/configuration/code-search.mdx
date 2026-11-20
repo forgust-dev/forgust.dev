@@ -1,0 +1,26 @@
+---
+title: Code search
+description: The index behind search inside files.
+---
+
+Settings for this page live in the `[code_search]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## How the index works
+
+Each project's default branch, on this server's disk, updated after pushes.
+
+## Options
+
+`index_dir`, `max_file_bytes`, `query_timeout_ms`.
+
+## Rebuilding the index
+
+Safe to delete; rebuilt in the background, or Admin > Background jobs > `reindex_code`.
+
+## Limits
+
+Only the default branch, not other branches or tags.

@@ -1,0 +1,15 @@
+{
+  "title": "Forgust",
+  "pages": [
+    "index",
+    "getting-started",
+    "configuration",
+    "guides",
+    "ci-cd",
+    "security",
+    "administration",
+    "integrations",
+    "reference",
+    "project"
+  ]
+}

@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Forgust palette, taken from the app (web/src/styles.css): warm paper in light,
+   ink in dark, the logo's orange as the accent. */
+@theme {
+  --color-fd-background: #f9f7f4;
+  --color-fd-foreground: #1c1915;
+  --color-fd-muted: #f3eee7;
+  --color-fd-muted-foreground: #554e46;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #1c1915;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #1c1915;
+  --color-fd-border: #e8e2da;
+  --color-fd-primary: #b84a00;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #f3eee7;
+  --color-fd-secondary-foreground: #1c1915;
+  --color-fd-accent: #f3eee7;
+  --color-fd-accent-foreground: #1c1915;
+  --color-fd-ring: #ff6500;
+
+  --color-brand: #ff6500;
+  --color-brand-ink: #b84a00;
+  --color-brand-soft: #fdeee3;
+}
+
+.dark {
+  --color-fd-background: #0d0e12;
+  --color-fd-foreground: #f5f5f6;
+  --color-fd-muted: #17191f;
+  --color-fd-muted-foreground: #9ca3af;
+  --color-fd-popover: #17191f;
+  --color-fd-popover-foreground: #f5f5f6;
+  --color-fd-card: #13151a;
+  --color-fd-card-foreground: #f5f5f6;
+  --color-fd-border: #262a32;
+  --color-fd-primary: #ff6500;
+  --color-fd-primary-foreground: #0d0e12;
+  --color-fd-secondary: #17191f;
+  --color-fd-secondary-foreground: #f5f5f6;
+  --color-fd-accent: #22252d;
+  --color-fd-accent-foreground: #f5f5f6;
+  --color-fd-ring: #ff6500;
+
+  --color-brand-ink: #ff6500;
+  --color-brand-soft: #391e0f;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+/* headings in the docs use the display face, like the app */
+#nd-page h1,
+#nd-page h2,
+#nd-page h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}

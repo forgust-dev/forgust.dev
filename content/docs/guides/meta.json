@@ -1,0 +1,5 @@
+{
+  "title": "Using Forgust",
+  "icon": "BookOpen",
+  "pages": ["repositories", "merge-requests", "issues", "notifications", "groups-and-permissions"]
+}

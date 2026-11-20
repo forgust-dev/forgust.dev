@@ -1,0 +1,5 @@
+{
+  "title": "Project",
+  "icon": "Heart",
+  "pages": ["roadmap", "contributing", "security-policy"]
+}

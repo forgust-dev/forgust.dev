@@ -1,0 +1,14 @@
+{
+  "title": "CI/CD",
+  "icon": "Workflow",
+  "pages": [
+    "index",
+    "runners",
+    "gitlab-ci-compatibility",
+    "variables-and-secrets",
+    "environments",
+    "pages",
+    "container-registry",
+    "dependency-updates"
+  ]
+}

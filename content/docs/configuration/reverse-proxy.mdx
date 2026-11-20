@@ -1,0 +1,34 @@
+---
+title: Reverse proxy and TLS
+description: Serve Forgust over https behind nginx, Caddy or Traefik.
+---
+
+Settings for this page live in the `[server]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Why https matters
+
+Passkeys, secure cookies, and Docker only speaking plain HTTP to `localhost` registries.
+
+## Caddy
+
+Example configuration.
+
+## nginx
+
+Example configuration, body size for pushes and registry layers.
+
+## Traefik
+
+Example labels.
+
+## SSH
+
+Exposing port 2222, or another port, and `ssh_external`.
+
+## An in-house certificate authority
+
+`security.ca_file`.

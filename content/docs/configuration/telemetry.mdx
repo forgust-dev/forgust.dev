@@ -1,0 +1,26 @@
+---
+title: Logs and telemetry
+description: Logs, metrics, traces and error reporting.
+---
+
+Settings for this page live in the `[telemetry]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Logs
+
+`log_format`: text or JSON.
+
+## Prometheus metrics
+
+`/metrics` and `metrics_token`.
+
+## OpenTelemetry traces
+
+`otlp_endpoint`.
+
+## Error reporting
+
+`sentry_dsn` (Sentry, GlitchTip, or anything speaking its protocol).

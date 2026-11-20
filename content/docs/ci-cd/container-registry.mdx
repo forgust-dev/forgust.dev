@@ -1,0 +1,27 @@
+---
+title: Container registry
+description: A built-in OCI registry at /v2/.
+icon: Container
+---
+
+Each project has a container registry, served at `/v2/` on the host of `external_url`.
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Pushing and pulling images
+
+`docker login`, tags, CI usage.
+
+## Configuration
+
+The `[registry]` section: `enabled`, `max_blob_bytes`, `token_ttl_secs`.
+
+## TLS
+
+Docker speaks plain HTTP only to `localhost`: serve Forgust over TLS.
+
+## Cleaning up
+
+Deleting tags and storage.

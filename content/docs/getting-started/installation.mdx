@@ -1,0 +1,83 @@
+---
+title: Installation
+description: Run Forgust in production next to PostgreSQL.
+icon: Server
+---
+
+Forgust ships as a container image for **amd64** and **arm64**:
+`ghcr.io/forgust-dev/forgust`. It needs **PostgreSQL 17 or newer**, and optionally an
+S3-compatible bucket.
+
+## Requirements
+
+<Callout type="warn" title="Work in progress">
+  Sizing guidance (CPU, memory, disk) is coming.
+</Callout>
+
+- PostgreSQL 17+
+- A host name served over **https**: security keys, passkeys and the container
+  registry need it (see [Reverse proxy and TLS](/docs/configuration/reverse-proxy))
+- Ports for HTTP (8080) and SSH (2222)
+
+## Docker Compose
+
+```yaml title="compose.yml"
+services:
+  forgust:
+    image: ghcr.io/forgust-dev/forgust:0.5
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["8080:8080", "2222:2222"]
+    environment:
+      FORGUST_DATABASE__URL: postgres://forgust:change-me@db:5432/forgust
+      FORGUST_SERVER__EXTERNAL_URL: https://git.example.com
+      FORGUST_SERVER__SSH_EXTERNAL: git.example.com:2222
+    volumes: [forgust-data:/var/lib/forgust]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: forgust, POSTGRES_PASSWORD: change-me, POSTGRES_DB: forgust }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U forgust"], interval: 5s }
+    volumes: [db-data:/var/lib/postgresql/data]
+volumes: { forgust-data: {}, db-data: {} }
+```
+
+```bash
+docker compose up -d
+```
+
+## The first administrator
+
+On first start, the log prints a one-time setup link:
+
+```bash
+docker compose logs forgust | grep setup
+```
+
+## Verify the image
+
+Releases are signed and carry an SBOM. See
+[Verifying a release](/docs/project/security-policy#verifying-a-release).
+
+## Build your own image
+
+```bash
+docker build -t forgust .
+```
+
+## What to keep safe
+
+Back up `/var/lib/forgust/secret.key`, the SSH host key next to it, and the S3
+bucket if you use one, on top of [regular backups](/docs/administration/backups).
+
+## Next steps
+
+<Cards>
+  <Card title="Configuration" href="/docs/configuration" />
+  <Card title="Register a runner" href="/docs/ci-cd/runners" />
+</Cards>

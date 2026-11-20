@@ -1,0 +1,27 @@
+import { createGetUrl } from 'fumadocs-core/source';
+
+export const appName = 'Forgust';
+export const appDescription =
+  'A fast, self-hosted code forge written in Rust: Git hosting, code review, issues, CI/CD, a container registry and Pages in a single binary next to Postgres.';
+export const siteUrl = 'https://forgust.dev';
+export const docsRoute = '/docs';
+export const docsImageRoute = '/og/docs';
+
+/** The repository of this site (for "Edit on GitHub" links). */
+export const gitConfig = {
+  user: 'forgust-dev',
+  repo: 'forgust.dev',
+  branch: 'main',
+};
+
+/** The Forgust repository itself. */
+export const productRepoUrl = 'https://github.com/forgust-dev/forgust';
+export const currentVersion = '0.5';
+
+const getImageUrl = createGetUrl(docsImageRoute);
+
+export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
+  const segments = [...page.slugs, 'image.png'];
+
+  return { segments, url: getImageUrl(segments, page.locale) };
+}

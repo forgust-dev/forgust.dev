@@ -1,0 +1,68 @@
+---
+title: Quick start
+description: Try Forgust with Postgres, S3 storage, a mail catcher, a runner and demo data.
+icon: Zap
+---
+
+This starts a complete Forgust on your machine, fills it with users, projects, merge
+requests and pipelines, and gets you clicking around in a few minutes. To run Forgust
+for your team, follow [Installation](/docs/getting-started/installation) instead.
+
+You need **Docker** with Compose, **Git** and **Python 3**.
+
+<Steps>
+<Step>
+
+### Clone the repository
+
+```bash
+git clone https://github.com/forgust-dev/forgust && cd forgust
+```
+
+</Step>
+<Step>
+
+### Set your machine's address
+
+CI jobs run in containers and must reach Forgust, so use your machine's address, not
+`localhost`:
+
+```bash
+export FORGUST_HOST=192.0.2.10
+```
+
+</Step>
+<Step>
+
+### Start everything
+
+Forgust with Postgres, S3 storage, a mail catcher and a runner:
+
+```bash
+docker compose up -d --build
+```
+
+</Step>
+<Step>
+
+### Add demo data
+
+Fill it with users, projects, merge requests and pipelines. The script prints the
+accounts you can sign in with.
+
+```bash
+python3 deploy/seed.py
+```
+
+</Step>
+</Steps>
+
+The app is at **http://$FORGUST_HOST:8080**, and the emails it sends at
+**http://$FORGUST_HOST:8027**.
+
+## Next steps
+
+<Cards>
+  <Card title="Install for production" href="/docs/getting-started/installation" />
+  <Card title="First steps" href="/docs/getting-started/first-steps" />
+</Cards>

@@ -1,0 +1,37 @@
+---
+title: Command line
+description: The forgust binary and its commands.
+icon: Terminal
+---
+
+```
+forgust [--config FILE] <COMMAND>
+```
+
+`--config` (or `FORGUST_CONFIG`) picks the configuration file; the default is
+`./forgust.toml` when present. `FORGUST_*` environment variables override it.
+
+| Command | What it does |
+| --- | --- |
+| `forgust serve` | Run the server, with the roles in `server.roles`. |
+| `forgust migrate` | Apply database migrations and exit. |
+| `forgust admin create-user` | Create a user (the first administrator, typically). |
+| `forgust backup --output DIR` | Back up the database and all repositories into a new directory under `DIR`. |
+| `forgust restore --input DIR` | Restore a backup into an empty database and repositories directory. |
+| `forgust config` | Print the effective configuration. |
+| `forgust health` | Exit 0 when the local server answers `/health` (container health checks). |
+| `forgust openapi` | Print the OpenAPI document. |
+| `forgust hook <name>` | Git hook entry point (called by git, not by people). |
+
+## `forgust admin create-user`
+
+```bash
+forgust admin create-user --username alice --email alice@example.com --admin
+```
+
+| Flag | Description |
+| --- | --- |
+| `--username` | The username. |
+| `--email` | The email address. |
+| `--password` | The password; or `FORGUST_ADMIN_PASSWORD`. |
+| `--admin` | Make the user an administrator. |

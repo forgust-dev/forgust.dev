@@ -1,0 +1,16 @@
+{
+  "title": "Configuration",
+  "icon": "Settings2",
+  "pages": [
+    "index",
+    "server",
+    "database",
+    "storage",
+    "authentication",
+    "email",
+    "reverse-proxy",
+    "telemetry",
+    "code-search",
+    "ai-review"
+  ]
+}

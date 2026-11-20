@@ -1,0 +1,44 @@
+import { RootProvider } from 'fumadocs-ui/provider/next';
+import type { Metadata } from 'next';
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
+import { appDescription, appName, siteUrl } from '@/lib/shared';
+import './global.css';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' });
+const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: `${appName}: a fast, self-hosted code forge`,
+    template: `%s | ${appName}`,
+  },
+  description: appDescription,
+  icons: {
+    icon: [
+      { url: '/favicon-light.ico', media: '(prefers-color-scheme: light)' },
+      { url: '/favicon-dark.ico', media: '(prefers-color-scheme: dark)' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
+  openGraph: {
+    siteName: appName,
+    images: '/social-preview.png',
+  },
+  twitter: { card: 'summary_large_image' },
+};
+
+export default function Layout({ children }: LayoutProps<'/'>) {
+  return (
+    <html
+      lang="en"
+      className={`${inter.variable} ${bricolage.variable} ${jetbrains.variable} font-sans`}
+      suppressHydrationWarning
+    >
+      <body className="flex flex-col min-h-screen">
+        <RootProvider>{children}</RootProvider>
+      </body>
+    </html>
+  );
+}

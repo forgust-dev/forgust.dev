@@ -1,0 +1,27 @@
+---
+title: CI/CD overview
+description: Pipelines on GitLab Runner, with your existing .gitlab-ci.yml.
+icon: Workflow
+---
+
+Forgust runs pipelines on [GitLab Runner](https://docs.gitlab.com/runner/) (any executor; Docker is tested). Your `.gitlab-ci.yml` files work unchanged within a documented subset, and anything outside it fails with a clear error.
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Pipelines
+
+Stages, `needs` graphs, live logs.
+
+## Artifacts and test reports
+
+Artifacts, expiry, JUnit reports.
+
+## Triggers
+
+Pushes, merge requests, schedules, manual and delayed jobs, child pipelines.
+
+## Settings
+
+The `[ci]` section: `max_artifact_bytes`, `default_artifact_expire_in`, `stuck_timeout_secs`, `max_trace_bytes`.

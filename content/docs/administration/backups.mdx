@@ -1,0 +1,33 @@
+---
+title: Backups and restore
+description: Back up and restore the database and repositories.
+icon: Archive
+---
+
+`forgust backup` and `forgust restore` cover the database and the repositories.
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## What a backup holds
+
+The database and the repositories.
+
+## What it does not
+
+`/var/lib/forgust/secret.key`, the SSH host key next to it, the S3 bucket, the code index.
+
+## Taking a backup
+
+`forgust backup --output DIR`, or from the UI.
+
+## Restoring
+
+`forgust restore --input DIR`, into an empty database and repositories directory.
+
+## Running pg_dump through Docker
+
+The `[backup]` section.
+
+## Scheduling backups

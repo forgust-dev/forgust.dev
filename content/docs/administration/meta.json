@@ -1,0 +1,5 @@
+{
+  "title": "Administration",
+  "icon": "Wrench",
+  "pages": ["users", "storage-and-quotas", "backups", "monitoring", "instance-settings"]
+}

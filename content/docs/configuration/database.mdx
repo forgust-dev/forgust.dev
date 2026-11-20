@@ -1,0 +1,26 @@
+---
+title: Database
+description: Connect Forgust to PostgreSQL 17 or newer.
+---
+
+Settings for this page live in the `[database]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/reference/configuration).
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Requirements
+
+PostgreSQL 17+, one database, one role that owns it.
+
+## Connection URL
+
+`url` and `max_connections`.
+
+## Migrations
+
+Applied on start, or with `forgust migrate`.
+
+## Background jobs
+
+The job queue (graphile_worker) lives in the same database.

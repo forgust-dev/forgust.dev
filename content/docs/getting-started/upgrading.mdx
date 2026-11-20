@@ -1,0 +1,30 @@
+---
+title: Upgrading
+description: Move to a new Forgust release safely.
+---
+
+Forgust follows semantic versioning; while it is in 0.x, a minor release can carry breaking changes, always listed in its release notes.
+
+<Callout type="warn" title="Work in progress">
+  This page is a skeleton: the outline is here, the content is coming.
+</Callout>
+
+## Before you upgrade
+
+Read the release notes, take a [backup](/docs/administration/backups).
+
+## Upgrade with Docker Compose
+
+Change the image tag, `docker compose pull && docker compose up -d`.
+
+## Database migrations
+
+Applied on start, or ahead of time with `forgust migrate`.
+
+## Rolling back
+
+Restore the backup taken before the upgrade.
+
+## New release notices
+
+The administrator notice when a new release is out, and how to turn it off.

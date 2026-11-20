@@ -1,0 +1,183 @@
+---
+title: Configuration reference
+description: Every key of forgust.toml, with its default.
+icon: FileCog
+---
+
+{/* Generated from forgust.example.toml in the Forgust repository. */}
+
+Every key can also be set as an environment variable, `FORGUST_<SECTION>__<KEY>`
+(for example `FORGUST_DATABASE__URL`). Keys marked *optional* are unset by default.
+See the [configuration overview](/docs/configuration) for how the file and the
+environment combine.
+
+## `[server]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `listen` | `"0.0.0.0:8080"` |  |
+| `external_url` | `"http://localhost:8080"` | what browsers type; its host is the relying party for security keys and passkeys (over https, or on localhost: off otherwise; changing the host invalidates them) |
+| `ssh_listen` | `"0.0.0.0:2222"` |  |
+| `ssh_external` | `"localhost:2222"` |  |
+| `data_dir` | `"./data"` |  |
+| `static_dir` | `"./web/dist"` |  |
+| `roles` | `["api", "worker", "storage"]` |  |
+| `commit_name` | `"Forgust"` | identity of commits Forgust makes (merge, squash, rebase) |
+| `commit_email` | `"noreply@forgust.local"` |  |
+| `trusted_proxies` | `["127.0.0.0/8", "::1/128"]` | proxies whose X-Forwarded-For is believed (client IP for rate limits and audit); add your load balancer's network when it is not on this host (else every client looks like the proxy and shares one budget of failed sign-ins) |
+
+## `[database]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `url` | `"postgres://forgust:forgust@localhost:5432/forgust"` |  |
+| `max_connections` | `20` |  |
+
+## `[blobs]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `backend` | `"local"` | or "s3" |
+
+## `[security]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `secret_key` | `""` | base64 of 32 random bytes; generated into &lt;data_dir>/secret.key when empty |
+| `cookie_secure` | `false` | cookies are Secure anyway when external_url is https |
+| `image_proxy` | `true` | Markdown images from other sites load through /-/image/ (viewers' addresses stay private, and the page's CSP allows images from this server only) |
+| `ca_file` | `""` | PEM file of certificate authorities to trust on top of the usual ones (an in-house CA), for every TLS connection the server opens: webhooks, the image proxy, imports, OIDC, SMTP, S3, Sentry, the database and its backups. Not for what runs outside the server (CI jobs, Renovate); e.g. "/etc/forgust/ca.pem" |
+
+## `[telemetry]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `log_format` | `"text"` | or "json" |
+| `otlp_endpoint` | `""` | e.g. "http://otel-collector:4317" |
+| `sentry_dsn` | `""` | panics and error logs go to Sentry (or GlitchTip, or any server speaking its protocol), with the Forgust version; empty: nothing is sent. An error's text can name hosts, paths, users and repositories; e.g. "https://&lt;key>@sentry.example.com/1" |
+| `sentry_environment` | `"production"` |  |
+| `metrics` | `true` |  |
+| `metrics_token` | `""` | set it to require "Authorization: Bearer &lt;token>" on /metrics (else anyone who can reach the server reads it) |
+
+## `[features]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `ci_job_token_git_http` | `true` |  |
+| `webhooks_allow_local` | `false` | true lets webhooks reach private/loopback addresses (SSRF risk) |
+| `image_proxy_allow_local` | `false` | true lets any Markdown image reach them through the proxy (tests only) |
+| `imports_allow_local` | `false` | true lets imports reach a forge on a private address (an in-house GitLab) |
+
+## `[storage]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `max_git_processes` | `0` | git processes at once (clones, archives, blame...); 0: 4 per core, at least 16 |
+
+## `[limits]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `anonymous_heavy_reads_per_minute` | `60` | blame, history and archives per anonymous client |
+
+## `[ci]`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `long_poll_secs` | `20` | jobs/request waits this long for work before 204 |
+| `trace_update_interval_secs` | `3` | runner log updates (1 s while a cancel is pending) |
+| `max_artifact_bytes` | `1073741824` |  |
+| `max_artifact_bytes_per_project` | `21474836480` | 20 GiB of artifacts per project (0: no limit) |
+| `default_artifact_expire_in` | `"30 days"` |  |
+| `stuck_timeout_secs` | `3600` | fail running jobs whose runner is silent this long |
+| `max_trace_bytes` | `104857600` | a job whose log grows past this fails |
+
+## `[registry]`
+
+the container registry at /v2/ on external_url's host (ADR-0022); Docker talks plain HTTP only to localhost, so serve Forgust over TLS
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` |  |
+| `max_blob_bytes` | `10737418240` | largest image layer |
+| `token_ttl_secs` | `900` |  |
+
+## `[code_search]`
+
+search inside files: an index of each project's default branch on this server's disk, updated after pushes. It can be deleted at any time: it is rebuilt in the background (also: Admin > Background jobs > "reindex_code"). Not part of backups.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` |  |
+| `index_dir` | *optional* | default: &lt;data_dir>/code-index; every process of the instance must see it. Example: `"/var/lib/forgust/code-index"`. |
+| `max_file_bytes` | `1048576` | larger files are not indexed (binary files and LFS pointers never are) |
+| `query_timeout_ms` | `2000` | a search answers with what it found after this long, and says there is more |
+
+## `[renovate]`
+
+built-in Renovate (ADR-0023): projects turn on "Dependency updates" and Forgust runs Renovate as a CI job on these runners, with a bot of the project
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` |  |
+| `image` | `"renovate/renovate:44.226.3"` |  |
+| `tags` | `[]` | runner tags for the job (instance runners only) |
+| `max_concurrent` | `2` | runs at once on the instance |
+| `timeout_secs` | `3600` |  |
+| `onboarding_config` | *optional* | Example: `'{"extends": ["config:recommended"]}'`. |
+| `github_com_token` | *optional* | changelogs from github.com; a token with NO scopes. Example: `"ghp_..."`. |
+
+## `[ai_review]`
+
+AI review of merge requests: a "Request AI review" button runs a job on these runners, with the reviewer image (crates/forgust-reviewer, released with Forgust), that sends the merge request's changes to base_url, and posts what the model says as comments of a bot of the project. Off by default: THE CODE OF REVIEWED MERGE REQUESTS IS SENT TO base_url. Also in Admin > AI review.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `false` |  |
+| `provider` | `"openai"` | openai: any OpenAI-compatible /chat/completions (OpenAI, Ollama, vLLM, llama.cpp) |
+| `base_url` | `""` | reached from the runners, e.g. "http://ollama:11434/v1" |
+| `model` | `""` | e.g. "qwen2.5-coder:32b" |
+| `api_key` | *optional* | masked in the job; none for a local model. Example: `"sk-..."`. |
+| `tags` | `[]` | runner tags for the job (instance runners only) |
+| `max_concurrent` | `2` | reviews at once on the instance |
+| `timeout_secs` | `900` |  |
+| `max_comments` | `10` | line comments one review may post |
+| `image` | *optional* | the server's version; runs `forgust-review`. Example: `"ghcr.io/forgust-dev/forgust-reviewer:<version>"`. |
+| `ca_pem` | *optional* | when the endpoint uses an in-house CA. Example: `"-----BEGIN CERTIFICATE-----..."`. |
+
+## `[email]`
+
+smtps://user:pass@smtp.example.com:465 (TLS) or smtp://user:pass@smtp.example.com:587?tls=required (STARTTLS). A bare smtp://host:port sends in plain text: only for a local relay or mailpit (smtp://127.0.0.1:1026 with compose.dev.yml). Empty disables email.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `smtp_url` | `""` |  |
+| `from` | `"Forgust <noreply@example.com>"` |  |
+
+## `[backup]`
+
+The database password goes to these as PGPASSWORD (never on the command line). Through docker, pass it on: pg_dump = "docker exec -i -e PGPASSWORD db pg_dump"
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `pg_dump` | `"pg_dump"` |  |
+| `pg_restore` | `"pg_restore"` |  |
+
+## `[oidc.<name>]`
+
+One table per OpenID Connect provider, e.g. `[oidc.dex]`. A local account is linked to a provider by its owner, signed in: Your settings > Password & 2FA.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `display_name` | — | Example: `"Company SSO"`. |
+| `issuer` | — | Example: `"https://sso.example.com"`. |
+| `client_id` | — | Example: `"forgust"`. |
+| `client_secret` | — | Example: `"..."`. |
+| `auto_create` | — | Example: `true`. |
+| `link_existing_by_email` | — | only safe when admins manage accounts and sign-up is off. Example: `false`. |
+| `allowed_groups` | — | Someone with a local account links it themselves, signed in: Your settings > Password & 2FA. Only members of these groups may come in through this provider (empty: anyone it lets through). The ID token must carry the claim: most providers want a scope for it. Example: `["engineering"]`. |
+| `groups_claim` | — | Example: `"groups"`. |
+| `scopes` | — | Example: `["openid", "email", "profile", "groups"]`. |
+| `admin_groups` | — | Members of these groups are administrators, the others who sign in through the provider are not (set at each sign-in; the last administrator keeps the rights). Example: `["forgust-admins"]`. |
+| `sync_profile` | — | take name and verified email from the provider at each sign-in. Example: `false`. |
+
