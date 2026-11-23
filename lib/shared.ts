@@ -18,6 +18,9 @@ export const gitConfig = {
 export const productRepoUrl = 'https://github.com/forgust-dev/forgust';
 export const currentVersion = '0.5';
 
+/** The host shown in API examples: the OpenAPI document names no server. */
+export const apiExampleServer = 'https://forgust.example.com';
+
 const getImageUrl = createGetUrl(docsImageRoute);
 
 export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
