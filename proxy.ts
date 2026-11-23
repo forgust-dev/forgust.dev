@@ -1,13 +1,18 @@
 import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
 import { type NextRequest, NextResponse } from 'next/server';
-import { docsRoute } from '@/lib/shared';
+import { apiRoute, docsRoute } from '@/lib/shared';
 
-const { rewrite: rewriteDocs } = rewritePath(`${docsRoute}{/*path}`, `/llms.mdx${docsRoute}{/*path}.md`);
+const rewrites = [docsRoute, apiRoute].map(
+  (route) => rewritePath(`${route}{/*path}`, `/llms.mdx${route}{/*path}.md`).rewrite,
+);
 
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // files like `/docs/page.md` are served by the rewrites of the Next.js config
-  const result = isMarkdownPreferred(request) && !/\.(md|txt)$/.test(pathname) && rewriteDocs(pathname);
+  const result =
+    isMarkdownPreferred(request) &&
+    !/\.(md|txt)$/.test(pathname) &&
+    rewrites.reduce<string | false>((found, rewrite) => found || rewrite(pathname), false);
 
   if (result) {
     return NextResponse.rewrite(new URL(result, request.nextUrl), {

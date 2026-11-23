@@ -1,10 +1,59 @@
 ---
 title: API reference
-description: Every operation of Forgust's REST API (v1), from its OpenAPI document.
+description: Every operation of Forgust's REST API (v1), grouped by what it works on.
 ---
 
-One page per operation, grouped as in the sidebar. The pages are drawn from the OpenAPI document of
-Forgust 0.6.0, the one `forgust openapi` prints.
+One page per operation, drawn from the OpenAPI document of Forgust 0.6.0, the one `forgust openapi`
+prints. The GitLab-compatible `/api/v4` subset and `glab` are covered in [REST API](/docs/integrations/api).
 
-- Routes are under `/api/v1` of your instance; the examples use `https://forgust.example.com`.
-- Tokens, the GitLab-compatible `/api/v4` subset and `glab` are covered in [REST API](/docs/integrations/api).
+## Requests
+
+Routes are under `/api/v1` of your instance; the examples use `https://forgust.example.com`. Bodies
+are JSON, apart from uploads and downloads.
+
+A `{id}` in a route takes a numeric ID or the URL-encoded full path of the project or group: `42`, or
+`my-group%2Fmy-project`.
+
+## Authentication
+
+Send a personal access token (`fgpat-…`) in a `PRIVATE-TOKEN` header, or as a bearer token:
+
+```bash
+curl -H "PRIVATE-TOKEN: fgpat-…" https://forgust.example.com/api/v1/user
+curl -H "Authorization: Bearer fgpat-…" https://forgust.example.com/api/v1/user
+```
+
+- A token with the `api` scope reads and writes as its user; one with `read_api` only reads.
+- Changes to the account itself, such as its password, keys, tokens or two-factor methods, need a
+  browser session: with a token, they answer `403`.
+- Deploy tokens and CI/CD job tokens are refused.
+- A request without credentials is anonymous.
+
+## Lists
+
+Paginated lists take `page`, from 1, and `per_page`: 20 by default, 100 at most. Some, such as branches
+and releases, also send the total in an `X-Total` header.
+
+## Errors
+
+An error has an HTTP status and a JSON body: a stable `error` code, and a `message` for people.
+
+```json
+{ "error": "not_found", "message": "not found" }
+```
+
+| Status | `error`             | When                                                                    |
+| ------ | ------------------- | ----------------------------------------------------------------------- |
+| 400    | `bad_request`       | The request is invalid: the message says why.                           |
+| 401    | `unauthorized`      | The credentials are missing or invalid.                                 |
+| 403    | `forbidden`         | The token's scope, or your role, does not allow it.                     |
+| 404    | `not_found`         | It does not exist, or you cannot see it.                                |
+| 409    | `conflict`          | It already exists, or conflicts with what does.                         |
+| 413    | `too_large`         | The body is too large.                                                  |
+| 429    | `too_many_requests` | Too many tries (sign-ins, or anonymous expensive reads): wait a minute. |
+| 500    | `internal`          | Something failed on the server; it is in the server's logs.             |
+| 503    | `unavailable`       | The storage is busy: try again.                                         |
+
+## Sections
+
+<ApiSections />
