@@ -1,0 +1,449 @@
+/**
+ * The roadmap shown at /roadmap: sections, their topics, and the tasks of each topic.
+ *
+ * To tick a task, change its `todo(...)` to `done(...)`. A task counts as done once it is
+ * in a release, not when its branch exists.
+ */
+
+export interface RoadmapTask {
+  title: string;
+  done: boolean;
+}
+
+export interface RoadmapTopic {
+  title: string;
+  /** One line under the title. */
+  description?: string;
+  tasks: RoadmapTask[];
+}
+
+export interface RoadmapSection {
+  /** Anchor of the section: /roadmap#<id> */
+  id: string;
+  title: string;
+  description: string;
+  topics: RoadmapTopic[];
+}
+
+const done = (title: string): RoadmapTask => ({ title, done: true });
+const todo = (title: string): RoadmapTask => ({ title, done: false });
+
+export const roadmap: RoadmapSection[] = [
+  {
+    id: 'compliance',
+    title: 'Compliance',
+    description:
+      'What public bodies and regulated teams ask of a forge: the EU Cyber Resilience Act, ANSSI guidance, GDPR and RGAA.',
+    topics: [
+      {
+        title: 'Supply chain of hosted projects',
+        description: 'Helping the projects on an instance meet their own obligations.',
+        tasks: [
+          todo('Dependency scanning without internet access: mirrored vulnerability databases'),
+          todo('SBOM (CycloneDX and SPDX) for each tag, attached to its release'),
+          todo('Private security advisories with an embargo'),
+          todo('Advisories exported as OSV and CSAF, with a CVE request flow'),
+          todo('CRA reporting timers and report drafts on an advisory'),
+        ],
+      },
+      {
+        title: 'Audit log',
+        tasks: [
+          done('Sign-ins, sign-outs, session expiry and refused attempts'),
+          done('Permission denials and rejected pushes'),
+          done('Role and permission changes, with the value before and after'),
+          done('Reads and clones of private repositories, opt-in'),
+          done('Documented, versioned event catalogue'),
+          todo('Tamper-evident storage: hash chain and a verify command'),
+          todo('Export to a SIEM: syslog, JSON lines, OTLP logs'),
+          todo('Retention, set separately for events and IP addresses'),
+        ],
+      },
+      {
+        title: 'Identity and access',
+        tasks: [
+          done('OIDC single sign-on'),
+          done('TOTP, security keys, passkeys and recovery codes'),
+          todo('Project and group access tokens'),
+          todo('Maximum token lifetime and expiry warnings'),
+          todo('Session policy: idle timeout, maximum lifetime, active sessions'),
+          todo('ProConnect sign-in preset'),
+          todo('SAML 2.0'),
+          todo('SCIM provisioning and LDAP'),
+          todo('Required signed commits per protected branch'),
+          todo('Client certificate sign-in (smart card, mTLS)'),
+        ],
+      },
+      {
+        title: 'Sovereignty and deployment',
+        tasks: [
+          todo('No outbound connection by default'),
+          todo('security.txt served by every instance, with a configurable contact'),
+          todo('French interface'),
+          todo('Air-gapped install bundle'),
+          todo('Key providers for encryption at rest (key file, Vault, HSM), with rotation'),
+        ],
+      },
+      {
+        title: 'GDPR',
+        tasks: [
+          todo('User data export, from the UI and the API'),
+          todo('Account deletion that keeps history under a ghost account'),
+        ],
+      },
+      {
+        title: 'Accessibility',
+        tasks: [todo('RGAA 4.1 audit of the core pages, and the fixes')],
+      },
+      {
+        title: 'Group compliance policies',
+        description: 'A baseline set on a group that its projects can make stricter, not weaker.',
+        tasks: [
+          todo('Policies inherited by subgroups and projects'),
+          todo('Required jobs and scanners in every pipeline'),
+          todo('Required push rules, branch protection and token rules'),
+          todo('Group compliance report: which projects miss what'),
+          todo('Audited exceptions, with a reason and an expiry'),
+        ],
+      },
+      {
+        title: 'Reversibility',
+        description: 'Leaving has to be as easy as arriving.',
+        tasks: [
+          done('Resumable imports from GitLab and GitHub, with a dry run'),
+          todo("Project export archive, in GitLab's format where possible"),
+          todo('Import from an export archive'),
+          todo('Group export: every project and subgroup in one run'),
+          todo('Export from the UI, the API and the CLI'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bot',
+    title: 'Forgust bot',
+    description:
+      'A built-in helper like the ones large open-source projects run, configured in the repository and reacting to events directly: no runner, no webhook.',
+    topics: [
+      {
+        title: 'Commands and triage',
+        tasks: [
+          todo('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
+          todo('Who may run each command: membership level or CODEOWNERS'),
+          todo('Automatic labels by path, merge request size and title prefix'),
+          todo('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
+          todo('DCO check on merge requests'),
+          todo('Stale issue and merge request handling'),
+          todo('Welcome for first-time contributors'),
+          todo('Vulnerability reports redirected to a confidential issue'),
+          todo('Release notes from labels'),
+          todo('AI triage, opt-in: suggested labels and likely duplicates'),
+        ],
+      },
+      {
+        title: 'Backports',
+        description: 'Fixes reach the supported release branches without hand cherry-picking.',
+        tasks: [
+          todo('/backport command and backport labels'),
+          todo('Cherry-pick merge request opened on each release branch'),
+          todo('Conflicts reported with the commands to finish by hand'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'planning',
+    title: 'Planning and community',
+    description: 'Organizing work above the single issue, and a place for what is not work.',
+    topics: [
+      {
+        title: 'Issue boards',
+        tasks: [
+          todo('Board per project: one list per label, cards dragged between lists'),
+          todo('Filters, and issues created from a list'),
+          todo('Live updates when someone else moves a card'),
+          todo('Group boards'),
+        ],
+      },
+      {
+        title: 'Sub-issues and epics',
+        tasks: [
+          todo('Sub-issues, with progress on the parent'),
+          todo('Issue relations: blocks, blocked by, related'),
+          todo('Epics at group level'),
+          todo('Roadmap view: epics and milestones on a timeline'),
+        ],
+      },
+      {
+        title: 'Discussions',
+        tasks: [
+          todo('Categories per project: Q&A, ideas, announcements'),
+          todo('Accepted answers'),
+          todo('Convert an issue into a discussion, and back'),
+          todo('Moderation and search'),
+        ],
+      },
+      {
+        title: 'Forks, wikis and snippets',
+        tasks: [todo('Forks, and merge requests from forks'), todo('Wikis'), todo('Snippets')],
+      },
+      {
+        title: 'Project health',
+        tasks: [
+          todo('Time to first response, to first review and to merge'),
+          todo('Contributor counts and bus factor'),
+          todo('Contributor ladder: suggested reviewers and maintainers'),
+        ],
+      },
+      {
+        title: 'Issues and notifications',
+        tasks: [
+          done('Assignees, milestones and due dates'),
+          done('Confidential issues, and internal notes only members see'),
+          done('Issue and merge request description templates'),
+          done('Emoji reactions on issues, merge requests and comments'),
+          done('Mentions and #123 / !45 references, with hover cards'),
+          done('Notification levels: an account default and one per project'),
+          done('"Your work" inbox: to-dos, review requests, assigned issues'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'code',
+    title: 'Code and review',
+    description: 'Reading, reviewing and protecting the code.',
+    topics: [
+      {
+        title: 'Code navigation',
+        tasks: [
+          todo('Go to definition and find references, search-based, with no setup'),
+          todo('Exact navigation from SCIP indexes uploaded by CI'),
+          todo('In merge request diffs, on both sides'),
+        ],
+      },
+      {
+        title: 'Secret push protection',
+        description: 'Refusing a secret at push time, before it leaks.',
+        tasks: [
+          todo('Pushed content scanned for known token patterns'),
+          todo('Audited bypass'),
+          todo('Commits made in the browser and through the API covered'),
+          todo("Forgust's own tokens revoked when found in a public repository"),
+        ],
+      },
+      {
+        title: 'Commit identity',
+        tasks: [
+          todo('Several verified emails per account, to link commits and imported authors'),
+          todo('Instance noreply address, to keep an email out of commits'),
+        ],
+      },
+      {
+        title: 'Mirroring',
+        tasks: [todo('Pull mirroring on a schedule'), todo('Push mirroring after every change')],
+      },
+      {
+        title: 'Review workflow',
+        tasks: [
+          done('Reviewers, request changes and re-request review'),
+          done('Suggested changes applied with one click'),
+          done('Comments on several lines, and a keyboard line cursor'),
+          done('Auto-merge when every check passes'),
+          done('Stacked merge requests: stack map, bottom-up merge, cascade rebase'),
+          done('Merge trains, with the rebase and fast-forward methods too'),
+        ],
+      },
+      {
+        title: 'Review rules',
+        tasks: [
+          done('CODEOWNERS: sections, required approvals, owners asked to review'),
+          done('Commit signature verification, GPG and SSH, with Verified badges'),
+          done('Push rules: commit messages, author email, branch names, file size'),
+          done('Git LFS file locking'),
+        ],
+      },
+      {
+        title: 'Code search',
+        tasks: [
+          done('Default branch indexed after each push'),
+          done('Exact text, match case and regular expressions'),
+          done('Filters by path, file name and language'),
+          done('In a project, a group or the whole instance, limited to readable code'),
+          done("GitLab's blob search in /api/v4"),
+        ],
+      },
+      {
+        title: 'Repository',
+        tasks: [
+          done('Editing in the browser: files, branches, commits'),
+          done('Tags and releases, with notes and attached downloads'),
+          done('Instance search and command palette'),
+          done('Markdown: Mermaid diagrams, alerts and math'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ci',
+    title: 'CI/CD and packages',
+    description: 'More from the pipeline data Forgust already stores, and more to publish to.',
+    topics: [
+      {
+        title: 'Flaky tests',
+        tasks: [
+          todo('Test history across pipelines'),
+          todo('Known flaky failures marked in the merge request'),
+          todo('Quarantine list, with a reason, an owner and an expiry'),
+          todo('Tests page: flakiest, slowest, failure rate over time'),
+        ],
+      },
+      {
+        title: 'CI analytics',
+        tasks: [
+          todo('Pipeline duration and success rate over time'),
+          todo('Slowest and most failing jobs'),
+          todo('Runner queue time'),
+        ],
+      },
+      {
+        title: 'Package registries',
+        tasks: [todo('Generic packages'), todo('npm, PyPI, Maven and Cargo'), todo('Dependency proxy')],
+      },
+      {
+        title: 'GitLab CI compatibility',
+        description: 'Keywords that migrated pipelines rely on.',
+        tasks: [
+          done('Environments and deployments, with protected environments'),
+          done('Child and multi-project pipelines, needs across pipelines'),
+          done('CI/CD components and inputs'),
+          done('resource_group, delayed jobs, release, coverage, rules:needs'),
+          done('id_tokens, with JWKS and OIDC discovery'),
+          done('JUnit results in pipelines and merge requests, against the target branch'),
+          done('Artifact browsing, dotenv variables, interruptible auto-cancel'),
+          done('Pages'),
+        ],
+      },
+      {
+        title: 'Container registry',
+        tasks: [
+          done('OCI distribution API, Docker and OCI manifests'),
+          done('Token auth as in GitLab: passwords, access, deploy and job tokens'),
+          done('CI_REGISTRY variables, and private images pulled by runners'),
+          done('Cleanup policies and garbage collection'),
+          done('Registry page: images, tags, sizes'),
+        ],
+      },
+      {
+        title: 'Dependency updates',
+        description: 'Built-in Renovate: no bot account, token or pipeline to set up.',
+        tasks: [
+          done('A switch per project, with a default per group'),
+          done('Short-lived token per run, scoped to the one project'),
+          done('Host rules for private registries, stored encrypted'),
+          done('Status, log and "Run now" in the project'),
+        ],
+      },
+      {
+        title: 'Security scanning',
+        tasks: [
+          done('Security reports of pipelines read: GitLab JSON and SARIF'),
+          done('Built-in scanners: code, secrets, dependencies, containers, IaC'),
+          done('Findings per project, with dismissals and history'),
+          done('New and fixed findings on the merge request, optional merge check'),
+          done('Alerts with a fixed version, linked to the Renovate merge request'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'operations',
+    title: 'Operations and scale',
+    description: 'Running Forgust as more than one server, and wiring it into the rest of an organization.',
+    topics: [
+      {
+        title: 'High availability',
+        tasks: [
+          todo('Background jobs that run once across instances'),
+          todo('Live updates, rate limits and caches across instances'),
+        ],
+      },
+      {
+        title: 'System hooks',
+        tasks: [todo('Hooks for instance-wide events')],
+      },
+      {
+        title: 'Admin tools',
+        tasks: [
+          done('Overview: users, projects, CI activity, runners'),
+          done('Storage by kind, project and namespace, with an orphan report'),
+          done('Users: block, reset two-factor, sign out everywhere, delete, impersonate'),
+          done('Projects: archive, transfer, delete, repack'),
+          done('Background jobs and health checks'),
+          done('Backups from the UI, and a banner for everyone'),
+        ],
+      },
+      {
+        title: 'Storage quotas',
+        tasks: [
+          done('Instance default, with overrides per namespace and project'),
+          done('Enforced on pushes, LFS, artifacts, registry and uploads'),
+          done('Usage bars, a banner at 80 % and 100 %, and an email to Owners'),
+        ],
+      },
+      {
+        title: 'Accounts',
+        tasks: [
+          done('Password reset and email confirmation'),
+          done('Security keys as a second factor, and passkeys'),
+          done('Rate limits and lockout on failed attempts'),
+          done('Avatars, profiles and a contributions calendar'),
+        ],
+      },
+      {
+        title: 'Hardening',
+        tasks: [
+          done('Content Security Policy, HSTS and the other security headers'),
+          done('Image proxy for Markdown images from other sites'),
+          done('Limits on concurrent Git processes and anonymous heavy reads'),
+          done('Token-protected /metrics'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'integrations',
+    title: 'Integrations',
+    description: 'Arriving from GitLab, and working with the tools around a forge.',
+    topics: [
+      {
+        title: 'Migration from GitLab',
+        tasks: [
+          done('Group members and group sharing imported'),
+          done('Confidential issues and internal notes arrive confidential'),
+        ],
+      },
+      {
+        title: 'MCP server',
+        description: "AI assistants act as the token's user, with the usual permission checks.",
+        tasks: [
+          done('Read tools: code, issues, merge requests, pipelines, findings'),
+          done('Write tools: comment, review, commit, run pipelines'),
+          done('Prompts for review, pipeline failures and triage'),
+          done('OAuth 2.1 with dynamic client registration'),
+          done('Every write audited, and a switch for the instance'),
+        ],
+      },
+      {
+        title: 'Webhooks',
+        tasks: [done('Pipeline and job events'), done('Chat formats: Slack, Discord, Matrix, Mattermost, Teams')],
+      },
+    ],
+  },
+];
+
+export function countTasks(topics: RoadmapTopic[]) {
+  const tasks = topics.flatMap((topic) => topic.tasks);
+
+  return { done: tasks.filter((task) => task.done).length, total: tasks.length };
+}

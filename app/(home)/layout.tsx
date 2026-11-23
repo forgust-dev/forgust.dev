@@ -28,7 +28,8 @@ const columns = [
     links: [
       ['GitHub', productRepoUrl],
       ['Releases', `${productRepoUrl}/releases`],
-      ['Roadmap', '/docs/project/roadmap'],
+      ['Roadmap', '/roadmap'],
+      ['Status', '/docs/project/roadmap'],
       ['Contributing', '/docs/project/contributing'],
     ],
   },

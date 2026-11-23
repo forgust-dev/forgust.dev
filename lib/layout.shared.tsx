@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Map as MapIcon } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { productRepoUrl } from './shared';
 
@@ -15,6 +15,11 @@ export function baseOptions(): BaseLayoutProps {
         url: '/docs',
         active: 'nested-url',
         icon: <BookOpen />,
+      },
+      {
+        text: 'Roadmap',
+        url: '/roadmap',
+        icon: <MapIcon />,
       },
     ],
   };
