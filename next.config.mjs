@@ -5,18 +5,9 @@ const withMDX = createMDX();
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
-  async rewrites() {
-    return [
-      {
-        source: '/docs/:path*.md',
-        destination: '/llms.mdx/docs/:path*.md',
-      },
-      {
-        source: '/docs/:path*.txt',
-        destination: '/llms.mdx/docs/:path*.txt',
-      },
-    ];
-  },
+  // the site is static files in out/, served by GitHub Pages: no server, so no rewrite, redirect or proxy
+  output: 'export',
+  images: { unoptimized: true },
 };
 
 export default withMDX(config);

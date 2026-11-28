@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { siteUrl } from '@/lib/shared';
 import { source } from '@/lib/source';
 
-export const revalidate = false;
+export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return ['/', '/roadmap', ...source.getPages().map((page) => page.url)].map((path) => ({

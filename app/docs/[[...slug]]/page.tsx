@@ -8,14 +8,16 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { OpenAPIPage } from '@/components/api-page';
 import { getMDXComponents } from '@/components/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { apiRoute, docsEnabled, getPageImageUrl, gitConfig } from '@/lib/shared';
 import { source } from '@/lib/source';
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
+  // the guides are not published yet: the docs start at the API reference
+  if (!docsEnabled && !params.slug?.length) redirect(apiRoute);
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
@@ -57,13 +59,16 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 }
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  const params = source.generateParams();
+
+  // `/docs` itself, which then redirects (see above)
+  return docsEnabled ? params : [...params, { slug: [] }];
 }
 
 export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): Promise<Metadata> {
   const params = await props.params;
   const page = source.getPage(params.slug);
-  if (!page) notFound();
+  if (!page) return {};
 
   return {
     title: page.data.title,
