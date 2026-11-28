@@ -1,6 +1,5 @@
 import { Check } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { countTasks, type RoadmapSection, type RoadmapTopic, roadmap } from '@/lib/roadmap';
 import { productRepoUrl } from '@/lib/shared';
@@ -22,11 +21,7 @@ export default function RoadmapPage() {
         </h1>
         <p className="mt-4 text-lg text-fd-muted-foreground text-pretty">
           A task is ticked once it is in a release, and finished topics stay listed. Nothing here has a date: the order
-          inside a section is roughly the order of work. What Forgust does today is in the{' '}
-          <Link href="/docs/project/roadmap" className="text-fd-foreground underline underline-offset-4">
-            status page
-          </Link>
-          .
+          inside a section is roughly the order of work.
         </p>
       </header>
 
@@ -96,7 +91,7 @@ function Section({ section }: { section: RoadmapSection }) {
 }
 
 function isDone(topic: RoadmapTopic) {
-  return topic.tasks.every((task) => task.done);
+  return topic.tasks.length > 0 && topic.tasks.every((task) => task.done);
 }
 
 function Topic({ topic }: { topic: RoadmapTopic }) {

@@ -39,8 +39,8 @@ export const roadmap: RoadmapSection[] = [
         title: 'Supply chain of hosted projects',
         description: 'Helping the projects on an instance meet their own obligations.',
         tasks: [
-          todo('Dependency scanning without internet access: mirrored vulnerability databases'),
-          todo('SBOM (CycloneDX and SPDX) for each tag, attached to its release'),
+          done('Dependency scanning without internet access: mirrored vulnerability databases'),
+          done('SBOM (CycloneDX and SPDX) for each tag, attached to its release'),
           todo('Private security advisories with an embargo'),
           todo('Advisories exported as OSV and CSAF, with a CVE request flow'),
           todo('CRA reporting timers and report drafts on an advisory'),
@@ -64,7 +64,7 @@ export const roadmap: RoadmapSection[] = [
         tasks: [
           done('OIDC single sign-on'),
           done('TOTP, security keys, passkeys and recovery codes'),
-          todo('Project and group access tokens'),
+          done('Project and group access tokens'),
           todo('Maximum token lifetime and expiry warnings'),
           todo('Session policy: idle timeout, maximum lifetime, active sessions'),
           todo('ProConnect sign-in preset'),
@@ -110,7 +110,7 @@ export const roadmap: RoadmapSection[] = [
         title: 'Reversibility',
         description: 'Leaving has to be as easy as arriving.',
         tasks: [
-          done('Resumable imports from GitLab and GitHub, with a dry run'),
+          done('Resumable imports from GitLab, GitHub, Gitea and Forgejo, with a dry run'),
           todo("Project export archive, in GitLab's format where possible"),
           todo('Import from an export archive'),
           todo('Group export: every project and subgroup in one run'),
@@ -235,13 +235,22 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Commit identity',
         tasks: [
-          todo('Several verified emails per account, to link commits and imported authors'),
+          done('Several verified emails per account, to link commits and imported authors'),
           todo('Instance noreply address, to keep an email out of commits'),
         ],
       },
       {
         title: 'Mirroring',
-        tasks: [todo('Pull mirroring on a schedule'), todo('Push mirroring after every change')],
+        tasks: [done('Pull mirroring on a schedule'), done('Push mirroring after every change')],
+      },
+      {
+        title: 'Smart View',
+        description: 'The repository as blocks, what each one needs and who to ask about it.',
+        tasks: [
+          done('Blocks and their links found from the manifests, people from the Git history'),
+          done('Each new commit of the default branch and of open merge requests mapped on the runners'),
+          done('History: what each commit changed to the map'),
+        ],
       },
       {
         title: 'Review workflow',
@@ -277,6 +286,8 @@ export const roadmap: RoadmapSection[] = [
         title: 'Repository',
         tasks: [
           done('Editing in the browser: files, branches, commits'),
+          done('Web IDE: several files edited and committed together'),
+          done('Open a repository in Zed, VS Code, VSCodium, Cursor or IntelliJ from the clone menu'),
           done('Tags and releases, with notes and attached downloads'),
           done('Instance search and command palette'),
           done('Markdown: Mermaid diagrams, alerts and math'),
@@ -357,6 +368,24 @@ export const roadmap: RoadmapSection[] = [
     ],
   },
   {
+    id: 'runner',
+    title: 'Forgust runner',
+    description:
+      'A first-party runner, released with Forgust. GitLab Runner keeps working: this one is for installs that want a single project to follow.',
+    topics: [
+      {
+        title: 'Runner',
+        tasks: [
+          todo('One binary, registered with one command'),
+          todo('Docker executor'),
+          todo('The same .gitlab-ci.yml subset as on GitLab Runner, checked by the same conformance suite'),
+          todo('Cache and artifacts, on local disk or S3-compatible storage'),
+          todo('Signed images for amd64 and arm64, under the version of Forgust'),
+        ],
+      },
+    ],
+  },
+  {
     id: 'operations',
     title: 'Operations and scale',
     description: 'Running Forgust as more than one server, and wiring it into the rest of an organization.',
@@ -417,8 +446,10 @@ export const roadmap: RoadmapSection[] = [
     description: 'Arriving from GitLab, and working with the tools around a forge.',
     topics: [
       {
-        title: 'Migration from GitLab',
+        title: 'Migration',
         tasks: [
+          done('Import from Gitea and Forgejo: one project, or a whole user or organization'),
+          done('Imported authorship given to the account that confirms the source email'),
           done('Group members and group sharing imported'),
           done('Confidential issues and internal notes arrive confidential'),
         ],
@@ -431,6 +462,8 @@ export const roadmap: RoadmapSection[] = [
           done('Write tools: comment, review, commit, run pipelines'),
           done('Prompts for review, pipeline failures and triage'),
           done('OAuth 2.1 with dynamic client registration'),
+          done('Typed tool answers'),
+          done('Code mode: the whole API through scripts that run in a sandbox on the server'),
           done('Every write audited, and a switch for the instance'),
         ],
       },

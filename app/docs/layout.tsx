@@ -1,11 +1,10 @@
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { baseOptions } from '@/lib/layout.shared';
+import { SiteDocsLayout } from '@/components/site-docs-layout';
 import { getDocsTree } from '@/lib/source';
 
 export default function Layout({ children }: LayoutProps<'/docs'>) {
   return (
-    <DocsLayout tree={getDocsTree()} {...baseOptions()}>
+    <SiteDocsLayout tree={getDocsTree()} title="Documentation">
       {children}
-    </DocsLayout>
+    </SiteDocsLayout>
   );
 }

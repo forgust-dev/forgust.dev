@@ -1,7 +1,7 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { BookOpen, Braces, Map as MapIcon } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { apiRoute, productRepoUrl } from './shared';
+import { apiRoute, docsEnabled, docsRoute, productRepoUrl } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -10,12 +10,9 @@ export function baseOptions(): BaseLayoutProps {
     },
     githubUrl: productRepoUrl,
     links: [
-      {
-        text: 'Documentation',
-        url: '/docs',
-        active: 'nested-url',
-        icon: <BookOpen />,
-      },
+      ...(docsEnabled
+        ? [{ text: 'Documentation', url: docsRoute, active: 'nested-url' as const, icon: <BookOpen /> }]
+        : []),
       {
         text: 'API',
         url: apiRoute,

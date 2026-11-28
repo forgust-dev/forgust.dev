@@ -9,23 +9,23 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
-import { ApiGroupPage } from '@/components/api-group-page';
+import { ApiOperationList } from '@/components/api-operation-list';
 import { OpenAPIPage } from '@/components/api-page';
 import { getMDXComponents } from '@/components/mdx';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
-import { source } from '@/lib/source';
+import { getApiGroupOperations, source } from '@/lib/source';
 
 type Page = InferPageType<typeof source>;
 
 /** A page of the source, for the routes of the docs and of the API reference. */
 export function DocsPageView({ page }: { page: Page }) {
-  if (page.type === 'apiGroup') return <ApiGroupPage page={page} />;
-
   if (page.type === 'openapi') {
     return (
       <DocsPage toc={page.data.toc} full>
         <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
         <DocsBody>
+          <ApiOperationList operations={getApiGroupOperations(page)} />
           <OpenAPIPage {...page.data.getOpenAPIPageProps()} />
         </DocsBody>
       </DocsPage>
@@ -33,7 +33,8 @@ export function DocsPageView({ page }: { page: Page }) {
   }
 
   const MDX = page.data.body;
-  const markdownUrl = `${page.url}.md`;
+  // the Markdown copy is a file next to the page once built (`postbuild`); `next dev` serves it from its route
+  const markdownUrl = `${process.env.NODE_ENV === 'development' ? '/llms.mdx' : ''}${page.url}.md`;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
