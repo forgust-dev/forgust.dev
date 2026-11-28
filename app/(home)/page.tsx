@@ -6,25 +6,28 @@ import {
   GitPullRequestArrow,
   KanbanSquare,
   Plug,
+  RefreshCw,
   ShieldCheck,
-  Terminal,
+  Sparkles,
   Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Screenshot } from '@/components/logo';
+import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
 import { currentVersion, productRepoUrl } from '@/lib/shared';
+
+const quickStartUrl = `${productRepoUrl}#quick-start`;
 
 export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
       <Hero />
       <Stats />
+      <Highlights />
       <Features />
-      <Showcase />
       <Performance />
-      <Status />
       <FinalCta />
     </main>
   );
@@ -80,7 +83,7 @@ function ButtonLink({
   );
 }
 
-function BrowserFrame({ name, alt, url }: { name: string; alt: string; url: string }) {
+function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
   return (
     <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-card shadow-2xl shadow-black/10 dark:shadow-black/50">
       <div className="flex items-center gap-2 border-b border-fd-border px-4 py-2.5">
@@ -91,8 +94,20 @@ function BrowserFrame({ name, alt, url }: { name: string; alt: string; url: stri
           {url}
         </span>
       </div>
-      <Screenshot name={name} alt={alt} className="h-auto w-full" />
+      {children}
     </div>
+  );
+}
+
+function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+      className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline"
+    >
+      {children} <ArrowRight className="size-4" />
+    </Link>
   );
 }
 
@@ -104,7 +119,7 @@ function Hero() {
       {/* forge glow + grid */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 -top-40 h-[640px] bg-[radial-gradient(ellipse_at_top,rgba(255,101,0,0.18),transparent_60%)]"
+        className="pointer-events-none absolute inset-x-0 -top-40 h-[560px] sm:h-[720px] bg-[radial-gradient(ellipse_at_top,rgba(255,101,0,0.18),transparent_60%)]"
       />
       <div
         aria-hidden
@@ -133,24 +148,19 @@ function Hero() {
         </p>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <ButtonLink href="/docs/getting-started/quick-start">
+          <ButtonLink href={quickStartUrl}>
             Get started <ArrowRight className="size-4" />
           </ButtonLink>
           <ButtonLink href={productRepoUrl} variant="secondary">
             <GitHubIcon /> Star on GitHub
           </ButtonLink>
         </div>
-
-        <div className="mx-auto mt-10 flex max-w-md items-center gap-3 rounded-lg border border-fd-border bg-fd-card px-4 py-3 text-left font-mono text-sm">
-          <Terminal className="size-4 shrink-0 text-brand" />
-          <code className="truncate">
-            <span className="text-fd-muted-foreground">$</span> docker compose up -d
-          </code>
-        </div>
       </Section>
 
       <Section className="relative pb-20">
-        <BrowserFrame name="code" alt="A repository in Forgust" url="git.example.com/acme/shop" />
+        <BrowserFrame url="git.example.com/acme/shop">
+          <Screenshot name="code" alt="A repository in Forgust" className="h-auto w-full" />
+        </BrowserFrame>
       </Section>
     </div>
   );
@@ -168,9 +178,9 @@ function GitHubIcon() {
 
 const stats = [
   { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
-  { value: '7–11', unit: 'ms', label: 'tree, blame, highlighted file and diff (p95)' },
-  { value: '9', unit: 'ms', label: 'first diff page of a 1,000-file merge request' },
-  { value: '24–40', unit: 'ms', label: 'from pipeline created to job picked up' },
+  { value: '1–4', unit: 'ms', label: 'tree, blame, highlighted file and diff (p95)' },
+  { value: '1–5', unit: 'ms', label: 'first diff page of a 1,000-file merge request' },
+  { value: '9–20', unit: 'ms', label: 'code search in a 2,000-file repository' },
 ];
 
 function Stats() {
@@ -191,13 +201,171 @@ function Stats() {
   );
 }
 
+/* ---------- highlights ---------- */
+
+function Highlights() {
+  return (
+    <Section id="highlights" className="space-y-28 py-24">
+      <SectionTitle eyebrow="Highlights" title="What you will not find in another forge.">
+        The parts of Forgust that change a team&apos;s day, shown with the real thing where a web page can carry it.
+      </SectionTitle>
+      <SmartView />
+      <Runners />
+      {screenshots.map((s, i) => (
+        <div key={s.title} className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
+          <div className={cn('lg:col-span-2', i % 2 === 0 && 'lg:order-2')}>
+            <Eyebrow>{s.eyebrow}</Eyebrow>
+            <h3 className="font-display text-3xl font-bold tracking-tight text-balance">{s.title}</h3>
+            <p className="mt-4 text-fd-muted-foreground text-pretty">{s.body}</p>
+          </div>
+          <div className={cn('lg:col-span-3', i % 2 === 0 && 'lg:order-1')}>
+            <BrowserFrame url={s.url}>
+              <Screenshot name={s.screenshot} alt={s.title} className="h-auto w-full" />
+            </BrowserFrame>
+          </div>
+        </div>
+      ))}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {cards.map((c) => (
+          <div key={c.title} className="rounded-xl border border-fd-border bg-fd-card p-8">
+            <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+              <c.icon className="size-5" />
+            </span>
+            <Eyebrow>{c.eyebrow}</Eyebrow>
+            <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h3>
+            <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
+            <ul className="mt-6 space-y-2 text-sm text-fd-muted-foreground">
+              {c.items.map((item) => (
+                <li key={item} className="flex gap-2">
+                  <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+const cards = [
+  {
+    icon: Sparkles,
+    eyebrow: 'AI review',
+    title: 'A second reviewer, one click away.',
+    body: 'Ask for a review on a merge request and a bot comments on the diff, with the model you choose. It runs in CI with the reviewer image released with Forgust, and stays off until an administrator sets the endpoint the code is sent to.',
+    items: [
+      'Any OpenAI-compatible endpoint: a local model works',
+      'Each comment checked against the diff before it is posted',
+      'Some come with a change to apply in one click',
+      'The bot comments, it never approves',
+    ],
+  },
+  {
+    icon: RefreshCw,
+    eyebrow: 'Dependency updates',
+    title: 'Renovate, with nothing to set up.',
+    body: 'Renovate is built in: a switch per project, with a default per group, and the merge requests arrive. No bot account to create, no token to rotate, no pipeline to maintain.',
+    items: [
+      'A short-lived token per run, scoped to the one project',
+      'Host rules for private registries, stored encrypted',
+      'Status, log and "Run now" in the project',
+      'Security alerts link to the merge request that fixes them',
+    ],
+  },
+];
+
+function SmartView() {
+  return (
+    <div>
+      <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <Eyebrow>Smart View</Eyebrow>
+          <h3 className="font-display text-3xl font-bold tracking-tight text-balance">
+            What are the pieces, and who do I ask?
+          </h3>
+        </div>
+        <div className="lg:col-span-3">
+          <p className="text-fd-muted-foreground text-pretty">
+            The Smart View shows a repository as blocks: packages, images, services, database schemas, Helm charts,
+            Kubernetes, Ansible, Terraform, the CI. It finds what each one needs and who knows it from the manifests and
+            the Git history, with nothing to set up, and maps each new commit of the default branch and of open merge
+            requests on your runners.
+          </p>
+        </div>
+      </div>
+
+      {/* wider than the text column: the map needs the room */}
+      <div className="mt-10 lg:relative lg:left-1/2 lg:w-[min(100vw-4rem,1520px)] lg:-translate-x-1/2">
+        <BrowserFrame url="assay view · github.com/forgust-dev/forgust">
+          <SmartViewFrame src="/smart-view/forgust.html" title="The Smart View of the Forgust repository" />
+        </BrowserFrame>
+      </div>
+    </div>
+  );
+}
+
+function Runners() {
+  return (
+    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
+      <div className="min-w-0 lg:col-span-2">
+        <Eyebrow>Runners</Eyebrow>
+        <h3 className="font-display text-3xl font-bold tracking-tight text-balance">
+          Keep your pipelines. Keep your runners.
+        </h3>
+        <p className="mt-4 text-fd-muted-foreground text-pretty">
+          Forgust speaks the GitLab Runner protocol. Register the stock{' '}
+          <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
+          <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
+          Anything outside it fails with a clear error, never silently.
+        </p>
+        <ul className="mt-6 space-y-2 text-sm text-fd-muted-foreground">
+          {[
+            'Any executor; Docker is the tested one',
+            'Schedules, manual and delayed jobs, child pipelines',
+            'resource_group, id_tokens, environments, Pages',
+            '24–40 ms from pipeline created to job picked up',
+          ].map((item) => (
+            <li key={item} className="flex gap-2">
+              <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="min-w-0 lg:col-span-3">
+        <BrowserFrame url="git.example.com/acme/shop/-/pipelines/20">
+          <Screenshot name="pipeline" alt="A pipeline in Forgust" className="h-auto w-full" />
+        </BrowserFrame>
+      </div>
+    </div>
+  );
+}
+
+const screenshots = [
+  {
+    eyebrow: 'Code review',
+    title: 'Review at the speed of your keyboard.',
+    body: 'Move through files with j and k, comment with c, apply a suggestion in one click. Stacked merge requests and merge trains keep large changes moving, merge checks gather the pipeline, approvals, open threads and security findings in one place, and auto-merge lands it once every check passes.',
+    screenshot: 'diff',
+    url: 'git.example.com/acme/shop/-/merge_requests/42/diffs',
+  },
+  {
+    eyebrow: 'Security scanning',
+    title: 'Findings where the code changes.',
+    body: 'Built-in scanners for code, secrets, dependencies, containers and infrastructure as code feed a Security tab, merge request checks and alerts. Their vulnerability databases can live on the server, for installs without internet access. No extra license tier, no separate product.',
+    screenshot: 'security',
+    url: 'git.example.com/acme/shop/-/security',
+  },
+];
+
 /* ---------- features ---------- */
 
 const features = [
   {
     icon: GitMerge,
     title: 'Code',
-    href: '/docs/guides/repositories',
     items: [
       'Git over HTTP and SSH, LFS with file locking',
       'Fast tree, blame, history and compare',
@@ -208,7 +376,6 @@ const features = [
   {
     icon: GitPullRequestArrow,
     title: 'Code review',
-    href: '/docs/guides/merge-requests',
     items: [
       'Threaded line and multi-line comments',
       'One-click suggestions, approvals, CODEOWNERS',
@@ -219,7 +386,6 @@ const features = [
   {
     icon: KanbanSquare,
     title: 'Planning',
-    href: '/docs/guides/issues',
     items: [
       'Issues with labels, milestones and templates',
       'Confidential issues and internal notes',
@@ -230,7 +396,6 @@ const features = [
   {
     icon: Workflow,
     title: 'CI/CD',
-    href: '/docs/ci-cd',
     items: [
       'Your .gitlab-ci.yml on GitLab Runner, unchanged',
       'Stages, needs graphs, live logs, JUnit reports',
@@ -241,22 +406,20 @@ const features = [
   {
     icon: ShieldCheck,
     title: 'Security',
-    href: '/docs/security',
     items: [
       'Scanners for code, secrets, dependencies, containers, IaC',
+      'An SBOM of each new tag, attached to its release',
       'OIDC, passkeys, two-factor with recovery codes',
-      'Strict CSP, image proxy, rate limits',
-      'Signed releases with an SBOM',
+      'Signed releases, strict CSP, image proxy, rate limits',
     ],
   },
   {
     icon: Plug,
     title: 'Integrations',
-    href: '/docs/integrations',
     items: [
-      'Import from GitLab and GitHub, with a dry run',
+      'Import from GitLab, GitHub, Gitea and Forgejo, with a dry run',
+      'Repository mirrors, pulled or pushed',
       'Webhooks for Slack, Discord, Matrix, Teams…',
-      'A GitLab-compatible /api/v4: Renovate and glab work',
       'An MCP server for AI assistants, with OAuth',
     ],
   },
@@ -264,90 +427,34 @@ const features = [
 
 function Features() {
   return (
-    <Section id="features" className="py-24">
-      <SectionTitle eyebrow="Everything in the box" title="One forge for the whole lifecycle.">
-        From the first push to the deployment, without stitching together five services and their databases.
-      </SectionTitle>
-      <div className="grid gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((f) => (
-          <Link
-            key={f.title}
-            href={f.href}
-            className="group flex flex-col bg-fd-card p-6 transition-colors hover:bg-fd-accent/60"
-          >
-            <div className="mb-4 flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
-                <f.icon className="size-5" />
-              </span>
-              <h3 className="font-display text-lg font-semibold">{f.title}</h3>
-              <ArrowRight className="ml-auto size-4 -translate-x-1 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />
-            </div>
-            <ul className="space-y-2 text-sm text-fd-muted-foreground">
-              {f.items.map((item) => (
-                <li key={item} className="flex gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </Link>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/* ---------- showcase ---------- */
-
-const showcase = [
-  {
-    eyebrow: 'Code review',
-    title: 'Review at the speed of your keyboard.',
-    body: 'Move through files with j and k, comment with c, apply a suggestion in one click. Merge checks gather the pipeline, approvals, open threads and security findings in one place, and auto-merge lands it once every check passes.',
-    screenshot: 'diff',
-    url: 'git.example.com/acme/shop/-/merge_requests/42/diffs',
-    href: '/docs/guides/merge-requests',
-  },
-  {
-    eyebrow: 'CI/CD',
-    title: 'Keep your pipelines. Keep your runners.',
-    body: 'Point your GitLab Runners at Forgust and your .gitlab-ci.yml files run unchanged within a documented subset. Anything outside it fails with a clear error, never silently. Schedules, manual and delayed jobs, child pipelines, resource groups and id_tokens included.',
-    screenshot: 'pipeline',
-    url: 'git.example.com/acme/shop/-/pipelines/20',
-    href: '/docs/ci-cd/gitlab-ci-compatibility',
-  },
-  {
-    eyebrow: 'Security',
-    title: 'Findings where the code changes.',
-    body: 'Built-in scanners for code, secrets, dependencies, containers and infrastructure as code feed a Security tab, merge request checks and alerts. No extra license tier, no separate product.',
-    screenshot: 'security',
-    url: 'git.example.com/acme/shop/-/security',
-    href: '/docs/security/scanners',
-  },
-];
-
-function Showcase() {
-  return (
     <div className="border-t border-fd-border bg-fd-card/40">
-      <Section className="space-y-28 py-24">
-        {showcase.map((s, i) => (
-          <div key={s.title} className="grid items-center gap-10 lg:grid-cols-5 lg:gap-14">
-            <div className={cn('lg:col-span-2', i % 2 === 1 && 'lg:order-2')}>
-              <Eyebrow>{s.eyebrow}</Eyebrow>
-              <h3 className="font-display text-3xl font-bold tracking-tight text-balance">{s.title}</h3>
-              <p className="mt-4 text-fd-muted-foreground text-pretty">{s.body}</p>
-              <Link
-                href={s.href}
-                className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline"
-              >
-                Read the docs <ArrowRight className="size-4" />
-              </Link>
+      <Section id="features" className="py-24">
+        <SectionTitle eyebrow="Everything in the box" title="And everything you expect from a forge.">
+          From the first push to the deployment, without stitching together five services and their databases.
+        </SectionTitle>
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f) => (
+            <div key={f.title} className="flex flex-col bg-fd-card p-6">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+                  <f.icon className="size-5" />
+                </span>
+                <h3 className="font-display text-lg font-semibold">{f.title}</h3>
+              </div>
+              <ul className="space-y-2 text-sm text-fd-muted-foreground">
+                {f.items.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className={cn('lg:col-span-3', i % 2 === 1 && 'lg:order-1')}>
-              <BrowserFrame name={s.screenshot} alt={s.title} url={s.url} />
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <p className="mt-6 text-sm text-fd-muted-foreground">
+          Missing a feature? <TextLink href="/roadmap">See the roadmap</TextLink>
+        </p>
       </Section>
     </div>
   );
@@ -356,25 +463,26 @@ function Showcase() {
 /* ---------- performance ---------- */
 
 const perf = [
-  ['Repository tree, highlighted 2,000-line file, commit diff, blame', '7–11 ms'],
-  ['Merge request page and first diff page of a 1,000-file merge request', '9 ms'],
-  ['ls-refs with a prefix on a repository with 1M refs', '13 ms'],
-  ['Code search in a 2,000-file repository', '15–25 ms'],
-  ['Code search in the Linux kernel, 97,000 files', '40–250 ms'],
+  ['Repository tree, highlighted 2,000-line file, commit diff, blame', '1–4 ms'],
+  ['Merge request page and first diff page of a 1,000-file merge request', '1–5 ms'],
+  ['Issue list and issue page in a project with 2,000 issues', '3–8 ms'],
+  ['ls-refs with a prefix on a repository with 1M refs', '3 ms'],
+  ['Code search in a 2,000-file repository', '9–20 ms'],
+  ['Code search in the Linux kernel, 97,000 files', '30–150 ms'],
   ['Pipeline created → job picked up by a runner', '24–40 ms'],
 ];
 
 function Performance() {
   return (
     <Section id="performance" className="py-24">
-      <div className="grid gap-12 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2">
           <SectionTitle eyebrow="Performance" title="Fast because it is small.">
-            Rust, axum and gitoxide for hot reads, one process and one database. Measured p95 with one client on an
-            8-vCPU machine, release build.
+            Rust, axum and gitoxide for hot reads, one process and one database. Measured p95 with one client on a
+            12-vCPU development machine, release build.
           </SectionTitle>
           <p className="-mt-6 text-sm text-fd-muted-foreground">
-            The one target still missed: pushing a branch to a 1M-ref repository (7 s against 300 ms).
+            The one target still missed: pushing a branch to a 1M-ref repository (3.1 s against 300 ms).
           </p>
         </div>
         <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-card lg:col-span-3">
@@ -396,56 +504,11 @@ function Performance() {
   );
 }
 
-/* ---------- status ---------- */
-
-const notYet = [
-  'Forks and merge requests from forks',
-  'Wikis and snippets',
-  'Package registries',
-  'Push and pull mirroring',
-  'Issue boards',
-  'SAML or LDAP sign-in',
-];
-
-function Status() {
-  return (
-    <div className="border-t border-fd-border bg-fd-card/40">
-      <Section className="grid gap-12 py-24 lg:grid-cols-2">
-        <div>
-          <SectionTitle
-            eyebrow="Honest status"
-            title={`Young, at ${currentVersion}, and built for private teams first.`}
-          >
-            Forgust already runs a team&apos;s day: code, review, planning and CI. Here is what it does not do yet, so
-            you can decide today rather than after a migration.
-          </SectionTitle>
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/docs/project/roadmap" variant="secondary">
-              See the roadmap
-            </ButtonLink>
-          </div>
-        </div>
-        <ul className="grid content-start gap-3 sm:grid-cols-2">
-          {notYet.map((item) => (
-            <li
-              key={item}
-              className="flex items-center gap-3 rounded-lg border border-dashed border-fd-border bg-fd-background px-4 py-3 text-sm"
-            >
-              <span className="size-1.5 rounded-full bg-fd-muted-foreground/60" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
-  );
-}
-
 /* ---------- final CTA ---------- */
 
 function FinalCta() {
   return (
-    <Section className="py-24">
+    <Section className="pb-24">
       <div className="relative overflow-hidden rounded-2xl bg-[#1c1915] px-6 py-16 text-center text-white sm:px-16 dark:border dark:border-fd-border dark:bg-fd-card">
         <div
           aria-hidden
@@ -456,20 +519,23 @@ function FinalCta() {
           Up and running in five minutes.
         </h2>
         <p className="relative mx-auto mt-4 max-w-xl text-white/70">
-          One container, one Postgres. Signed images for amd64 and arm64, with an SBOM.
+          One container, one Postgres. Signed images for amd64 and arm64, with an SBOM. Forgust is young, at{' '}
+          {currentVersion}, and built for private teams first: the roadmap says what is not there yet.
         </p>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/docs/getting-started/quick-start"
+            href={quickStartUrl}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-[#0d0e12] hover:opacity-90"
           >
             Read the quick start <ArrowRight className="size-4" />
           </Link>
           <Link
-            href="/docs/getting-started/installation"
+            href="/roadmap"
             className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/20 px-5 text-sm font-semibold hover:bg-white/10"
           >
-            Deploy to production
+            See the roadmap
           </Link>
         </div>
       </div>

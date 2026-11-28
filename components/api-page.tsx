@@ -9,6 +9,6 @@ export const OpenAPIPage = createOpenAPIPage({
   loadDocument: async () => {
     const { default: document } = await import('@/openapi.json');
 
-    return prepareApiDocument(document) as never;
+    return prepareApiDocument(document);
   },
 });

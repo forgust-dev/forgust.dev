@@ -2,7 +2,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { baseOptions } from '@/lib/layout.shared';
-import { productRepoUrl } from '@/lib/shared';
+import { apiRoute, productRepoUrl } from '@/lib/shared';
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
@@ -15,12 +15,11 @@ export default function Layout({ children }: LayoutProps<'/'>) {
 
 const columns = [
   {
-    title: 'Documentation',
+    title: 'Product',
     links: [
-      ['Quick start', '/docs/getting-started/quick-start'],
-      ['Installation', '/docs/getting-started/installation'],
-      ['Configuration', '/docs/configuration'],
-      ['CI/CD', '/docs/ci-cd'],
+      ['Highlights', '/#highlights'],
+      ['Roadmap', '/roadmap'],
+      ['API reference', apiRoute],
     ],
   },
   {
@@ -28,16 +27,15 @@ const columns = [
     links: [
       ['GitHub', productRepoUrl],
       ['Releases', `${productRepoUrl}/releases`],
-      ['Roadmap', '/roadmap'],
-      ['Status', '/docs/project/roadmap'],
-      ['Contributing', '/docs/project/contributing'],
+      ['Quick start', `${productRepoUrl}#quick-start`],
+      ['Contributing', `${productRepoUrl}/blob/main/CONTRIBUTING.md`],
     ],
   },
   {
     title: 'Security',
     links: [
-      ['Security policy', '/docs/project/security-policy'],
-      ['Verifying a release', '/docs/project/security-policy#verifying-a-release'],
+      ['Security policy', `${productRepoUrl}/blob/main/SECURITY.md`],
+      ['Verifying a release', `${productRepoUrl}/blob/main/SECURITY.md#verifying-a-release`],
     ],
   },
 ];

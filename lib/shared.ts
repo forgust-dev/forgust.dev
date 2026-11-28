@@ -5,6 +5,13 @@ export const appDescription =
   'A fast, self-hosted code forge written in Rust: Git hosting, code review, issues, CI/CD, a container registry and Pages in a single binary next to Postgres.';
 export const siteUrl = 'https://forgust.dev';
 export const docsRoute = '/docs';
+/**
+ * The guides under `content/docs` are not published yet: only the API reference is. While this is off,
+ * their pages, search entries and Markdown copies do not exist, and `/docs` goes to the API reference.
+ */
+export const docsEnabled = false;
+/** The API reference, the folder `api` of the docs. */
+export const apiRoute = `${docsRoute}/api`;
 export const docsImageRoute = '/og/docs';
 
 /** The repository of this site (for "Edit on GitHub" links). */
@@ -16,7 +23,7 @@ export const gitConfig = {
 
 /** The Forgust repository itself. */
 export const productRepoUrl = 'https://github.com/forgust-dev/forgust';
-export const currentVersion = '0.5';
+export const currentVersion = '0.8';
 
 /** The host shown in API examples: the OpenAPI document names no server. */
 export const apiExampleServer = 'https://forgust.example.com';

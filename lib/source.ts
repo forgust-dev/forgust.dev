@@ -3,8 +3,8 @@ import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { openapi } from './openapi';
-import { apiTags } from './openapi-document';
-import { docsRoute } from './shared';
+import { apiTags, withoutMethod } from './openapi-document';
+import { docsEnabled, docsRoute } from './shared';
 
 const docs = defineDocs({
   dir: 'content/docs',
@@ -50,12 +50,31 @@ for (const file of api.files) {
   }
 }
 
+const guides = docs.toFumadocsSource();
+// until the guides are published, only the introduction of the API reference is
+if (!docsEnabled) guides.files = guides.files.filter((file) => file.path.startsWith(`${apiDir}/`));
+
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader(
-  { docs: docs.toFumadocsSource(), openapi: api },
+  { docs: guides, openapi: api },
   {
     baseUrl: docsRoute,
-    plugins: [lucideIconsPlugin(), openapi.loaderPlugin()],
+    plugins: [
+      lucideIconsPlugin(),
+      {
+        // a page is titled `GET /projects`; in the sidebar the method is the badge `loaderPlugin` adds
+        name: 'forgust:route-names',
+        enforce: 'pre',
+        transformPageTree: {
+          file(node) {
+            if (typeof node.name === 'string') node.name = withoutMethod(node.name);
+
+            return node;
+          },
+        },
+      },
+      openapi.loaderPlugin(),
+    ],
   },
 );
 
