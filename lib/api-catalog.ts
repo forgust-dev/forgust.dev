@@ -1,15 +1,15 @@
 /**
- * How the API reference is organized: the sections of its sidebar, the groups in each (a folder
- * with a landing page), and the operations of each group in reading order, with their titles.
+ * How the API reference is organized: the sections of its sidebar, the groups in each (a page),
+ * and the operations of each group in reading order, with their titles.
  *
  * `forgust openapi` names no operation (its summaries are sentences, they become descriptions) and
- * its tags follow the code's modules, the CI one has 48 operations. An operation is keyed by its
- * method and its route without `/api/v1`; one missing here is titled with its route and lands in
- * the group of its tag (`groupOfTag`), and `lib/source.ts` warns about it.
+ * its tags follow the code's modules. An operation is keyed by its method and its route without
+ * `/api/v1`; one missing here is titled with its route and lands in the group of its tag
+ * (`groupOfTag`), and `lib/source.ts` warns about it.
  */
 
 export type ApiGroup = {
-  /** Its folder in URLs, and its tag in the prepared document. */
+  /** Its page in URLs, and its tag in the prepared document. */
   name: string;
   title: string;
   description: string;
