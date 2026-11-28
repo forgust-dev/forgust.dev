@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { MethodBadge } from '@/components/method-badge';
+import { routeOf } from '@/lib/openapi-document';
 import type { ApiOperation } from '@/lib/source';
 
 /** The operations of a group of the API reference, above them: each goes to its section of the page. */
@@ -17,7 +18,7 @@ export function ApiOperationList({ operations }: { operations: ApiOperation[] })
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{op.title}</span>
                 <code className="block font-mono text-xs text-fd-muted-foreground wrap-anywhere">
-                  {breakable(op.path.replace(/^\/api\/v1/, ''))}
+                  {breakable(routeOf(op.path))}
                 </code>
               </span>
             </a>

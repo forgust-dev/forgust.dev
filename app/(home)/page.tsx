@@ -16,9 +16,7 @@ import type { ReactNode } from 'react';
 import { Screenshot } from '@/components/logo';
 import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
-import { currentVersion, productRepoUrl } from '@/lib/shared';
-
-const quickStartUrl = `${productRepoUrl}#quick-start`;
+import { currentVersion, productRepoUrl, quickStartUrl } from '@/lib/shared';
 
 export default function HomePage() {
   return (
@@ -101,13 +99,55 @@ function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
 
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-      className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline"
-    >
+    <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
       {children} <ArrowRight className="size-4" />
     </Link>
+  );
+}
+
+function CheckList({ items, className }: { items: string[]; className?: string }) {
+  return (
+    <ul className={cn('space-y-2 text-sm text-fd-muted-foreground', className)}>
+      {items.map((item) => (
+        <li key={item} className="flex gap-2">
+          <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A highlight: its text on one side, a screenshot of the app on the other. */
+function HighlightRow({
+  eyebrow,
+  title,
+  screenshot,
+  url,
+  flip,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  screenshot: string;
+  url: string;
+  /** The screenshot first. */
+  flip?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
+      <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h3 className="font-display text-3xl font-bold tracking-tight text-balance">{title}</h3>
+        {children}
+      </div>
+      <div className={cn('min-w-0 lg:col-span-3', flip && 'lg:order-1')}>
+        <BrowserFrame url={url}>
+          <Screenshot name={screenshot} alt={title} className="h-auto w-full" />
+        </BrowserFrame>
+      </div>
+    </div>
   );
 }
 
@@ -212,18 +252,16 @@ function Highlights() {
       <SmartView />
       <Runners />
       {screenshots.map((s, i) => (
-        <div key={s.title} className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
-          <div className={cn('lg:col-span-2', i % 2 === 0 && 'lg:order-2')}>
-            <Eyebrow>{s.eyebrow}</Eyebrow>
-            <h3 className="font-display text-3xl font-bold tracking-tight text-balance">{s.title}</h3>
-            <p className="mt-4 text-fd-muted-foreground text-pretty">{s.body}</p>
-          </div>
-          <div className={cn('lg:col-span-3', i % 2 === 0 && 'lg:order-1')}>
-            <BrowserFrame url={s.url}>
-              <Screenshot name={s.screenshot} alt={s.title} className="h-auto w-full" />
-            </BrowserFrame>
-          </div>
-        </div>
+        <HighlightRow
+          key={s.title}
+          eyebrow={s.eyebrow}
+          title={s.title}
+          screenshot={s.screenshot}
+          url={s.url}
+          flip={i % 2 === 0}
+        >
+          <p className="mt-4 text-fd-muted-foreground text-pretty">{s.body}</p>
+        </HighlightRow>
       ))}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {cards.map((c) => (
@@ -234,14 +272,7 @@ function Highlights() {
             <Eyebrow>{c.eyebrow}</Eyebrow>
             <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h3>
             <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
-            <ul className="mt-6 space-y-2 text-sm text-fd-muted-foreground">
-              {c.items.map((item) => (
-                <li key={item} className="flex gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <CheckList items={c.items} className="mt-6" />
           </div>
         ))}
       </div>
@@ -308,38 +339,28 @@ function SmartView() {
 
 function Runners() {
   return (
-    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
-      <div className="min-w-0 lg:col-span-2">
-        <Eyebrow>Runners</Eyebrow>
-        <h3 className="font-display text-3xl font-bold tracking-tight text-balance">
-          Keep your pipelines. Keep your runners.
-        </h3>
-        <p className="mt-4 text-fd-muted-foreground text-pretty">
-          Forgust speaks the GitLab Runner protocol. Register the stock{' '}
-          <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
-          <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
-          Anything outside it fails with a clear error, never silently.
-        </p>
-        <ul className="mt-6 space-y-2 text-sm text-fd-muted-foreground">
-          {[
-            'Any executor; Docker is the tested one',
-            'Schedules, manual and delayed jobs, child pipelines',
-            'resource_group, id_tokens, environments, Pages',
-            '24–40 ms from pipeline created to job picked up',
-          ].map((item) => (
-            <li key={item} className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="min-w-0 lg:col-span-3">
-        <BrowserFrame url="git.example.com/acme/shop/-/pipelines/20">
-          <Screenshot name="pipeline" alt="A pipeline in Forgust" className="h-auto w-full" />
-        </BrowserFrame>
-      </div>
-    </div>
+    <HighlightRow
+      eyebrow="Runners"
+      title="Keep your pipelines. Keep your runners."
+      screenshot="pipeline"
+      url="git.example.com/acme/shop/-/pipelines/20"
+    >
+      <p className="mt-4 text-fd-muted-foreground text-pretty">
+        Forgust speaks the GitLab Runner protocol. Register the stock{' '}
+        <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
+        <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
+        Anything outside it fails with a clear error, never silently.
+      </p>
+      <CheckList
+        className="mt-6"
+        items={[
+          'Any executor; Docker is the tested one',
+          'Schedules, manual and delayed jobs, child pipelines',
+          'resource_group, id_tokens, environments, Pages',
+          '24–40 ms from pipeline created to job picked up',
+        ]}
+      />
+    </HighlightRow>
   );
 }
 
@@ -441,14 +462,7 @@ function Features() {
                 </span>
                 <h3 className="font-display text-lg font-semibold">{f.title}</h3>
               </div>
-              <ul className="space-y-2 text-sm text-fd-muted-foreground">
-                {f.items.map((item) => (
-                  <li key={item} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-brand-ink" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <CheckList items={f.items} />
             </div>
           ))}
         </div>

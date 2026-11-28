@@ -2,15 +2,16 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { icons } from 'lucide-react';
 import { apiSections } from '@/lib/api-catalog';
 import { apiRoute } from '@/lib/shared';
-import { getApiGroupOperations } from '@/lib/source';
+import { apiDir, getApiGroupOperations, source } from '@/lib/source';
 
 /** The groups of the API reference by section, as in its sidebar: for its overview page. */
 export function ApiSections() {
   return apiSections.map((section) => {
     const groups = section.groups
       .map((group) => {
-        const url = `${apiRoute}/${group.name}`;
-        return { ...group, url, count: getApiGroupOperations({ url }).length };
+        const page = source.getPage([apiDir, group.name]);
+
+        return { ...group, url: page?.url ?? apiRoute, count: getApiGroupOperations(page).length };
       })
       .filter((group) => group.count > 0);
     if (groups.length === 0) return null;

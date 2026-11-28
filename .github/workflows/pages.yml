@@ -18,10 +18,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('package-lock.json') }}-
       - run: npm ci
       - run: npm run lint
-      - run: npm run types:check
-      # writes the static site to out/
+      # checks the types, then writes the static site to out/
       - run: npm run build
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5

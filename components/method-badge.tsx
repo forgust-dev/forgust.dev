@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn';
 
-// the colors of fumadocs-openapi's method labels, in the sidebar and on operation pages
+// the colors of fumadocs-openapi's method labels, which its pages show next to a route
 const colors: Record<string, string> = {
   GET: 'text-green-600 dark:text-green-400',
   POST: 'text-blue-600 dark:text-blue-400',

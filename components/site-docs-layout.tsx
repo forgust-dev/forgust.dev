@@ -4,7 +4,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { CSSProperties, ReactNode } from 'react';
 import { baseOptions } from '@/lib/layout.shared';
 
-/** The height of the site's navigation bar, which the sidebar and the table of contents stick under. */
+/** The height of the home layout's navigation bar (its `h-14`), which the sidebar and the table of contents stick under. */
 const navHeight = '3.5rem';
 
 /**

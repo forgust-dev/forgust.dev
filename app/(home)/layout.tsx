@@ -2,7 +2,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { baseOptions } from '@/lib/layout.shared';
-import { apiRoute, productRepoUrl } from '@/lib/shared';
+import { apiRoute, productRepoUrl, quickStartUrl } from '@/lib/shared';
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
@@ -27,7 +27,7 @@ const columns = [
     links: [
       ['GitHub', productRepoUrl],
       ['Releases', `${productRepoUrl}/releases`],
-      ['Quick start', `${productRepoUrl}#quick-start`],
+      ['Quick start', quickStartUrl],
       ['Contributing', `${productRepoUrl}/blob/main/CONTRIBUTING.md`],
     ],
   },

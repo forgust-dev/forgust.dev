@@ -33,7 +33,8 @@ export function DocsPageView({ page }: { page: Page }) {
   }
 
   const MDX = page.data.body;
-  const markdownUrl = `${page.url}.md`;
+  // the Markdown copy is a file next to the page once built (`postbuild`); `next dev` serves it from its route
+  const markdownUrl = `${process.env.NODE_ENV === 'development' ? '/llms.mdx' : ''}${page.url}.md`;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>

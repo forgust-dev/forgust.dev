@@ -9,14 +9,24 @@ const methods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'pat
 type Operation = { summary?: string; description?: string; tags?: string[]; [key: string]: unknown };
 type ApiDocument = { servers?: unknown[]; paths: Record<string, Record<string, unknown>> };
 
-/** `GET /projects/{id}`: an operation in `lib/api-catalog.ts`, its route without `/api/v1`. */
+/** `/projects/{id}`: a route without `/api/v1`, as the catalog and the pages write it. */
+export function routeOf(path: string) {
+  return path.startsWith(`${apiPrefix}/`) ? path.slice(apiPrefix.length) : path;
+}
+
+/** `GET /projects/{id}`: an operation in `lib/api-catalog.ts`. */
 export function operationKey(method: string, path: string) {
-  return `${method.toUpperCase()} ${path.startsWith(apiPrefix) ? path.slice(apiPrefix.length) : path}`;
+  return `${method.toUpperCase()} ${routeOf(path)}`;
 }
 
 const catalog = new Map(
   apiGroups.flatMap((group) => Object.entries(group.operations).map(([key, title]) => [key, { group, title }])),
 );
+
+/** The title of an operation: the catalog's, or its route when the catalog misses it. */
+export function operationTitle(method: string, path: string) {
+  return catalog.get(operationKey(method, path))?.title ?? routeOf(path);
+}
 
 /** Where an operation missing from the catalog goes: administration, or the group of its tag. */
 function fallbackGroup(path: string, tags: string[] = []) {
@@ -44,14 +54,13 @@ export function prepareApiDocument(document: ApiDocument): Document {
           // the other keys of a path item (`parameters`, `servers`…) are left as they are
           if (!methods.has(method) || typeof value !== 'object' || value === null) return [method, value];
           const operation = value as Operation;
-          const key = operationKey(method, path);
-          const entry = catalog.get(key);
+          const entry = catalog.get(operationKey(method, path));
 
           return [
             method,
             {
               ...operation,
-              summary: entry?.title ?? key.slice(key.indexOf(' ') + 1),
+              summary: operationTitle(method, path),
               description: [operation.summary, operation.description].filter(Boolean).join('\n\n') || undefined,
               tags: [entry?.group.name ?? fallbackGroup(path, operation.tags)],
             },
