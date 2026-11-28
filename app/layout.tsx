@@ -1,6 +1,7 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
+import Script from 'next/script';
 import { appDescription, appName, siteUrl } from '@/lib/shared';
 import './global.css';
 
@@ -39,6 +40,10 @@ export default function Layout({ children }: LayoutProps<'/'>) {
       <body className="flex flex-col min-h-screen">
         <RootProvider search={{ options: { type: 'static' } }}>{children}</RootProvider>
       </body>
+      {/* umami analytics, only in the built site so local dev does not count as visits */}
+      {process.env.NODE_ENV === 'production' && (
+        <Script src="https://analytics.d3vyce.fr/script.js" data-website-id="ce8f73a0-0e89-48cd-9dcc-b2b5c7debb30" />
+      )}
     </html>
   );
 }
