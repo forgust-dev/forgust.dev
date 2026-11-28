@@ -10,8 +10,8 @@ export const docsRoute = '/docs';
  * their pages, search entries and Markdown copies do not exist, and `/docs` goes to the API reference.
  */
 export const docsEnabled = false;
-/** The API reference, the folder `api` of the docs. */
-export const apiRoute = `${docsRoute}/api`;
+/** The API reference: pages of the docs source (`content/docs/api`), shown as a section of their own. */
+export const apiRoute = '/api-reference';
 export const docsImageRoute = '/og/docs';
 
 /** The repository of this site (for "Edit on GitHub" links). */

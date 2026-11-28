@@ -16,8 +16,7 @@ export function baseOptions(): BaseLayoutProps {
       {
         text: 'API',
         url: apiRoute,
-        // with the guides published, the API reference is a part of them: only Documentation is marked
-        active: docsEnabled ? 'none' : 'nested-url',
+        active: 'nested-url',
         icon: <Braces />,
       },
       {

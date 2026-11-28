@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "postbuild": "cp -r out/llms.mdx/docs/. out/docs/",
+    "postbuild": "cp -r out/llms.mdx/. out/",
     "dev": "next dev",
     "start": "npx serve out",
     "types:check": "next typegen && tsc --noEmit",
