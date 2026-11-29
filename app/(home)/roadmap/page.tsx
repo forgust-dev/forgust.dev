@@ -1,5 +1,6 @@
-import { Check } from 'lucide-react';
+import { Check, CircleDashed, CircleDotDashed } from 'lucide-react';
 import type { Metadata } from 'next';
+import { RoadmapNav } from '@/components/roadmap-nav';
 import { cn } from '@/lib/cn';
 import { countTasks, type RoadmapSection, type RoadmapTopic, roadmap } from '@/lib/roadmap';
 import { productRepoUrl } from '@/lib/shared';
@@ -13,7 +14,7 @@ export default function RoadmapPage() {
   const all = countTasks(roadmap.flatMap((section) => section.topics));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-16 sm:px-6 sm:py-20">
+    <main className="mx-auto w-full max-w-(--fd-layout-width) flex-1 px-4 py-16 sm:py-20">
       <header className="max-w-2xl">
         <p className="mb-3 font-mono text-xs font-medium tracking-wider text-brand-ink uppercase">Roadmap</p>
         <h1 className="font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
@@ -25,27 +26,20 @@ export default function RoadmapPage() {
         </p>
       </header>
 
-      <nav aria-label="Sections" className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {roadmap.map((section) => {
-          const count = countTasks(section.topics);
-
-          return (
-            <a
-              key={section.id}
-              href={`#${section.id}`}
-              className="rounded-xl border border-fd-border bg-fd-card p-4 transition-colors hover:border-brand-ink/50"
-            >
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="font-display font-semibold">{section.title}</span>
-                <Count {...count} />
-              </span>
-              <Progress {...count} className="mt-3" />
-            </a>
-          );
-        })}
-      </nav>
+      <RoadmapNav
+        items={roadmap.map((section) => ({ id: section.id, title: section.title, ...countTasks(section.topics) }))}
+      />
       <p className="mt-4 text-sm text-fd-muted-foreground">
         {all.done} of {all.total} tasks done.
+        <span className="ml-4 inline-flex items-center gap-1.5">
+          <Check className="size-4 text-fd-primary" strokeWidth={3} aria-hidden /> released
+        </span>
+        <span className="ml-4 inline-flex items-center gap-1.5">
+          <CircleDotDashed className="size-4 text-amber-600 dark:text-amber-400" aria-hidden /> in progress
+        </span>
+        <span className="ml-4 inline-flex items-center gap-1.5">
+          <CircleDashed className="size-4 opacity-60" aria-hidden /> to do
+        </span>
       </p>
 
       {roadmap.map((section) => (
@@ -67,7 +61,7 @@ function Section({ section }: { section: RoadmapSection }) {
   const count = countTasks(section.topics);
 
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-title`} className="mt-20 scroll-mt-24">
+    <section id={section.id} aria-labelledby={`${section.id}-title`} className="mt-20 scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-fd-border pb-6">
         <div className="max-w-2xl">
           <h2 id={`${section.id}-title`} className="font-display text-3xl font-bold tracking-tight">
@@ -111,18 +105,16 @@ function Topic({ topic }: { topic: RoadmapTopic }) {
       <ul className="mt-4 space-y-2.5 text-sm">
         {topic.tasks.map((task) => (
           <li key={task.title} className="flex gap-3">
-            <span
-              className={cn(
-                'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border',
-                task.done
-                  ? 'border-fd-primary bg-fd-primary text-fd-primary-foreground'
-                  : 'border-fd-muted-foreground/50',
-              )}
-            >
-              {task.done && <Check className="size-3" strokeWidth={3} aria-hidden />}
-            </span>
+            {/* a mark, not a box: nothing here is to tick */}
+            {task.done ? (
+              <Check className="mt-0.5 size-4 shrink-0 text-fd-primary" strokeWidth={3} aria-hidden />
+            ) : task.wip ? (
+              <CircleDotDashed className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+            ) : (
+              <CircleDashed className="mt-0.5 size-4 shrink-0 text-fd-muted-foreground/60" aria-hidden />
+            )}
             <span className={cn(task.done && 'text-fd-muted-foreground')}>
-              <span className="sr-only">{task.done ? 'Done: ' : 'To do: '}</span>
+              <span className="sr-only">{task.done ? 'Done: ' : task.wip ? 'In progress: ' : 'To do: '}</span>
               {task.title}
             </span>
           </li>

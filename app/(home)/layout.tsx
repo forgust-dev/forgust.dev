@@ -19,6 +19,7 @@ const columns = [
     links: [
       ['Highlights', '/#highlights'],
       ['Roadmap', '/roadmap'],
+      ['Changelog', '/changelog'],
       ['API reference', apiRoute],
     ],
   },
@@ -43,7 +44,7 @@ const columns = [
 function Footer() {
   return (
     <footer className="mt-auto border-t border-fd-border">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-5">
+      <div className="mx-auto grid w-full max-w-(--fd-layout-width) gap-10 px-4 py-12 md:grid-cols-5">
         <div className="md:col-span-2">
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-fd-muted-foreground">
@@ -65,7 +66,7 @@ function Footer() {
           </div>
         ))}
       </div>
-      <div className="mx-auto w-full max-w-6xl border-t border-fd-border px-4 py-6 text-xs text-fd-muted-foreground sm:px-6">
+      <div className="mx-auto w-full max-w-(--fd-layout-width) border-t border-fd-border px-4 py-6 text-xs text-fd-muted-foreground">
         GitLab is a trademark of GitLab Inc.; Forgust is not affiliated with GitLab.
       </div>
     </footer>

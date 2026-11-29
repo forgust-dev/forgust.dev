@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       # checks the types, then writes the static site to out/
       - run: npm run build
+        env:
+          # the star count of the landing page: GitHub limits anonymous requests from shared runners
+          GITHUB_TOKEN: ${{ github.token }}
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5
         with:

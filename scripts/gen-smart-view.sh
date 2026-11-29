@@ -6,7 +6,7 @@
 #
 # Email addresses are taken out of the map: the page is published, the names are enough.
 # The page is then made ready for its frame (components/smart-view-frame.tsx): the script fails if
-# `assay view` no longer has what the frame measures, and writes down the scale it needs.
+# `assay view` no longer has what the frame measures.
 set -eu
 
 site=$(cd "$(dirname "$0")/.." && pwd)
@@ -43,16 +43,15 @@ if address:
     sys.exit(f"an email address is left in {path}: {address.group(0)}")
 page = page[: found.start(2)] + text + page[found.end(2) :]
 
-# what the frame reads: these elements' sizes, and the smallest scale the map is drawn at
-for name in ("canvas", "stage", "loose", "notes", "board"):
+# what the frame reads: these elements' sizes, and the width it keeps for the panel of a chosen block
+for name in ("canvas", "stage", "loose", "notes", "board", "panel"):
     if f'id="{name}"' not in page:
         sys.exit(f'{path} has no id="{name}": update components/smart-view-frame.tsx')
-scale = re.search(r"const MIN_SCALE = ([0-9.]+);", page)
-if not scale or "<html " not in page or "</head>" not in page:
-    sys.exit(f"{path} is not laid out as components/smart-view-frame.tsx expects")
-page = page.replace("<html ", f'<html data-min-scale="{scale.group(1)}" ', 1)
+if not re.search(r"aside \{[^}]*\bwidth: 360px;", page) or "</head>" not in page:
+    sys.exit(f"{path} is not laid out as components/smart-view-frame.tsx expects (its PANEL)")
 # in the frame nothing scrolls on a wide screen: no scrollbar for what is left to scroll
-style = "#board, aside { scrollbar-width: none; } #board::-webkit-scrollbar, aside::-webkit-scrollbar { display: none; }"
+# and the notes under the map (files in no block, files not read) are for who maps a repository, not for a visitor
+style = "#board, aside { scrollbar-width: none; } #board::-webkit-scrollbar, aside::-webkit-scrollbar { display: none; } #notes { display: none; }"
 page = page.replace("</head>", f"<style>{style}</style>\n</head>", 1)
 open(path, "w", encoding="utf-8").write(page)
 PY

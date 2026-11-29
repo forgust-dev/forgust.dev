@@ -5,7 +5,7 @@ import { source } from '@/lib/source';
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ['/', '/roadmap', ...source.getPages().map((page) => page.url)].map((path) => ({
+  return ['/', '/roadmap', '/changelog', ...source.getPages().map((page) => page.url)].map((path) => ({
     url: new URL(path, siteUrl).toString(),
   }));
 }

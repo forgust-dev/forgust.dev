@@ -1,13 +1,16 @@
 /**
  * The roadmap shown at /roadmap: sections, their topics, and the tasks of each topic.
  *
- * To tick a task, change its `todo(...)` to `done(...)`. A task counts as done once it is
+ * A task being worked on (a pull request is open) is `wip(...)`. To tick a task, change its
+ * `todo(...)` or `wip(...)` to `done(...)`. A task counts as done once it is
  * in a release, not when its branch exists.
  */
 
 export interface RoadmapTask {
   title: string;
   done: boolean;
+  /** Being worked on: not done yet. */
+  wip?: boolean;
 }
 
 export interface RoadmapTopic {
@@ -27,6 +30,7 @@ export interface RoadmapSection {
 
 const done = (title: string): RoadmapTask => ({ title, done: true });
 const todo = (title: string): RoadmapTask => ({ title, done: false });
+const wip = (title: string): RoadmapTask => ({ title, done: false, wip: true });
 
 export const roadmap: RoadmapSection[] = [
   {
@@ -128,10 +132,10 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Commands and triage',
         tasks: [
-          todo('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
-          todo('Who may run each command: membership level or CODEOWNERS'),
-          todo('Automatic labels by path, merge request size and title prefix'),
-          todo('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
+          wip('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
+          wip('Who may run each command: membership level or CODEOWNERS'),
+          wip('Automatic labels by path, merge request size and title prefix'),
+          wip('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
           todo('DCO check on merge requests'),
           todo('Stale issue and merge request handling'),
           todo('Welcome for first-time contributors'),

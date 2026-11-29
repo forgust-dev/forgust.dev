@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen, Braces, Map as MapIcon } from 'lucide-react';
+import { BookOpen, Braces, Map as MapIcon, ScrollText } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { apiRoute, docsEnabled, docsRoute, productRepoUrl } from './shared';
 
@@ -23,6 +23,11 @@ export function baseOptions(): BaseLayoutProps {
         text: 'Roadmap',
         url: '/roadmap',
         icon: <MapIcon />,
+      },
+      {
+        text: 'Changelog',
+        url: '/changelog',
+        icon: <ScrollText />,
       },
     ],
   };

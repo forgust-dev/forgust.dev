@@ -66,8 +66,68 @@
   letter-spacing: -0.01em;
 }
 
+/* the sidebar of the docs and of the API reference is laid over the left margin of the page too, and
+   paints it all: on a wide screen a third of the window was its background. Only its column shows,
+   with the line on its right */
+#nd-sidebar {
+  background: transparent;
+}
+
+/* "On this page" keeps the width of its short entries, not the 268px of fumadocs: the room it left
+   empty on its right made the page look narrower than the navigation bar. The page gets the rest */
+@media (width >= 80rem) {
+  #nd-docs-layout:has(> #nd-toc) {
+    --fd-toc-width: 200px;
+  }
+}
+
+/* motion of the landing page, for who did not ask for less: the hero rises in as the page opens
+   (`.rise`, one after the other by `--rise-delay`), the blocks under it as they are scrolled to
+   (components/reveal.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+
+  [data-reveal] {
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  [data-reveal="hidden"] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* on paper nothing was scrolled to: every block shows */
+@media print {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
 html {
   scrollbar-gutter: stable;
+}
+
+/* links to a section and the button back to the top glide; going to another page does not
+   (`data-scroll-behavior` in app/layout.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 html > body[data-scroll-locked] {
