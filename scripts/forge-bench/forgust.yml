@@ -1,0 +1,21 @@
+# Forgust as its README runs it in production: the server and PostgreSQL.
+name: fb-forgust
+services:
+  app:
+    image: ghcr.io/forgust-dev/forgust:0.8
+    read_only: true
+    tmpfs: [/tmp]
+    ports: ["18080:8080"]
+    environment:
+      FORGUST_DATABASE__URL: postgres://forgust:forgust@db:5432/forgust
+      FORGUST_SERVER__EXTERNAL_URL: http://127.0.0.1:18080
+      FORGUST_SERVER__RELEASE_CHECK_URL: ""
+    volumes: [data:/var/lib/forgust]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: forgust, POSTGRES_PASSWORD: forgust, POSTGRES_DB: forgust }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U forgust"], interval: 2s, retries: 30 }
+    volumes: [db:/var/lib/postgresql/data]
+volumes: { data: {}, db: {} }

@@ -20,18 +20,17 @@ export function BrowserFrame({
     <div
       style={style}
       className={cn(
-        'overflow-hidden rounded-xl border border-fd-border bg-fd-card shadow-2xl shadow-black/10 dark:shadow-black/50',
+        // the app has the palette of the page around it: a dark bar, a firm edge and a deep shadow
+        // set its screen apart from the paper
+        'overflow-hidden rounded-xl border border-black/20 bg-fd-card shadow-[0_32px_80px_-24px_rgba(28,25,21,0.45)] dark:border-white/15 dark:shadow-[0_32px_90px_-24px_rgba(255,101,0,0.22)]',
         className,
       )}
     >
-      {/* `h-10`: components/smart-view-frame.tsx counts it in the room the map has */}
-      <div className="flex h-10 items-center gap-2 border-b border-fd-border px-4">
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="ml-3 truncate rounded-md bg-fd-muted px-3 py-0.5 font-mono text-xs text-fd-muted-foreground">
-          {url}
-        </span>
+      <div className="flex h-10 items-center gap-2 bg-[#1c1915] px-4 dark:bg-[#20232b]">
+        <span className="size-2.5 rounded-full bg-white/25" />
+        <span className="size-2.5 rounded-full bg-white/25" />
+        <span className="size-2.5 rounded-full bg-white/25" />
+        <span className="ml-3 truncate rounded-md bg-white/10 px-3 py-0.5 font-mono text-xs text-white/70">{url}</span>
         {badge && <span className="ml-auto shrink-0">{badge}</span>}
       </div>
       {children}

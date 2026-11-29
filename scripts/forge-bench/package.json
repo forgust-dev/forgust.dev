@@ -1,0 +1,8 @@
+{
+  "name": "forge-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

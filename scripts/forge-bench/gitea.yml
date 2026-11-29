@@ -1,0 +1,26 @@
+# Gitea with PostgreSQL, as its documentation installs it with Docker.
+name: fb-gitea
+services:
+  app:
+    image: gitea/gitea:latest
+    ports: ["18081:3000"]
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: forge
+      GITEA__database__USER: forge
+      GITEA__database__PASSWD: forge
+      GITEA__server__ROOT_URL: http://127.0.0.1:18081/
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+    volumes: [data:/data]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: forge, POSTGRES_PASSWORD: forge, POSTGRES_DB: forge }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U forge"], interval: 2s, retries: 30 }
+    volumes: [db:/var/lib/postgresql/data]
+volumes: { data: {}, db: {} }

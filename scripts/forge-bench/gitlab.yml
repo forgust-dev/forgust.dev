@@ -1,0 +1,14 @@
+# GitLab Community Edition, the Omnibus image with its defaults: Puma, Sidekiq, Gitaly, Workhorse,
+# PostgreSQL, Redis and the rest in one container.
+name: fb-gitlab
+services:
+  app:
+    image: gitlab/gitlab-ce:latest
+    ports: ["18083:18083"]
+    shm_size: 256m
+    environment:
+      GITLAB_ROOT_PASSWORD: Bench-pass-8472
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://127.0.0.1:18083'
+    volumes: [config:/etc/gitlab, logs:/var/log/gitlab, data:/var/opt/gitlab]
+volumes: { config: {}, logs: {}, data: {} }

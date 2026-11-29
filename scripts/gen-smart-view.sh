@@ -43,13 +43,13 @@ if address:
     sys.exit(f"an email address is left in {path}: {address.group(0)}")
 page = page[: found.start(2)] + text + page[found.end(2) :]
 
-# what the frame reads: these elements' sizes, and the width it keeps for the panel of a chosen block
-for name in ("canvas", "stage", "loose", "notes", "board", "panel"):
+# what the frame reads: the sizes of these elements (and of the page's <header>)
+for name in ("canvas", "stage", "loose", "notes", "board"):
     if f'id="{name}"' not in page:
         sys.exit(f'{path} has no id="{name}": update components/smart-view-frame.tsx')
-if not re.search(r"aside \{[^}]*\bwidth: 360px;", page) or "</head>" not in page:
-    sys.exit(f"{path} is not laid out as components/smart-view-frame.tsx expects (its PANEL)")
-# in the frame nothing scrolls on a wide screen: no scrollbar for what is left to scroll
+if "<header" not in page or "</head>" not in page:
+    sys.exit(f"{path} is not laid out as components/smart-view-frame.tsx expects")
+# in the frame the map scrolls sideways beside the panel of a chosen block: without a scrollbar
 # and the notes under the map (files in no block, files not read) are for who maps a repository, not for a visitor
 style = "#board, aside { scrollbar-width: none; } #board::-webkit-scrollbar, aside::-webkit-scrollbar { display: none; } #notes { display: none; }"
 page = page.replace("</head>", f"<style>{style}</style>\n</head>", 1)
