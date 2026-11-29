@@ -2,24 +2,18 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrowserFrame } from '@/components/browser-frame';
 
-/** Under this width the map keeps its own size and scrolls by touch, as `assay view` does on a phone. */
+/** Under this width the page keeps a fixed height and scrolls by touch, as `assay view` does on a phone. */
 const FIT_FROM = 900;
-/** The width of the panel of a chosen block, in the page's pixels: its `aside { width }`. */
-const PANEL = 360;
-/** What the window keeps for itself, in pixels: the navigation bar (56), the bar of the frame (40) and a margin. */
-const AROUND = 56 + 40 + 40;
-/** A short window does not shrink the map under this share of the scale its width gives: it stays readable. */
-const SMALLEST = 0.6;
-
-type Size = { width: number; height: number; scale: number };
+/** The most the frame is given: a taller map scrolls in it. */
+const TALLEST = 1200;
 
 /**
- * The page `assay view` writes, shown whole in a browser window: drawn at the width its map needs at
- * full size next to the panel of a chosen block, tall enough for all of it, then scaled down to the
- * room there is, in width and in the height of the window. Nothing scrolls, the whole map is on one
- * screen, and choosing a block opens its panel without the map changing size: on its own, the page
- * shrinks its map to make room for the panel. `scripts/gen-smart-view.sh` checks the page has what is
- * measured here.
+ * The page `assay view` writes, in a browser window, at its own size: as wide as the room there is,
+ * its text as large as in the app, and as tall as its map, which the page itself scales to its width
+ * (never under the scale it stays readable at: a wider map scrolls sideways). Choosing a block opens
+ * its panel beside the map, which the page then makes room for, as in the app; the frame keeps the
+ * height it had, so that nothing under it moves. `scripts/gen-smart-view.sh` checks the page has what
+ * is measured here.
  */
 export function SmartViewFrame({
   src,
@@ -35,90 +29,74 @@ export function SmartViewFrame({
 }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const [size, setSize] = useState<Size | null>(null);
+  /** The height of the page, once it has laid its map out; none on a phone. */
+  const [height, setHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const iframe = frame.current;
     const box = wrapper.current;
     if (!iframe || !box) return;
+    /** A block was chosen: the map shrinks beside its panel, and the frame keeps its height. */
+    let used = false;
 
     const measure = () => {
       const doc = iframe.contentDocument;
-      const canvas = doc?.getElementById('canvas');
       // the window's two borders are in the room too
-      const room = box.clientWidth - 2;
-      let next: Size | null = null;
-      if (doc && canvas && room >= FIT_FROM) {
-        const width = Math.max(room, Math.ceil(Number.parseFloat(canvas.style.width || '0')) + PANEL + 16);
-        const parts = ['stage', 'loose', 'notes'].map((id) => doc.getElementById(id)?.offsetHeight ?? 0);
-        const height = (doc.querySelector('header')?.offsetHeight ?? 0) + parts.reduce((a, b) => a + b, 0) + 40;
-        const fit = room / width;
-        next = {
-          width,
-          height,
-          scale: Math.max(Math.min(fit, (window.innerHeight - AROUND) / height), fit * SMALLEST),
-        };
-      }
-      // the same size again is no new render (the observer below fires on the height set here)
-      setSize((size) =>
-        size?.width === next?.width && size?.height === next?.height && size?.scale === next?.scale ? size : next,
-      );
+      if (!doc?.getElementById('canvas') || box.clientWidth - 2 < FIT_FROM) return setHeight(null);
+      if (used) return;
+      const parts = ['stage', 'loose'].map((id) => doc.getElementById(id)?.offsetHeight ?? 0);
+      const all = (doc.querySelector('header')?.offsetHeight ?? 0) + parts.reduce((a, b) => a + b, 0) + 40;
+      setHeight(Math.min(all, TALLEST));
     };
-    const onClick = () => requestAnimationFrame(measure);
+    const onUse = () => {
+      used = true;
+    };
     let listening: Document | null = null;
     const ready = () => {
       const doc = iframe.contentDocument;
       if (!doc?.getElementById('canvas')) return;
       if (listening !== doc) {
-        // a block chosen or closed: measured again, should the page's height follow
-        listening?.removeEventListener('click', onClick);
-        doc.addEventListener('click', onClick);
+        listening?.removeEventListener('pointerdown', onUse);
+        doc.addEventListener('pointerdown', onUse);
         listening = doc;
       }
       measure();
-      // once more at its own width: the map lays itself out again there
+      // once more after the page has fitted its map to the width it was given
       requestAnimationFrame(() => requestAnimationFrame(measure));
     };
 
     iframe.addEventListener('load', ready);
     ready();
-    const observer = new ResizeObserver(measure);
+    // another width: the map is fitted again, and the frame follows whatever was chosen
+    const observer = new ResizeObserver(() => {
+      used = false;
+      requestAnimationFrame(() => requestAnimationFrame(measure));
+    });
     observer.observe(box);
-    // the height of the window counts too
-    window.addEventListener('resize', measure);
 
     return () => {
       iframe.removeEventListener('load', ready);
-      listening?.removeEventListener('click', onClick);
+      listening?.removeEventListener('pointerdown', onUse);
       observer.disconnect();
-      window.removeEventListener('resize', measure);
     };
   }, []);
 
   return (
-    // the room there is: the window is as wide as the scaled map, in its middle
     <div ref={wrapper}>
       <BrowserFrame
         url={url}
         badge={badge}
-        className="mx-auto"
-        // the borders of the window are not the map's
-        style={size ? { width: Math.ceil(size.width * size.scale) + 2 } : undefined}
+        // marked as the real thing, to use
+        className="border-brand/40 ring-4 ring-brand/10"
       >
-        <div className="overflow-hidden" style={size ? { height: size.height * size.scale } : undefined}>
-          <iframe
-            ref={frame}
-            src={src}
-            title={title}
-            loading="lazy"
-            className="block h-[560px] w-full [color-scheme:light] dark:[color-scheme:dark]"
-            style={
-              size
-                ? { width: size.width, height: size.height, transform: `scale(${size.scale})`, transformOrigin: '0 0' }
-                : undefined
-            }
-          />
-        </div>
+        <iframe
+          ref={frame}
+          src={src}
+          title={title}
+          loading="lazy"
+          className="block h-[560px] w-full [color-scheme:light] dark:[color-scheme:dark]"
+          style={height ? { height } : undefined}
+        />
       </BrowserFrame>
     </div>
   );

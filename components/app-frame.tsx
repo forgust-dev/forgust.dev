@@ -126,7 +126,8 @@ export function AppFrame({
       <BrowserFrame
         url={url}
         badge={badge}
-        className="mx-auto"
+        // marked as the real thing, to use
+        className="mx-auto border-brand/40 ring-4 ring-brand/10"
         // the borders of the window are not the app's
         style={size ? { width: Math.ceil(size.width * size.scale) + 2 } : undefined}
       >

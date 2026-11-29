@@ -5,6 +5,7 @@ import {
   GitMerge,
   GitPullRequestArrow,
   KanbanSquare,
+  MousePointerClick,
   Plug,
   RefreshCw,
   ShieldCheck,
@@ -13,15 +14,19 @@ import {
   Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AppFrame } from '@/components/app-frame';
 import { BrowserFrame } from '@/components/browser-frame';
+import { CopyButton } from '@/components/copy-button';
 import { Screenshot } from '@/components/logo';
 import { Reveal } from '@/components/reveal';
 import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
+import { forgeBench } from '@/lib/forge-bench';
 import { getStars } from '@/lib/github';
-import { currentVersion, productRepoUrl, quickStartUrl } from '@/lib/shared';
+import { currentVersion, gitConfig, productRepoUrl, quickStartUrl } from '@/lib/shared';
+
+const siteRepoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 
 export default async function HomePage() {
   return (
@@ -30,7 +35,7 @@ export default async function HomePage() {
       <Stats />
       <Highlights />
       <Features />
-      <Performance />
+      <Compare />
       <FinalCta />
     </main>
   );
@@ -66,9 +71,20 @@ function Tag({ children }: { children: ReactNode }) {
   );
 }
 
-function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
+function SectionTitle({
+  eyebrow,
+  title,
+  className = 'mb-16',
+  children,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  /** The room under it. */
+  className?: string;
+  children?: ReactNode;
+}) {
   return (
-    <Reveal className="mb-16 max-w-3xl">
+    <Reveal className={cn('max-w-3xl', className)}>
       <Eyebrow>{eyebrow}</Eyebrow>
       <h2 className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{title}</h2>
       {children && <p className="mt-4 text-lg text-fd-muted-foreground text-pretty">{children}</p>}
@@ -91,7 +107,7 @@ function ButtonLink({
       href={href}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
       className={cn(
-        'inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors',
+        'inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold whitespace-nowrap transition-colors',
         variant === 'primary'
           ? 'bg-fd-foreground text-fd-background hover:opacity-90 dark:bg-brand dark:text-fd-background'
           : 'border border-fd-border bg-fd-card hover:bg-fd-accent',
@@ -101,6 +117,20 @@ function ButtonLink({
     </Link>
   );
 }
+
+/** A line as wide as the section with a label in its middle: what comes under it is another matter. */
+function Divider({ children }: { children: ReactNode }) {
+  return (
+    <Reveal className="mb-12 flex items-center gap-4">
+      <span aria-hidden className="h-px flex-1 bg-fd-border" />
+      <h3 className="font-mono text-xs font-medium tracking-wider text-fd-muted-foreground uppercase">{children}</h3>
+      <span aria-hidden className="h-px flex-1 bg-fd-border" />
+    </Reveal>
+  );
+}
+
+/** Buttons side by side, each as wide as the widest; one under the other where they would not fit. */
+const sameWidth = 'mx-auto grid w-fit max-w-full grid-cols-1 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none';
 
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -131,8 +161,18 @@ function LiveBadge() {
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:hidden" />
         <span className="relative inline-flex size-2 rounded-full bg-brand" />
       </span>
-      Live
+      Live · try it
     </span>
+  );
+}
+
+/** Under such a frame: what it is, and what to do in it. */
+function LiveHint({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-4 flex items-start justify-center gap-2 text-sm text-fd-muted-foreground">
+      <MousePointerClick className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
+      <span className="text-pretty">{children}</span>
+    </p>
   );
 }
 
@@ -207,7 +247,8 @@ function Hero({ stars }: { stars: number | null }) {
           own servers.
         </p>
 
-        <div className="rise mt-10 flex flex-wrap items-center justify-center gap-3 [--rise-delay:240ms]">
+        {/* both as wide as the wider one; one under the other on a phone */}
+        <div className={cn('rise mt-10 [--rise-delay:240ms]', sameWidth)}>
           <ButtonLink href={quickStartUrl}>
             Get started <ArrowRight className="size-4" />
           </ButtonLink>
@@ -243,11 +284,12 @@ function GitHubIcon() {
 
 /* ---------- stats ---------- */
 
+/** What sets Forgust apart, in four numbers; its timings next to other forges are further down. */
 const stats = [
   { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
-  { value: '1–4', unit: 'ms', label: 'tree, blame, highlighted file and diff (p95)' },
-  { value: '1–5', unit: 'ms', label: 'first diff page of a 1,000-file merge request' },
-  { value: '9–20', unit: 'ms', label: 'code search in a 2,000-file repository' },
+  { value: '0', unit: 'rewrites', label: 'your .gitlab-ci.yml and your GitLab runners, kept as they are' },
+  { value: '4', unit: 'importers', label: 'GitLab, GitHub, Gitea and Forgejo, with a dry run first' },
+  { value: '1–5', unit: 'ms', label: 'for the server to answer a tree, a blame, a diff or a merge request (p95)' },
 ];
 
 function Stats() {
@@ -273,7 +315,7 @@ function Stats() {
 function Highlights() {
   return (
     <Section id="highlights" className="scroll-mt-14 py-24">
-      <SectionTitle eyebrow="Highlights" title="What you will not find in another forge.">
+      <SectionTitle eyebrow="Highlights" title="What you will not find in another forge." className="mb-28 lg:mb-36">
         The parts of Forgust that change a team&apos;s day, shown with the real thing where a web page can carry it.
       </SectionTitle>
       <div className="space-y-32 lg:space-y-44">
@@ -290,18 +332,21 @@ function Highlights() {
         <Reveal>
           <ScreenshotRow {...security} />
         </Reveal>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {cards.map((c, i) => (
-            <Reveal key={c.title} delay={i * 120} className="rounded-xl border border-fd-border bg-fd-card p-8">
-              <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
-                <c.icon className="size-5" />
-              </span>
-              <Tag>{c.eyebrow}</Tag>
-              <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h3>
-              <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
-              <CheckList items={c.items} className="mt-6" />
-            </Reveal>
-          ))}
+        <div>
+          <Divider>Also built in</Divider>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {cards.map((c, i) => (
+              <Reveal key={c.title} delay={i * 120} className="rounded-xl border border-fd-border bg-fd-card p-8">
+                <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+                  <c.icon className="size-5" />
+                </span>
+                <Tag>{c.eyebrow}</Tag>
+                <h4 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h4>
+                <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
+                <CheckList items={c.items} className="mt-6" />
+              </Reveal>
+            ))}
+          </div>
         </div>
       </div>
     </Section>
@@ -372,6 +417,10 @@ function SmartView() {
           url="assay view · github.com/forgust-dev/forgust"
           badge={<LiveBadge />}
         />
+        <LiveHint>
+          <strong className="font-semibold text-fd-foreground">Not a screenshot.</strong> This is the map of
+          Forgust&apos;s own repository: click a block.
+        </LiveHint>
       </div>
     </div>
   );
@@ -413,6 +462,10 @@ function Runners() {
           url="git.example.com/acme/shop/-/pipelines/21"
           badge={<LiveBadge />}
         />
+        <LiveHint>
+          <strong className="font-semibold text-fd-foreground">Not a video.</strong> This is the app itself, on the
+          recorded data of a pipeline: open a job and read its log.
+        </LiveHint>
       </div>
     </div>
   );
@@ -548,43 +601,173 @@ function Features() {
   );
 }
 
-/* ---------- performance ---------- */
+/* ---------- next to the others ---------- */
 
-const perf = [
-  ['Repository tree, highlighted 2,000-line file, commit diff, blame', '1–4 ms'],
-  ['Merge request page and first diff page of a 1,000-file merge request', '1–5 ms'],
-  ['Issue list and issue page in a project with 2,000 issues', '3–8 ms'],
-  ['ls-refs with a prefix on a repository with 1M refs', '3 ms'],
-  ['Code search in a 2,000-file repository', '9–20 ms'],
-  ['Code search in the Linux kernel, 97,000 files', '30–150 ms'],
-  ['Pipeline created → job picked up by a runner', '24–40 ms'],
-];
+const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`);
+const mib = (n: number) => (n < 1024 ? `${n} MB` : `${(n / 1024).toFixed(1)} GB`);
 
-function Performance() {
+/** A figure of the comparison, over a bar as long as its share of the largest of its row; `row` staggers the bars as they grow in. */
+function Measure({
+  value,
+  most,
+  text,
+  ours,
+  row,
+}: {
+  value: number;
+  most: number;
+  text: string;
+  ours: boolean;
+  row: number;
+}) {
   return (
-    <Section id="performance" className="py-24">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <SectionTitle eyebrow="Performance" title="Fast because it is small.">
-            Rust, axum and gitoxide for hot reads, one process and one database. Measured p95 with one client on a
-            12-vCPU development machine, release build.
-          </SectionTitle>
-        </div>
-        <Reveal className="overflow-hidden rounded-xl border border-fd-border bg-fd-card lg:col-span-3">
-          <table className="w-full text-sm">
-            <tbody>
-              {perf.map(([what, time]) => (
-                <tr key={what} className="border-b border-fd-border last:border-0">
-                  <td className="px-5 py-4 text-fd-muted-foreground">{what}</td>
-                  <td className="px-5 py-4 text-right font-mono font-semibold whitespace-nowrap text-brand-ink">
-                    {time}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Reveal>
+    <td
+      className={cn(
+        'px-5 py-4 align-middle transition-colors',
+        ours ? 'bg-brand-soft/60 group-hover:bg-brand-soft' : 'group-hover:bg-fd-muted/60',
+      )}
+    >
+      <span className={cn('font-mono tabular-nums', ours ? 'font-semibold text-brand-ink' : 'text-fd-foreground')}>
+        {text}
+      </span>
+      <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-fd-muted">
+        <span
+          className={cn('bar-fill block h-full rounded-full', ours ? 'bg-brand' : 'bg-fd-muted-foreground/45')}
+          style={{ width: `${Math.max(2, (value / most) * 100)}%`, '--bar-delay': `${row * 70}ms` } as CSSProperties}
+        />
+      </span>
+    </td>
+  );
+}
+
+/** Forgust and three forges a team hosts itself, timed the same way: scripts/forge-bench. */
+function Compare() {
+  const { forges, views, runs } = forgeBench;
+
+  return (
+    <Section id="compare" className="scroll-mt-14 py-24">
+      <SectionTitle eyebrow="Next to the others" title="The same pages, timed in four forges.">
+        One machine, one repository of 2,000 files with a merge request of 1,000 and 2,000 issues, and a real browser,
+        signed in: the time from a click until the page shows what it was opened for.
+      </SectionTitle>
+      {/* on a phone a table of five columns shows one: each page gets its four forges, one under the other */}
+      <div className="space-y-4 md:hidden">
+        {[
+          ...views.map((view) => ({
+            id: view.id as string,
+            label: view.label as string,
+            values: forges.map((forge) => ({ forge, value: view.shown[forge.id], text: ms(view.shown[forge.id]) })),
+          })),
+          {
+            id: 'ram',
+            label: 'Memory held after the run',
+            values: forges.map((forge) => ({ forge, value: forge.ram, text: mib(forge.ram) })),
+          },
+        ].map((row) => {
+          const most = Math.max(...row.values.map(({ value }) => value));
+          return (
+            <Reveal key={row.id} className="rounded-xl border border-fd-border bg-fd-card p-4">
+              <h3 className="text-sm font-medium">{row.label}</h3>
+              <dl className="mt-3 space-y-2 text-sm">
+                {row.values.map(({ forge, value, text }, i) => (
+                  <div key={forge.id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
+                    <dt className={cn(i === 0 ? 'font-semibold text-brand-ink' : 'text-fd-muted-foreground')}>
+                      {forge.name}
+                    </dt>
+                    <dd className="contents">
+                      <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-fd-muted">
+                        <span
+                          className={cn(
+                            'bar-fill block h-full rounded-full',
+                            i === 0 ? 'bg-brand' : 'bg-fd-muted-foreground/45',
+                          )}
+                          style={
+                            {
+                              width: `${Math.max(2, (value / most) * 100)}%`,
+                              '--bar-delay': `${i * 70}ms`,
+                            } as CSSProperties
+                          }
+                        />
+                      </span>
+                      <span
+                        className={cn('text-right font-mono tabular-nums', i === 0 && 'font-semibold text-brand-ink')}
+                      >
+                        {text}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
+          );
+        })}
+        <p className="font-mono text-xs text-fd-muted-foreground">
+          {forges.map((forge) => `${forge.name} ${forge.version}`).join(' · ')}
+        </p>
       </div>
+      <Reveal className="overflow-x-auto rounded-xl border border-fd-border bg-fd-card max-md:hidden">
+        <table className="w-full min-w-[720px] table-fixed text-left text-sm">
+          <thead>
+            <tr className="border-b border-fd-border">
+              <th className="w-[32%] px-5 py-4">
+                <span className="sr-only">Page</span>
+              </th>
+              {forges.map((forge, i) => (
+                <th key={forge.id} className={cn('w-[17%] px-5 py-4', i === 0 && 'bg-brand-soft')}>
+                  <span
+                    className={cn('font-display text-base', i === 0 ? 'font-bold text-brand-ink' : 'font-semibold')}
+                  >
+                    {forge.name}
+                  </span>
+                  <span className="block font-mono text-xs font-normal text-fd-muted-foreground">{forge.version}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {views.map((view, row) => {
+              const most = Math.max(...forges.map((forge) => view.shown[forge.id]));
+              return (
+                <tr key={view.id} className="group border-b border-fd-border">
+                  <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
+                    {view.label}
+                  </th>
+                  {forges.map((forge, i) => (
+                    <Measure
+                      key={forge.id}
+                      value={view.shown[forge.id]}
+                      most={most}
+                      text={ms(view.shown[forge.id])}
+                      row={row}
+                      ours={i === 0}
+                    />
+                  ))}
+                </tr>
+              );
+            })}
+            <tr className="group">
+              <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
+                Memory held after the run
+                <span className="block text-xs font-normal text-fd-muted-foreground">the forge and its database</span>
+              </th>
+              {forges.map((forge, i) => (
+                <Measure
+                  key={forge.id}
+                  value={forge.ram}
+                  most={Math.max(...forges.map((other) => other.ram))}
+                  text={mib(forge.ram)}
+                  row={views.length}
+                  ours={i === 0}
+                />
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </Reveal>
+      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
+        The median of {runs} loads of each page, on a 12-vCPU development machine.{' '}
+        <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench`}>How it was measured</TextLink>
+      </p>
     </Section>
   );
 }
@@ -601,7 +784,8 @@ const setup = [
 
 function FinalCta() {
   return (
-    <Section className="pt-12 pb-24 lg:pt-24">
+    <Section className="pb-24">
+      <Divider>Get started</Divider>
       <Reveal className="relative overflow-hidden rounded-2xl bg-[#1c1915] px-6 py-16 text-center text-white sm:px-16 dark:border dark:border-fd-border dark:bg-fd-card">
         <div
           aria-hidden
@@ -612,32 +796,41 @@ function FinalCta() {
           Up and running in two commands.
         </h2>
         {/* as wide as its longest command, which is not cut while the window has the room */}
-        <pre className="relative mx-auto mt-8 w-fit max-w-full overflow-x-auto rounded-xl border border-white/10 bg-black/40 px-5 py-4 text-left font-mono text-sm leading-7 text-white/90">
-          {setup.map((line) =>
-            line.startsWith('#') ? (
-              <span key={line} className="mt-2 block whitespace-pre text-white/45">
-                {line}
-              </span>
-            ) : (
-              <span key={line} className="block whitespace-pre">
-                <span className="text-brand select-none">$ </span>
-                {line}
-              </span>
-            ),
-          )}
-        </pre>
-        <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+        <div className="relative mx-auto mt-8 w-fit max-w-full overflow-hidden rounded-xl border border-white/10 bg-black/40 text-left">
+          <div className="flex items-center justify-between gap-6 border-b border-white/10 py-1.5 pr-2 pl-5">
+            <span className="font-mono text-xs text-white/45">Quick start</span>
+            <CopyButton
+              text={setup.filter((line) => !line.startsWith('#')).join('\n')}
+              className="text-white/70 hover:bg-white/10 hover:text-white"
+            />
+          </div>
+          <pre className="overflow-x-auto px-5 py-4 font-mono text-sm leading-7 text-white/90">
+            {setup.map((line) =>
+              line.startsWith('#') ? (
+                <span key={line} className="mt-2 block whitespace-pre text-white/45">
+                  {line}
+                </span>
+              ) : (
+                <span key={line} className="block whitespace-pre">
+                  <span className="text-brand select-none">$ </span>
+                  {line}
+                </span>
+              ),
+            )}
+          </pre>
+        </div>
+        <div className={cn('relative mt-8', sameWidth)}>
           <Link
             href={quickStartUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-[#0d0e12] hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-[#0d0e12] hover:opacity-90"
           >
             Read the quick start <ArrowRight className="size-4" />
           </Link>
           <Link
             href="/roadmap"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/20 px-5 text-sm font-semibold hover:bg-white/10"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/20 px-5 text-sm font-semibold hover:bg-white/10"
           >
             See the roadmap
           </Link>
