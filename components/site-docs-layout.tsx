@@ -18,6 +18,8 @@ export function SiteDocsLayout({ tree, title, children }: { tree: PageTree.Root;
         tree={tree}
         // on a phone, the bar that opens the sidebar
         nav={{ title }}
+        // always there: no button to fold it away
+        sidebar={{ collapsible: false }}
         searchToggle={{ enabled: false }}
         themeSwitch={{ enabled: false }}
         containerProps={{ style: { '--fd-banner-height': navHeight } as CSSProperties }}

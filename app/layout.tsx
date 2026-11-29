@@ -2,6 +2,7 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';
+import { BackToTop } from '@/components/back-to-top';
 import { appDescription, appName, siteUrl } from '@/lib/shared';
 import './global.css';
 
@@ -35,10 +36,12 @@ export default function Layout({ children }: LayoutProps<'/'>) {
     <html
       lang="en"
       className={`${inter.variable} ${bricolage.variable} ${jetbrains.variable} font-sans`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen">
         <RootProvider search={{ options: { type: 'static' } }}>{children}</RootProvider>
+        <BackToTop />
       </body>
       {/* umami analytics, only in the built site so local dev does not count as visits */}
       {process.env.NODE_ENV === 'production' && (

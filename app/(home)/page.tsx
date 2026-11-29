@@ -9,19 +9,24 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Star,
   Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AppFrame } from '@/components/app-frame';
+import { BrowserFrame } from '@/components/browser-frame';
 import { Screenshot } from '@/components/logo';
+import { Reveal } from '@/components/reveal';
 import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
+import { getStars } from '@/lib/github';
 import { currentVersion, productRepoUrl, quickStartUrl } from '@/lib/shared';
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
-      <Hero />
+      <Hero stars={await getStars()} />
       <Stats />
       <Highlights />
       <Features />
@@ -33,25 +38,41 @@ export default function HomePage() {
 
 /* ---------- building blocks ---------- */
 
+/** As wide as the navigation bar: its `--fd-layout-width` and its padding. */
 function Section({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
   return (
-    <section id={id} className={cn('mx-auto w-full max-w-6xl px-4 sm:px-6', className)}>
+    <section id={id} className={cn('mx-auto w-full max-w-(--fd-layout-width) px-4', className)}>
       {children}
     </section>
   );
 }
 
+/** Above the title of a section of the page. */
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="mb-3 font-mono text-xs font-medium tracking-wider text-brand-ink uppercase">{children}</p>;
+  return (
+    <p className="mb-4 flex items-center gap-3 font-mono text-sm font-medium tracking-wider text-brand-ink uppercase">
+      <span aria-hidden className="h-px w-8 bg-brand" />
+      {children}
+    </p>
+  );
+}
+
+/** Above the title of one item inside a section: smaller than the section's, and a label, not a rule. */
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-4 inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-ink">
+      {children}
+    </p>
+  );
 }
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-12 max-w-2xl">
+    <Reveal className="mb-16 max-w-3xl">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h2>
+      <h2 className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{title}</h2>
       {children && <p className="mt-4 text-lg text-fd-muted-foreground text-pretty">{children}</p>}
-    </div>
+    </Reveal>
   );
 }
 
@@ -81,22 +102,6 @@ function ButtonLink({
   );
 }
 
-function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-card shadow-2xl shadow-black/10 dark:shadow-black/50">
-      <div className="flex items-center gap-2 border-b border-fd-border px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="size-2.5 rounded-full bg-fd-border" />
-        <span className="ml-3 truncate rounded-md bg-fd-muted px-3 py-0.5 font-mono text-xs text-fd-muted-foreground">
-          {url}
-        </span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
@@ -115,6 +120,19 @@ function CheckList({ items, className }: { items: string[]; className?: string }
         </li>
       ))}
     </ul>
+  );
+}
+
+/** On the bar of a frame whose content is the real thing, to use. */
+function LiveBadge() {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-ink">
+      <span className="relative flex size-2" aria-hidden>
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:hidden" />
+        <span className="relative inline-flex size-2 rounded-full bg-brand" />
+      </span>
+      Live
+    </span>
   );
 }
 
@@ -138,8 +156,8 @@ function HighlightRow({
   return (
     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
       <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h3 className="font-display text-3xl font-bold tracking-tight text-balance">{title}</h3>
+        <Tag>{eyebrow}</Tag>
+        <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h3>
         {children}
       </div>
       <div className={cn('min-w-0 lg:col-span-3', flip && 'lg:order-1')}>
@@ -153,7 +171,9 @@ function HighlightRow({
 
 /* ---------- hero ---------- */
 
-function Hero() {
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+function Hero({ stars }: { stars: number | null }) {
   return (
     <div className="relative overflow-hidden">
       {/* forge glow + grid */}
@@ -171,33 +191,40 @@ function Hero() {
           href={`${productRepoUrl}/releases`}
           target="_blank"
           rel="noreferrer"
-          className="mb-8 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3 py-1 text-xs font-medium text-fd-muted-foreground backdrop-blur hover:text-fd-foreground"
+          className="rise mb-8 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3 py-1 text-xs font-medium text-fd-muted-foreground backdrop-blur hover:text-fd-foreground"
         >
           <span className="rounded-full bg-brand-soft px-2 py-0.5 font-mono text-brand-ink">v{currentVersion}</span>
           Open source · MIT · Self-hosted
           <ArrowRight className="size-3" />
         </Link>
 
-        <h1 className="mx-auto max-w-4xl font-display text-5xl font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
+        <h1 className="rise mx-auto max-w-4xl [--rise-delay:80ms] font-display text-5xl font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
           Your whole forge, <span className="text-brand">in one binary.</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-fd-muted-foreground text-pretty sm:text-xl">
+        <p className="rise mx-auto mt-6 max-w-2xl [--rise-delay:160ms] text-lg text-fd-muted-foreground text-pretty sm:text-xl">
           Git hosting, code review, issues, CI/CD, a container registry and Pages, written in Rust and running next to
           Postgres. Bring your pipelines and runners, import your projects, and keep your team&apos;s workflow on your
           own servers.
         </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <div className="rise mt-10 flex flex-wrap items-center justify-center gap-3 [--rise-delay:240ms]">
           <ButtonLink href={quickStartUrl}>
             Get started <ArrowRight className="size-4" />
           </ButtonLink>
           <ButtonLink href={productRepoUrl} variant="secondary">
             <GitHubIcon /> Star on GitHub
+            {stars !== null && (
+              <span className="-mr-1 inline-flex items-center gap-1 rounded-md bg-fd-muted px-2 py-0.5 font-mono text-xs tabular-nums">
+                <Star className="size-3 fill-brand text-brand" aria-hidden />
+                {compact.format(stars)}
+                <span className="sr-only"> stars</span>
+              </span>
+            )}
           </ButtonLink>
         </div>
       </Section>
 
-      <Section className="relative pb-20">
+      <Section className="rise relative pb-20 [--rise-delay:360ms]">
         <BrowserFrame url="git.example.com/acme/shop">
           <Screenshot name="code" alt="A repository in Forgust" className="h-auto w-full" />
         </BrowserFrame>
@@ -245,36 +272,37 @@ function Stats() {
 
 function Highlights() {
   return (
-    <Section id="highlights" className="space-y-28 py-24">
+    <Section id="highlights" className="scroll-mt-14 py-24">
       <SectionTitle eyebrow="Highlights" title="What you will not find in another forge.">
         The parts of Forgust that change a team&apos;s day, shown with the real thing where a web page can carry it.
       </SectionTitle>
-      <SmartView />
-      <Runners />
-      {screenshots.map((s, i) => (
-        <HighlightRow
-          key={s.title}
-          eyebrow={s.eyebrow}
-          title={s.title}
-          screenshot={s.screenshot}
-          url={s.url}
-          flip={i % 2 === 0}
-        >
-          <p className="mt-4 text-fd-muted-foreground text-pretty">{s.body}</p>
-        </HighlightRow>
-      ))}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {cards.map((c) => (
-          <div key={c.title} className="rounded-xl border border-fd-border bg-fd-card p-8">
-            <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
-              <c.icon className="size-5" />
-            </span>
-            <Eyebrow>{c.eyebrow}</Eyebrow>
-            <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h3>
-            <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
-            <CheckList items={c.items} className="mt-6" />
-          </div>
-        ))}
+      <div className="space-y-32 lg:space-y-44">
+        {/* the two wide, live ones apart: a row with a screenshot between them */}
+        <Reveal>
+          <SmartView />
+        </Reveal>
+        <Reveal>
+          <ScreenshotRow {...codeReview} flip />
+        </Reveal>
+        <Reveal>
+          <Runners />
+        </Reveal>
+        <Reveal>
+          <ScreenshotRow {...security} />
+        </Reveal>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {cards.map((c, i) => (
+            <Reveal key={c.title} delay={i * 120} className="rounded-xl border border-fd-border bg-fd-card p-8">
+              <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+                <c.icon className="size-5" />
+              </span>
+              <Tag>{c.eyebrow}</Tag>
+              <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h3>
+              <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
+              <CheckList items={c.items} className="mt-6" />
+            </Reveal>
+          ))}
+        </div>
       </div>
     </Section>
   );
@@ -307,31 +335,43 @@ const cards = [
   },
 ];
 
+/** The ticks of a highlight whose text is beside its title, not above a screenshot. */
+const twoColumns = 'mt-6 grid gap-x-8 gap-y-2 space-y-0 sm:grid-cols-2';
+
 function SmartView() {
   return (
     <div>
       <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <Eyebrow>Smart View</Eyebrow>
-          <h3 className="font-display text-3xl font-bold tracking-tight text-balance">
+          <Tag>Smart View</Tag>
+          <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
             What are the pieces, and who do I ask?
           </h3>
         </div>
         <div className="lg:col-span-3">
           <p className="text-fd-muted-foreground text-pretty">
-            The Smart View shows a repository as blocks: packages, images, services, database schemas, Helm charts,
-            Kubernetes, Ansible, Terraform, the CI. It finds what each one needs and who knows it from the manifests and
-            the Git history, with nothing to set up, and maps each new commit of the default branch and of open merge
-            requests on your runners.
+            The Smart View shows a repository as blocks, and finds what each one needs and who knows it. Click a block
+            to see both.
           </p>
+          <CheckList
+            className={twoColumns}
+            items={[
+              'Packages, images, services, database schemas',
+              'Helm charts, Kubernetes, Ansible, Terraform, the CI',
+              'Read from the manifests and the Git history: nothing to set up',
+              'Mapped again on each commit, on your runners',
+            ]}
+          />
         </div>
       </div>
 
-      {/* wider than the text column: the map needs the room */}
-      <div className="mt-10 lg:relative lg:left-1/2 lg:w-[min(100vw-4rem,1520px)] lg:-translate-x-1/2">
-        <BrowserFrame url="assay view · github.com/forgust-dev/forgust">
-          <SmartViewFrame src="/smart-view/forgust.html" title="The Smart View of the Forgust repository" />
-        </BrowserFrame>
+      <div className="mt-10">
+        <SmartViewFrame
+          src="/smart-view/forgust.html"
+          title="The Smart View of the Forgust repository"
+          url="assay view · github.com/forgust-dev/forgust"
+          badge={<LiveBadge />}
+        />
       </div>
     </div>
   );
@@ -339,47 +379,81 @@ function SmartView() {
 
 function Runners() {
   return (
-    <HighlightRow
-      eyebrow="Runners"
-      title="Keep your pipelines. Keep your runners."
-      screenshot="pipeline"
-      url="git.example.com/acme/shop/-/pipelines/20"
-    >
-      <p className="mt-4 text-fd-muted-foreground text-pretty">
-        Forgust speaks the GitLab Runner protocol. Register the stock{' '}
-        <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
-        <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
-        Anything outside it fails with a clear error, never silently.
-      </p>
-      <CheckList
-        className="mt-6"
-        items={[
-          'Any executor; Docker is the tested one',
-          'Schedules, manual and delayed jobs, child pipelines',
-          'resource_group, id_tokens, environments, Pages',
-          '24–40 ms from pipeline created to job picked up',
-        ]}
-      />
+    <div>
+      <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <Tag>Runners</Tag>
+          <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+            Keep your pipelines. Keep your runners.
+          </h3>
+        </div>
+        <div className="lg:col-span-3">
+          <p className="text-fd-muted-foreground text-pretty">
+            Forgust speaks the GitLab Runner protocol. Register the stock{' '}
+            <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
+            <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
+            Anything outside it fails with a clear error, never silently.
+          </p>
+          <CheckList
+            className={twoColumns}
+            items={[
+              'Any executor; Docker is the tested one',
+              'Schedules, manual and delayed jobs, child pipelines',
+              'resource_group, id_tokens, environments, Pages',
+              '24–40 ms from pipeline created to job picked up',
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="mt-10">
+        <AppFrame
+          page="/acme/shop/-/pipelines/21"
+          title="A pipeline in Forgust, with its graph, its jobs and their logs"
+          url="git.example.com/acme/shop/-/pipelines/21"
+          badge={<LiveBadge />}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ScreenshotRow({ body, items, ...row }: typeof codeReview & { flip?: boolean }) {
+  return (
+    <HighlightRow {...row}>
+      <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
+      <CheckList items={items} className="mt-6" />
     </HighlightRow>
   );
 }
 
-const screenshots = [
-  {
-    eyebrow: 'Code review',
-    title: 'Review at the speed of your keyboard.',
-    body: 'Move through files with j and k, comment with c, apply a suggestion in one click. Stacked merge requests and merge trains keep large changes moving, merge checks gather the pipeline, approvals, open threads and security findings in one place, and auto-merge lands it once every check passes.',
-    screenshot: 'diff',
-    url: 'git.example.com/acme/shop/-/merge_requests/42/diffs',
-  },
-  {
-    eyebrow: 'Security scanning',
-    title: 'Findings where the code changes.',
-    body: 'Built-in scanners for code, secrets, dependencies, containers and infrastructure as code feed a Security tab, merge request checks and alerts. Their vulnerability databases can live on the server, for installs without internet access. No extra license tier, no separate product.',
-    screenshot: 'security',
-    url: 'git.example.com/acme/shop/-/security',
-  },
-];
+const codeReview = {
+  eyebrow: 'Code review',
+  title: 'Review at the speed of your keyboard.',
+  body: 'Move through files with j and k, comment with c, and keep large changes moving until they land.',
+  items: [
+    'Suggestions applied in one click',
+    'Stacked merge requests and merge trains',
+    'Merge checks: pipeline, approvals, open threads, security findings',
+    'Auto-merge once every check passes',
+  ],
+  screenshot: 'diff',
+  url: 'git.example.com/acme/shop/-/merge_requests/42/diffs',
+};
+
+const security = {
+  eyebrow: 'Security scanning',
+  title: 'Findings where the code changes.',
+  body: 'Built-in scanners feed a Security tab, merge request checks and alerts. No extra license tier, no separate product.',
+  items: [
+    'Code, secrets, dependencies, containers, infrastructure as code',
+    'Findings as merge request checks and alerts',
+    'Vulnerability databases on the server, for installs without internet access',
+    'An SBOM of each new tag, attached to its release',
+  ],
+  screenshot: 'security',
+  url: 'git.example.com/acme/shop/-/security',
+};
 
 /* ---------- features ---------- */
 
@@ -453,7 +527,7 @@ function Features() {
         <SectionTitle eyebrow="Everything in the box" title="And everything you expect from a forge.">
           From the first push to the deployment, without stitching together five services and their databases.
         </SectionTitle>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
+        <Reveal className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
             <div key={f.title} className="flex flex-col bg-fd-card p-6">
               <div className="mb-4 flex items-center gap-3">
@@ -465,7 +539,7 @@ function Features() {
               <CheckList items={f.items} />
             </div>
           ))}
-        </div>
+        </Reveal>
         <p className="mt-6 text-sm text-fd-muted-foreground">
           Missing a feature? <TextLink href="/roadmap">See the roadmap</TextLink>
         </p>
@@ -495,11 +569,8 @@ function Performance() {
             Rust, axum and gitoxide for hot reads, one process and one database. Measured p95 with one client on a
             12-vCPU development machine, release build.
           </SectionTitle>
-          <p className="-mt-6 text-sm text-fd-muted-foreground">
-            The one target still missed: pushing a branch to a 1M-ref repository (3.1 s against 300 ms).
-          </p>
         </div>
-        <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-card lg:col-span-3">
+        <Reveal className="overflow-hidden rounded-xl border border-fd-border bg-fd-card lg:col-span-3">
           <table className="w-full text-sm">
             <tbody>
               {perf.map(([what, time]) => (
@@ -512,7 +583,7 @@ function Performance() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Reveal>
       </div>
     </Section>
   );
@@ -520,22 +591,41 @@ function Performance() {
 
 /* ---------- final CTA ---------- */
 
+/** The quick start of the Forgust README: a line starting with `#` says what the next one is for. */
+const setup = [
+  `curl -O ${productRepoUrl.replace('github.com', 'raw.githubusercontent.com')}/main/compose.yml`,
+  'docker compose up -d',
+  '# then the one-time link that creates the first administrator',
+  'docker compose logs forgust | grep setup',
+];
+
 function FinalCta() {
   return (
-    <Section className="pb-24">
-      <div className="relative overflow-hidden rounded-2xl bg-[#1c1915] px-6 py-16 text-center text-white sm:px-16 dark:border dark:border-fd-border dark:bg-fd-card">
+    <Section className="pt-12 pb-24 lg:pt-24">
+      <Reveal className="relative overflow-hidden rounded-2xl bg-[#1c1915] px-6 py-16 text-center text-white sm:px-16 dark:border dark:border-fd-border dark:bg-fd-card">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -bottom-32 h-80 bg-[radial-gradient(ellipse_at_bottom,rgba(255,101,0,0.35),transparent_65%)]"
         />
         <Boxes className="relative mx-auto mb-6 size-10 text-brand" />
         <h2 className="relative mx-auto max-w-2xl font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-          Up and running in five minutes.
+          Up and running in two commands.
         </h2>
-        <p className="relative mx-auto mt-4 max-w-xl text-white/70">
-          One container, one Postgres. Signed images for amd64 and arm64, with an SBOM. Forgust is young, at{' '}
-          {currentVersion}, and built for private teams first: the roadmap says what is not there yet.
-        </p>
+        {/* as wide as its longest command, which is not cut while the window has the room */}
+        <pre className="relative mx-auto mt-8 w-fit max-w-full overflow-x-auto rounded-xl border border-white/10 bg-black/40 px-5 py-4 text-left font-mono text-sm leading-7 text-white/90">
+          {setup.map((line) =>
+            line.startsWith('#') ? (
+              <span key={line} className="mt-2 block whitespace-pre text-white/45">
+                {line}
+              </span>
+            ) : (
+              <span key={line} className="block whitespace-pre">
+                <span className="text-brand select-none">$ </span>
+                {line}
+              </span>
+            ),
+          )}
+        </pre>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href={quickStartUrl}
@@ -552,7 +642,7 @@ function FinalCta() {
             See the roadmap
           </Link>
         </div>
-      </div>
+      </Reveal>
     </Section>
   );
 }
