@@ -153,20 +153,7 @@ function CheckList({ items, className }: { items: string[]; className?: string }
   );
 }
 
-/** On the bar of a frame whose content is the real thing, to use. */
-function LiveBadge() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-ink">
-      <span className="relative flex size-2" aria-hidden>
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:hidden" />
-        <span className="relative inline-flex size-2 rounded-full bg-brand" />
-      </span>
-      Live · try it
-    </span>
-  );
-}
-
-/** Under such a frame: what it is, and what to do in it. */
+/** Under a frame whose content is the real thing, to use: an invitation to. */
 function LiveHint({ children }: { children: ReactNode }) {
   return (
     <p className="mt-4 flex items-start justify-center gap-2 text-sm text-fd-muted-foreground">
@@ -284,20 +271,19 @@ function GitHubIcon() {
 
 /* ---------- stats ---------- */
 
-/** What sets Forgust apart, in four numbers; its timings next to other forges are further down. */
+/** What sets Forgust apart, in three numbers; its timings next to other forges are further down. */
 const stats = [
   { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
   { value: '0', unit: 'rewrites', label: 'your .gitlab-ci.yml and your GitLab runners, kept as they are' },
-  { value: '4', unit: 'importers', label: 'GitLab, GitHub, Gitea and Forgejo, with a dry run first' },
-  { value: '1–5', unit: 'ms', label: 'for the server to answer a tree, a blame, a diff or a merge request (p95)' },
+  { value: '4', unit: 'importers', label: 'from GitLab, GitHub, Gitea and Forgejo' },
 ];
 
 function Stats() {
   return (
     <div className="border-y border-fd-border bg-fd-card/50">
-      <Section className="grid grid-cols-2 divide-fd-border lg:grid-cols-4 lg:divide-x">
+      <Section className="grid grid-cols-1 divide-fd-border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         {stats.map((s) => (
-          <div key={s.label} className="px-2 py-8 lg:px-8">
+          <div key={s.label} className="px-2 py-8 max-sm:py-6 sm:px-6 lg:px-8">
             <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
               {s.value}
               <span className="ml-1 text-lg font-semibold text-brand-ink">{s.unit}</span>
@@ -415,11 +401,10 @@ function SmartView() {
           src="/smart-view/forgust.html"
           title="The Smart View of the Forgust repository"
           url="assay view · github.com/forgust-dev/forgust"
-          badge={<LiveBadge />}
         />
         <LiveHint>
-          <strong className="font-semibold text-fd-foreground">Not a screenshot.</strong> This is the map of
-          Forgust&apos;s own repository: click a block.
+          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the map of Forgust&apos;s own
+          repository.
         </LiveHint>
       </div>
     </div>
@@ -460,11 +445,9 @@ function Runners() {
           page="/acme/shop/-/pipelines/21"
           title="A pipeline in Forgust, with its graph, its jobs and their logs"
           url="git.example.com/acme/shop/-/pipelines/21"
-          badge={<LiveBadge />}
         />
         <LiveHint>
-          <strong className="font-semibold text-fd-foreground">Not a video.</strong> This is the app itself, on the
-          recorded data of a pipeline: open a job and read its log.
+          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the CI interface.
         </LiveHint>
       </div>
     </div>
