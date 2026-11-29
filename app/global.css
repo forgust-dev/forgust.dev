@@ -130,7 +130,11 @@ html {
   }
 }
 
+/* an open menu or dialog locks the scroll with rules of its own that are `!important`: only another
+   one takes their place. The gutter above already keeps the room of the scrollbar */
 html > body[data-scroll-locked] {
+  /* biome-ignore lint/complexity/noImportantStyles: over the scroll lock's own !important */
   margin-right: 0px !important;
+  /* biome-ignore lint/complexity/noImportantStyles: over the scroll lock's own !important */
   --removed-body-scroll-bar-size: 0px !important;
 }
