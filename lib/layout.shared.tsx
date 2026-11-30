@@ -1,7 +1,7 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { BookOpen, Braces, Map as MapIcon, ScrollText } from 'lucide-react';
+import { BookOpen, Braces, Map as MapIcon, Newspaper, ScrollText } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { apiRoute, docsEnabled, docsRoute, productRepoUrl } from './shared';
+import { apiRoute, blogRoute, docsEnabled, docsRoute, productRepoUrl } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -28,6 +28,12 @@ export function baseOptions(): BaseLayoutProps {
         text: 'Changelog',
         url: '/changelog',
         icon: <ScrollText />,
+      },
+      {
+        text: 'Blog',
+        url: blogRoute,
+        active: 'nested-url',
+        icon: <Newspaper />,
       },
     ],
   };

@@ -1,0 +1,148 @@
+---
+title: How code search stays fast
+description: A trigram index that only says which files to read, git to read them, and a regular expression to check every line. What it takes to answer in tens of milliseconds over 100,000 files.
+date: 2026-11-30
+authors: [d3vyce, BlaalV8]
+tags: [Code search, Performance]
+cover: [pri, rin, int, ntl, tln, ln!]
+---
+
+Searching the linux kernel, about 100,000 files, for a function name takes **35 ms** at the median. In a project of a couple thousand files, **5 ms**. Regular expressions work too, and a search covers every project you may read on the instance.
+
+None of this comes from a clever trick. It comes from splitting the work in two: a small index that answers a cheap question, and git that answers the exact one.
+
+<SearchPipeline />
+
+## The question an index can answer
+
+A search for `println!` wants every line that contains it. The obvious index for that, one that records where each word sits in each file, is large and still misses what code search needs: `rintln` is not a word, and neither is `.unwrap()?;`.
+
+So the index answers an easier question: **which files could contain it?** For each file, it keeps the set of its _trigrams_, every run of three characters.
+
+<TrigramWindow text="println!" />
+
+A file that has `println!` somewhere has all six. A file missing any one of them cannot match, and is never read. The idea is Russ Cox's, from [Regular Expression Matching with a Trigram Index](https://swtch.com/~rsc/regexp/regexp4.html).
+
+A few choices keep the index small and correct:
+
+- **Lower-cased.** The index holds one form of the text, and a case-sensitive search is checked later, on the real line.
+- **Cut inside lines.** No trigram spans a line break, since a search is for text on one line.
+- **Distinct.** A file that says `self` four thousand times holds `sel` and `elf` once.
+- **No positions, no content.** The index knows _that_ a file has `pri`, not where. The text of a file stays in git.
+
+## tantivy, as a filter
+
+The index is [tantivy](https://github.com/quickwit-oss/tantivy), the Rust search library, holding one document per file of each project's default branch. We use little of it: no scoring, no positions, no stored text. Trigrams go in pre-cut, with the most basic record option, the document ids alone, and no field norms. What is left is what we need: for each trigram, the sorted list of files that have it, read from memory-mapped segments.
+
+A search for `println!` becomes an intersection of six of those lists:
+
+<PostingLists />
+
+Intersecting sorted lists of integers is what tantivy is fast at, and it stays fast over hundreds of thousands of files.
+
+The same document carries what narrows a search further, all filtered in the same query:
+
+| Field        | For                                                      |
+| ------------ | -------------------------------------------------------- |
+| `project_id` | the projects the caller may read, or the one searched    |
+| `path_grams` | the trigrams of the path, for a path or extension filter |
+| `filename`   | an exact file name                                       |
+| `lang`       | the language, from the file name                         |
+| `oid`        | the blob to read from git, stored                        |
+
+A long query does not ask for every trigram it has: past 24, more of them barely narrows the files any further, while each one is another list to intersect. The 24 we keep are spread over the whole text.
+
+## Regular expressions
+
+A regular expression has no trigrams of its own, but it often has text every match must contain. We parse it with `regex-syntax` and walk the tree:
+
+- a literal needs its trigrams;
+- a sequence needs what each of its parts needs;
+- an alternation needs what one of its branches needs;
+- a repetition of at least once needs what its body needs;
+- anything else, a class, an optional part, needs nothing.
+
+So the index is asked for:
+
+| Pattern       | Files that have                    |
+| ------------- | ---------------------------------- |
+| `Foo\d+`      | `foo`                              |
+| `\w+Error\b`  | `err`, `rro` and `ror`             |
+| `foo.*(bar)+` | the trigrams of `foo` and of `bar` |
+| `foo\|barx?`  | the trigrams of `foo`, or of `bar` |
+| `(abc)?def`   | `def`                              |
+
+A pattern with nothing required, like `\w+`, would mean reading every file. It is refused across the instance and allowed in a single project, where reading its files is affordable.
+
+## Then, git
+
+The index hands back candidates, files that _may_ match. Each is then read from the repository by its blob id, in batches of 16, and checked line by line with Rust's `regex` crate, built case-insensitive unless asked otherwise. That check is the answer: the index can only make a search faster, never wrong.
+
+Reading the blob by its id matters. The index stores the blob it saw, so a search does not resolve the branch, walk trees or look up paths: it opens objects it already knows. Candidates come back in the order tantivy stores them, so its document store is read once, block after block, and the matching runs on blocking threads, out of the way of the requests the server is answering.
+
+A page needs 20 files, not all of them. As soon as it has them, the search stops and returns a cursor; the next page goes on from there. Each file shows up to five matching lines with two lines around each, every match counted.
+
+## Bounded, always
+
+A search box people can type into is a way to make the server work. Each search has limits, and says when it hit one:
+
+- At most **20,000 candidates** from the index.
+- A **deadline**, 2 seconds by default (`query_timeout_ms`). Past it, the search answers with what it found, marked partial, with a cursor to go on.
+- Files over 1 MiB (`max_file_bytes`), binary files and LFS pointers are never indexed, so never read either.
+- A regular expression is compiled with a size limit, and a query is at most 500 characters on one line.
+
+## Permissions, twice
+
+The projects the caller may read go into the index query itself. A private project's files are never candidates, so neither the limits, nor "there is more", nor the time a search takes, says anything about code the caller cannot see.
+
+Each project with a match is then checked once more with the same rule as the file browser, which also covers token scopes and groups that require two-factor authentication.
+
+## Keeping up with pushes
+
+A push to the default branch queues an index job for its project. The job compares the branch's head with the commit the index holds and writes only the difference: one changed file is one document replaced, not the project rebuilt.
+
+<IncrementalIndex />
+
+A new project, or one the index has never seen, is read whole, up to 200,000 files.
+
+tantivy allows a single writer, so the jobs run one at a time in their own queue, while searches go on reading. A job waiting for the same project is replaced, not stacked: ten quick pushes are one index job. An hourly sweep catches whatever a missed event left behind.
+
+The index can always be rebuilt from the repositories, so it is not part of backups. It carries a generation id, and the database records which generation each project was indexed into: delete the index, restore an old one or point the server at an empty disk, and the sweep fills it again in the background. Meanwhile search answers for the projects already done, and says how many are not.
+
+## What it adds up to
+
+Forgust's own benchmark, `bench/` in the repository, times code search along with the other pages. On the linux kernel, one commit of 97,372 files:
+
+<LatencyBars
+  title="linux, 97,372 files"
+  rows={[
+    { label: <><code>static int</code>, in thousands of files</>, p50: 22, p95: 28 },
+    { label: <><code>sched_setaffinity(</code>, in a few</>, p50: 35, p95: 86 },
+    { label: 'a regular expression', p50: 70, p95: 147 },
+  ]}
+/>
+
+The common text is the fastest: the first 20 files that have it fill the page, and the search stops. The rare one never fills a page, so it reads every candidate to the end, and pays for what the index cannot see. A trigram list says a file has `sch`, `set` and `ity` somewhere, not side by side, so files that have all of them but not `sched_setaffinity(` are read for nothing. That is the price of an index that knows no positions, and the reason it stays small.
+
+The regular expression, `EXPORT_SYMBOL_GPL\(\w+_init\)`, filters on its two literals and checks the rest on each line.
+
+On a project of 2,000 files, the scale of most repositories:
+
+<LatencyBars
+  title="A project of 2,000 files"
+  max={147}
+  rows={[
+    { label: 'text one file has', p50: 5.3, p95: 8.6 },
+    { label: 'text every file has', p50: 9.2, p95: 20.4 },
+  ]}
+/>
+
+These numbers come from a shared development machine, so they are a guide, not a promise. The benchmark keeps them as a baseline, and fails a run where a p95 is more than 15% above it.
+
+## What it does not do, yet
+
+- Only the **default branch** is indexed, not other branches or tags.
+- A search is for text on **one line**: trigrams stop at line breaks.
+- A plain search needs **at least three characters**, the size of a trigram.
+
+The settings are in the `[code_search]` section of `forgust.toml`, and the code is in [`crates/forgust-server/src/code_search`](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-server/src/code_search).

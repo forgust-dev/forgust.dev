@@ -13,6 +13,8 @@ export const docsEnabled = false;
 /** The API reference: pages of the docs source (`content/docs/api`), shown as a section of their own. */
 export const apiRoute = '/api-reference';
 export const docsImageRoute = '/og/docs';
+/** The blog: articles of `content/blog`, apart from the docs. */
+export const blogRoute = '/blog';
 
 /** The repository of this site (for "Edit on GitHub" links). */
 export const gitConfig = {

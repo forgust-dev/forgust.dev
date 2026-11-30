@@ -2,7 +2,7 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { baseOptions } from '@/lib/layout.shared';
-import { apiRoute, productRepoUrl, quickStartUrl } from '@/lib/shared';
+import { apiRoute, blogRoute, productRepoUrl, quickStartUrl } from '@/lib/shared';
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
@@ -20,6 +20,7 @@ const columns = [
       ['Highlights', '/#highlights'],
       ['Roadmap', '/roadmap'],
       ['Changelog', '/changelog'],
+      ['Blog', blogRoute],
       ['API reference', apiRoute],
     ],
   },
