@@ -1,0 +1,48 @@
+---
+title: Projects
+description: The overview of a project, stars, and the menu that tells you what needs attention.
+icon: FolderGit2
+---
+
+A project opens on its **Overview**. Its menu leads to each section, and tells you what
+needs attention.
+
+## The overview
+
+- **For you**: a production deployment to start or run again, critical and high security
+  findings to triage, and commits or a tag that are not released yet.
+- **Code**: the files at the root, the last commit, then the README.
+- **Activity**: the commits on the default branch over 20 weeks.
+- **Where it is**: the pipeline of the default branch, the latest release and the next
+  milestone.
+- **About** and **Languages**.
+
+When you cannot read the code (a Guest, or an empty repository), the overview tells you
+why, and shows the latest release and the next milestone.
+
+## Stars
+
+The **Star** button, in the header of the overview, shows how many people starred the
+project. The projects that you star come first in the project switcher, and in a
+**Starred** section of your Projects page.
+
+## The menu
+
+A section with more than one page (Code, Issues, Pipelines, Deploy, Security, Analytics,
+Settings) opens its own menu. **Back** returns to the project menu.
+
+The menu shows notes on its sections, for what needs attention now:
+
+| Note | When |
+| --- | --- |
+| `main failed` | The newest pipeline of the default branch failed |
+| `N to review` | Merge requests wait for your review |
+| `N assigned to you` | Open issues are assigned to you |
+| `N critical · N high` | Open security findings (Developers and above) |
+| `v1.2 in N days`, `v1.2 is late` | A milestone is due in the next 14 days, or is late |
+
+Forgust also notes a production environment that failed or waits, and failed pipeline
+schedules (for members who can push). You see only the notes about what you can read.
+
+On a phone, the sections are in a bar at the bottom of the screen (five, then **More**),
+and a dot shows a note.

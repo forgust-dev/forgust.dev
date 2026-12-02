@@ -194,8 +194,8 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Project health',
         tasks: [
-          todo('Time to first response, to first review and to merge'),
-          todo('Contributor counts and bus factor'),
+          done('Time to first response, to first review and to merge'),
+          done('Contributor counts and bus factor'),
           todo('Contributor ladder: suggested reviewers and maintainers'),
         ],
       },
@@ -316,9 +316,9 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'CI analytics',
         tasks: [
-          todo('Pipeline duration and success rate over time'),
-          todo('Slowest and most failing jobs'),
-          todo('Runner queue time'),
+          done('Pipeline duration and success rate over time'),
+          done('Slowest and most failing jobs'),
+          done('Runner queue time'),
         ],
       },
       {

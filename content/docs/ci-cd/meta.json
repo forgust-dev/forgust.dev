@@ -5,6 +5,7 @@
     "index",
     "runners",
     "gitlab-ci-compatibility",
+    "coverage",
     "variables-and-secrets",
     "environments",
     "pages",
