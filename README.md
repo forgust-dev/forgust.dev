@@ -27,18 +27,13 @@ npm run lint       # Biome
 
 ## A new Forgust release
 
-`.github/workflows/release-docs.yml` does it: once a day it looks for a release newer than the one
-`content/docs/api/index.mdx` names, refreshes everything below from it (the screenshots and the live pipeline
-from a seeded instance of the released images, the Smart View with the released assay), builds the site and
-opens a pull request `docs: forgust X.Y.Z` that lists the operations missing from `lib/api-catalog.ts`.
-Run it by hand for a release at once, or to redo one:
-
 ```bash
-gh workflow run release-docs.yml -f version=0.9.0
+gh workflow run release-docs.yml -f version=0.9.0   # the latest release without -f
 ```
 
-It needs "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General). Merging its
-pull request deploys the site. Titles for new operations and the guides' text stay to be written.
+`.github/workflows/release-docs.yml` refreshes everything below from that release (screenshots and live pipeline
+from a seeded instance of its images), builds the site and opens a pull request `docs: forgust X.Y.Z` listing
+the operations missing from `lib/api-catalog.ts`. Titles for those and the guides' text stay to be written.
 
 By hand, replace `openapi.json` with the one of the new release:
 

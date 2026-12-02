@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Prints the iid of the pipeline for scripts/gen-app-demo.sh on a freshly seeded instance, where the
-pipeline numbers are not known in advance: the latest pipeline of main in the project that started on its
-own (a push or a schedule, not a child) and was not canceled. It waits until that pipeline and the ones it
-started have finished, so the recording shows their jobs and logs complete.
+"""Prints the iid of the latest non-canceled pipeline of main (not a child) once it and its children have
+finished: the pipeline for scripts/gen-app-demo.sh on a freshly seeded instance.
 
     DEMO_PIPELINE=$(scripts/demo-pipeline.py http://127.0.0.1:8080) scripts/gen-app-demo.sh http://127.0.0.1:8080
 
-DEMO_LOGIN, DEMO_PASSWORD and DEMO_PROJECT as for gen-app-demo.sh; DEMO_WAIT, the most it waits, in seconds
-(default 1800).
+DEMO_LOGIN, DEMO_PASSWORD and DEMO_PROJECT as for gen-app-demo.sh; DEMO_WAIT in seconds (default 1800).
 """
 import http.cookiejar
 import json
@@ -39,7 +36,6 @@ call("/auth/login", {"login": login, "password": password})
 pid = call("/resolve?path=" + urllib.parse.quote(project, safe=""))["id"]
 
 while True:
-    # newest first: the latest pipelines are on the first page
     pipelines = call(f"/projects/{pid}/pipelines")
     own = [p for p in pipelines if p["ref"] == "main" and p.get("parent_iid") is None and p["status"] != "canceled"]
     if not own:

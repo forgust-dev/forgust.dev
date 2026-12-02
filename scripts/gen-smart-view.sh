@@ -3,9 +3,7 @@
 # the page `assay view` writes for the Forgust repository itself, at the commit checked out there.
 #
 #   scripts/gen-smart-view.sh [path to the forgust repository, default ../forgust]
-#
-# It builds assay from that checkout (cargo), or runs the image ASSAY_IMAGE names when it is set:
-#   ASSAY_IMAGE=ghcr.io/forgust-dev/forgust-assay:0.8.0 scripts/gen-smart-view.sh
+#   ASSAY_IMAGE=ghcr.io/forgust-dev/forgust-assay:0.8.0 scripts/gen-smart-view.sh   # a released assay, no build
 #
 # Email addresses are taken out of the map: the page is published, the names are enough.
 # The page is then made ready for its frame (components/smart-view-frame.tsx): the script fails if
@@ -22,7 +20,6 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 tmp="$work/forgust.html"
 if [ -n "${ASSAY_IMAGE:-}" ]; then
-  # a released image of assay (ghcr.io/forgust-dev/forgust-assay:X.Y.Z) in place of a build of the checkout
   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$forgust:/repo:ro" -v "$work:/out" \
     "$ASSAY_IMAGE" assay view /repo -o /out/forgust.html
 else

@@ -1,17 +1,7 @@
 name: Release docs
-# Once a Forgust release is published, refreshes what the site takes from it and opens a pull request:
-# openapi.json and the version the site names, the configuration reference, the Smart View, the
-# screenshots and the live pipeline of the landing page. The last two come from a seeded instance of the
-# released images (Forgust's deploy/seed.py), started here; the Smart View runs the released assay.
-# The site is built before the pull request is opened: a pull request opened with this workflow's token
-# runs no workflow, so this is its check. Merging it deploys the site (pages.yml), changelog included.
-#
-# Daily, it looks for a release newer than the one content/docs/api/index.mdx names, once per release:
-# a closed pull request is not opened again. Run by hand, it refreshes for the version given (or the
-# latest), whether documented or not.
+# Refreshes what the site takes from a Forgust release and opens a pull request:
+#   gh workflow run release-docs.yml -f version=0.9.0
 on:
-  schedule:
-    - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
       version:
@@ -22,68 +12,40 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WANTED: ${{ inputs.version }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          version=${WANTED#v}
-          if [ -z "$version" ]; then
-            # the latest release: neither a draft nor a pre-release
-            version=$(gh release view --repo forgust-dev/forgust --json tagName --jq .tagName)
-            version=${version#v}
-          fi
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::not a version: $version"; exit 1; }
-          documented=$(sed -n 's/.*OpenAPI document of Forgust \([0-9][^,]*\), .*/\1/p' content/docs/api/index.mdx)
-          echo "released $version, documented ${documented:-?}"
-          if [ "$EVENT" = schedule ]; then
-            [ "$version" != "$documented" ] || exit 0
-            # a pull request for it, open, merged or closed: once is enough (a pushed branch whose pull request
-            # could not be opened does not count, the next run tries again)
-            if [ "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "docs/forgust-$version" --state all --json number --jq length)" != 0 ]; then
-              echo "docs/forgust-$version has had its pull request"
-              exit 0
-            fi
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
   refresh:
-    needs: check
-    if: needs.check.outputs.version != ''
     runs-on: ubuntu-latest
-    # the seed waits for its pipelines, the recording for one more
     timeout-minutes: 120
     permissions:
       contents: write
       pull-requests: write
     env:
-      VERSION: ${{ needs.check.outputs.version }}
-      BRANCH: docs/forgust-${{ needs.check.outputs.version }}
       INSTANCE: http://127.0.0.1:8080
     steps:
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          version=${WANTED#v}
+          [ -n "$version" ] || version=$(gh release view --repo forgust-dev/forgust --json tagName --jq .tagName | sed 's/^v//')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::not a version: $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BRANCH=docs/forgust-$version" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
         with:
           path: site
       - uses: actions/checkout@v7
         with:
           repository: forgust-dev/forgust
-          ref: v${{ needs.check.outputs.version }}
+          ref: v${{ steps.version.outputs.version }}
           path: forgust
-          # the history for the Smart View, the tags for `git describe`
+          # the Smart View reads the history
           fetch-depth: 0
           persist-credentials: false
 
-      - name: The API reference, the version and the configuration reference
+      - name: API reference, version and configuration reference
         working-directory: site
         run: |
           cp ../forgust/web/openapi.json openapi.json
@@ -91,47 +53,44 @@ jobs:
           sed -i "s/^export const currentVersion = '.*';/export const currentVersion = '$minor';/" lib/shared.ts
           sed -i "s/OpenAPI document of Forgust [0-9][^,]*, /OpenAPI document of Forgust $VERSION, /" content/docs/api/index.mdx
           if ! grep -q "currentVersion = '$minor';" lib/shared.ts || ! grep -q "Forgust $VERSION, " content/docs/api/index.mdx; then
-            echo "::error::the version is no longer where this workflow writes it: update its sed"
+            echo "::error::the version is no longer where this workflow writes it"
             exit 1
           fi
           python3 scripts/gen-config-reference.py ../forgust/forgust.example.toml content/docs/reference/configuration.mdx
 
-      - name: The Smart View, from the released assay
+      - name: Smart View
         run: |
           docker pull -q "ghcr.io/forgust-dev/forgust-assay:$VERSION"
           ASSAY_IMAGE="ghcr.io/forgust-dev/forgust-assay:$VERSION" site/scripts/gen-smart-view.sh forgust
 
-      - name: A seeded instance of the released images
+      - name: Seeded instance of the released images
         working-directory: forgust
         run: |
-          # the address job containers reach the instance at: not localhost
+          # CI job containers must reach it: not localhost
           host=$(hostname -I | awk '{print $1}')
           echo "FORGUST_HOST=$host" >> "$GITHUB_ENV"
-          # the demo stack runs forgust:local and forgust-assay:local: the released images under those names
           for image in forgust forgust-assay; do
             docker pull -q "ghcr.io/forgust-dev/$image:$VERSION"
             docker tag "ghcr.io/forgust-dev/$image:$VERSION" "$image:local"
           done
-          # the file the release's seed.py drives: deploy/compose.demo.yml after 0.8, compose.yml until then
+          # compose.yml up to 0.8
           compose=deploy/compose.demo.yml
           [ -f "$compose" ] || compose=compose.yml
+          echo "COMPOSE=$compose" >> "$GITHUB_ENV"
           FORGUST_HOST=$host docker compose -f "$compose" up -d --no-build
           FORGUST_HOST=$host python3 deploy/seed.py
 
-      # the seed ends by merging a fix, which starts a pipeline on main: the pages are taken once it is over
+      # the seed's last merge starts a pipeline on main
       - name: Wait for the pipeline of main
-        run: |
-          pipeline=$(site/scripts/demo-pipeline.py "$INSTANCE")
-          echo "DEMO_PIPELINE=$pipeline" >> "$GITHUB_ENV"
+        run: echo "DEMO_PIPELINE=$(site/scripts/demo-pipeline.py "$INSTANCE")" >> "$GITHUB_ENV"
 
-      # Forgust's web/ and its Playwright, at the version its own CI uses
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: forgust/web/package-lock.json
 
-      - name: The screenshots of the pages the site shows
+      - name: Screenshots
         run: |
           sudo apt-get update -q && sudo apt-get install -yq webp
           (cd forgust/web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
@@ -141,30 +100,24 @@ jobs:
             cp "forgust/.github/images/$name-light.webp" "forgust/.github/images/$name-dark.webp" site/public/screenshots/
           done
 
-      - name: The live pipeline, recorded from the instance
-        run: |
-          echo "recording pipeline #$DEMO_PIPELINE"
-          site/scripts/gen-app-demo.sh "$INSTANCE" forgust
+      - name: Live pipeline
+        run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
 
-      - name: Logs of the instance
+      - name: Instance logs
         if: failure()
         working-directory: forgust
-        run: |
-          compose=deploy/compose.demo.yml
-          [ -f "$compose" ] || compose=compose.yml
-          docker compose -f "$compose" logs --tail 200 forgust runner
+        run: docker compose -f "$COMPOSE" logs --tail 200 forgust runner
 
-      # the site, as pages.yml builds it
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
 
+      # a pull request opened with this token runs no workflow: this build is its check
       - name: Build the site
         working-directory: site
         env:
-          # the changelog page reads the releases
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
@@ -184,14 +137,13 @@ jobs:
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898341+github-actions[bot]@users.noreply.github.com" \
             commit -q -s -m "docs: forgust $VERSION"
-          # the branch is this workflow's: a run by hand replaces what an earlier one pushed
           git push -q --force origin "HEAD:refs/heads/$BRANCH"
 
-          # the operations the build titled with their route, or that are gone (lib/source.ts)
+          # what lib/source.ts warns about
           catalog=$(awk '/^\[api-catalog\]/ { p = 1; print; next } p && /^  (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) / { print; next } { p = 0 }' \
             "$RUNNER_TEMP/build.log" | awk '!seen[$0]++')
           {
-            echo "What the site takes from Forgust, from [v$VERSION](https://github.com/forgust-dev/forgust/releases/tag/v$VERSION) ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)):"
+            echo "Refreshed from [v$VERSION](https://github.com/forgust-dev/forgust/releases/tag/v$VERSION) ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)):"
             echo
             echo "- \`openapi.json\`, \`currentVersion\` in \`lib/shared.ts\` and the version in \`content/docs/api/index.mdx\`"
             echo "- \`content/docs/reference/configuration.mdx\`, from \`forgust.example.toml\`"
