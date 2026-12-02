@@ -25,7 +25,22 @@ npm run lint       # Biome
 | `scripts/gen-config-reference.py` | Regenerates `content/docs/reference/configuration.mdx` from `forgust.example.toml`                                                        |
 | `scripts/forge-bench`             | Times Forgust, Gitea, Forgejo and GitLab on the same pages; its `summarize.py` writes `lib/forge-bench.ts`, the landing page's comparison |
 
-To update the API reference, replace `openapi.json` with the one of the new release:
+## A new Forgust release
+
+`.github/workflows/release-docs.yml` does it: once a day it looks for a release newer than the one
+`content/docs/api/index.mdx` names, refreshes everything below from it (the screenshots and the live pipeline
+from a seeded instance of the released images, the Smart View with the released assay), builds the site and
+opens a pull request `docs: forgust X.Y.Z` that lists the operations missing from `lib/api-catalog.ts`.
+Run it by hand for a release at once, or to redo one:
+
+```bash
+gh workflow run release-docs.yml -f version=0.9.0
+```
+
+It needs "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General). Merging its
+pull request deploys the site. Titles for new operations and the guides' text stay to be written.
+
+By hand, replace `openapi.json` with the one of the new release:
 
 ```bash
 git -C ../forgust show v0.8.0:web/openapi.json > openapi.json
@@ -33,7 +48,12 @@ scripts/gen-smart-view.sh   # the Smart View of the landing page, from ../forgus
 scripts/gen-app-demo.sh http://127.0.0.1:8080   # the pipeline of the landing page, recorded from a seeded instance of that version
 ```
 
-Then set `currentVersion` in `lib/shared.ts` and the version named in `content/docs/api/index.mdx`.
+On an instance seeded just now, `DEMO_PIPELINE=$(scripts/demo-pipeline.py http://127.0.0.1:8080)` finds that
+pipeline (its number is not known in advance) and waits for it. The screenshots are Forgust's
+`node deploy/screenshots.mjs <name>`, for each name in `public/screenshots`, copied from its `.github/images`.
+
+Then set `currentVersion` in `lib/shared.ts` and the version named in `content/docs/api/index.mdx`, and
+regenerate the configuration reference (`scripts/gen-config-reference.py`).
 
 `npm run dev` then warns about the operations missing from `lib/api-catalog.ts` (they show their route
 as title, in the group of their tag) and about those it lists that are gone.
