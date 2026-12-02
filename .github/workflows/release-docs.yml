@@ -58,10 +58,16 @@ jobs:
           fi
           python3 scripts/gen-config-reference.py ../forgust/forgust.example.toml content/docs/reference/configuration.mdx
 
-      - name: Smart View
+      # under the names the demo stack runs
+      - name: Pull the released images
         run: |
-          docker pull -q "ghcr.io/forgust-dev/forgust-assay:$VERSION"
-          ASSAY_IMAGE="ghcr.io/forgust-dev/forgust-assay:$VERSION" site/scripts/gen-smart-view.sh forgust
+          for image in forgust forgust-assay; do
+            docker pull -q "ghcr.io/forgust-dev/$image:$VERSION"
+            docker tag "ghcr.io/forgust-dev/$image:$VERSION" "$image:local"
+          done
+
+      - name: Smart View
+        run: ASSAY_IMAGE=forgust-assay:local site/scripts/gen-smart-view.sh forgust
 
       - name: Seeded instance of the released images
         working-directory: forgust
@@ -69,10 +75,6 @@ jobs:
           # CI job containers must reach it: not localhost
           host=$(hostname -I | awk '{print $1}')
           echo "FORGUST_HOST=$host" >> "$GITHUB_ENV"
-          for image in forgust forgust-assay; do
-            docker pull -q "ghcr.io/forgust-dev/$image:$VERSION"
-            docker tag "ghcr.io/forgust-dev/$image:$VERSION" "$image:local"
-          done
           # compose.yml up to 0.8
           compose=deploy/compose.demo.yml
           [ -f "$compose" ] || compose=compose.yml
@@ -104,7 +106,7 @@ jobs:
         run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
 
       - name: Instance logs
-        if: failure()
+        if: failure() && env.COMPOSE != ''
         working-directory: forgust
         run: docker compose -f "$COMPOSE" logs --tail 200 forgust runner
 
