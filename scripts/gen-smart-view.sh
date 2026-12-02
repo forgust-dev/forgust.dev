@@ -3,6 +3,7 @@
 # the page `assay view` writes for the Forgust repository itself, at the commit checked out there.
 #
 #   scripts/gen-smart-view.sh [path to the forgust repository, default ../forgust]
+#   ASSAY_IMAGE=ghcr.io/forgust-dev/forgust-assay:0.8.0 scripts/gen-smart-view.sh   # a released assay, no build
 #
 # Email addresses are taken out of the map: the page is published, the names are enough.
 # The page is then made ready for its frame (components/smart-view-frame.tsx): the script fails if
@@ -15,9 +16,15 @@ out="$site/public/smart-view/forgust.html"
 
 # written aside, and moved to the published path only once it is checked: a failure leaves no page
 # with addresses behind
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
-(cd "$forgust" && cargo run --quiet --release -p forgust-assay -- view . -o "$tmp")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+tmp="$work/forgust.html"
+if [ -n "${ASSAY_IMAGE:-}" ]; then
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$forgust:/repo:ro" -v "$work:/out" \
+    "$ASSAY_IMAGE" assay view /repo -o /out/forgust.html
+else
+  (cd "$forgust" && cargo run --quiet --release -p forgust-assay -- view . -o "$tmp")
+fi
 # the map is the JSON of the page's <script id="map">: drop every "email" key, and check what is left
 python3 - "$tmp" <<'PY'
 import json, re, sys
