@@ -48,6 +48,14 @@ environment combine.
 | `image_proxy` | `true` | Markdown images from other sites load through /-/image/ (viewers' addresses stay private, and the page's CSP allows images from this server only) |
 | `ca_file` | `""` | PEM file of certificate authorities to trust on top of the usual ones (an in-house CA), for every TLS connection the server opens: webhooks, the image proxy, imports, OIDC, SMTP, S3, Sentry, the database and its backups. Not for what runs outside the server (CI jobs, Renovate); e.g. "/etc/forgust/ca.pem" |
 
+## `[audit]`
+
+also record clones, fetches and archive downloads of private and internal repositories (people, their tokens, deploy tokens and keys; not CI jobs): a row per fetch
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `repository_reads` | `false` |  |
+
 ## `[telemetry]`
 
 | Key | Default | Description |
@@ -66,7 +74,7 @@ environment combine.
 | `ci_job_token_git_http` | `true` |  |
 | `webhooks_allow_local` | `false` | true lets webhooks reach private/loopback addresses (SSRF risk) |
 | `image_proxy_allow_local` | `false` | true lets any Markdown image reach them through the proxy (tests only) |
-| `imports_allow_local` | `false` | true lets imports reach a forge on a private address (an in-house GitLab) |
+| `imports_allow_local` | `false` | true lets imports and mirrors reach a forge on a private address (an in-house GitLab) |
 
 ## `[storage]`
 
@@ -126,6 +134,17 @@ built-in Renovate (ADR-0023): projects turn on "Dependency updates" and Forgust 
 | `timeout_secs` | `3600` |  |
 | `onboarding_config` | *optional* | Example: `'{"extends": ["config:recommended"]}'`. |
 | `github_com_token` | *optional* | changelogs from github.com; a token with NO scopes. Example: `"ghp_..."`. |
+
+## `[smart_view]`
+
+The Smart View: a project that turns it on has each new commit of its default branch and of its open merge requests mapped by a job on these runners, with the assay image (crates/forgust-assay, released with Forgust). Nothing leaves the instance, and only the latest map of each is kept. Also in Admin > Smart View.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | whether projects may turn it on |
+| `tags` | `[]` | runner tags for the job (instance runners only) |
+| `timeout_secs` | `600` |  |
+| `image` | *optional* | the default follows each upgrade. Example: `"ghcr.io/forgust-dev/forgust-assay:<this version>"`. |
 
 ## `[ai_review]`
 
