@@ -20,8 +20,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 tmp="$work/forgust.html"
 if [ -n "${ASSAY_IMAGE:-}" ]; then
-  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$forgust:/repo:ro" -v "$work:/out" \
-    "$ASSAY_IMAGE" assay view /repo -o /out/forgust.html
+  # the page's title is the folder's name
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$forgust:/forgust:ro" -v "$work:/out" \
+    "$ASSAY_IMAGE" assay view /forgust -o /out/forgust.html
 else
   (cd "$forgust" && cargo run --quiet --release -p forgust-assay -- view . -o "$tmp")
 fi
