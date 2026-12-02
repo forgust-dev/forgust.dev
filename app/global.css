@@ -112,12 +112,27 @@
   [data-reveal="hidden"] .bar-fill {
     transform: scaleX(0);
   }
+
+  /* the lists of files of each trigram fill in row after row, then the files in all of them
+     (components/blog/diagrams.tsx) */
+  [data-reveal] .posting-cell {
+    transition:
+      opacity 0.4s ease,
+      transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(300ms + var(--cell-delay, 0ms));
+  }
+
+  [data-reveal="hidden"] .posting-cell {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 /* on paper nothing was scrolled to: every block shows */
 @media print {
   [data-reveal],
-  [data-reveal] .bar-fill {
+  [data-reveal] .bar-fill,
+  [data-reveal] .posting-cell {
     opacity: 1;
     transform: none;
   }

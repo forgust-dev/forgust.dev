@@ -17,6 +17,7 @@ npm run lint       # Biome
 | `content/docs`                    | Documentation pages (MDX); each folder's `meta.json` orders its sidebar. The guides are not published yet                                 |
 | `app/(home)/roadmap`              | The roadmap page, drawn from `lib/roadmap.ts`: a task is `todo(...)`, `wip(...)` once a pull request is open, then `done(...)`            |
 | `app/(home)/changelog`            | The changelog page, drawn from the releases on GitHub when the site is built (`lib/github.ts`)                                            |
+| `content/blog`                    | Blog posts (MDX, front matter in `lib/blog.ts`), listed under `/blog` by `app/(home)/blog`; kept out of the docs' sidebar and search      |
 | `openapi.json`                    | The API document of the documented release, shown as the API reference under `/api-reference` (`lib/openapi.ts`)                          |
 | `lib/api-catalog.ts`              | The API reference's sidebar: its sections and groups, and each operation's title, in order                                                |
 | `public/screenshots`              | App screenshots (light and dark), from the Forgust repository                                                                             |
