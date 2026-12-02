@@ -1,0 +1,95 @@
+---
+title: Test coverage
+description: A coverage percentage per job, covered lines in merge request diffs, the change against the target branch, and badges.
+icon: ShieldCheck
+---
+
+Forgust reads coverage two ways: a **percentage** from a job's log, and **line coverage**
+from a Cobertura or JaCoCo report. Both use the GitLab CI syntax.
+
+## The percentage of a job
+
+The `coverage` keyword is a regular expression that Forgust runs over the job's log once
+the job passes or fails:
+
+```yaml title=".gitlab-ci.yml"
+test:
+  script: pytest --cov
+  coverage: '/TOTAL.+ (\d+(?:\.\d+)?)%/'
+```
+
+- Forgust reads the last 1 MiB of the log. The last matching line wins.
+- The number is the last capture group of the regular expression, or the whole match if
+  it has no groups. The value is kept between 0 and 100.
+
+The job page, the list of pipelines, the merge request and the [badge](#badges) show this
+percentage.
+
+## Line coverage reports
+
+A job uploads a Cobertura or JaCoCo XML report as a coverage report:
+
+```yaml title=".gitlab-ci.yml"
+test:
+  script: pytest --cov --cov-report xml:coverage.xml
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura # or jacoco
+        path: coverage.xml
+```
+
+The older `artifacts:reports:cobertura: coverage.xml` also works.
+
+Forgust matches each file name of the report to a file of the repository at the
+pipeline's commit. It tries these, in this order:
+
+1. The Cobertura `<source>` with the name, then the name alone.
+2. For an absolute path: the part after `/<group>/<project>/`.
+3. A repository file whose path ends with the name, such as JaCoCo's `com/acme/Cart.java`.
+
+The job page shows how many files the report has, how many matched no file, and the
+error, if there is one.
+
+| Limit | Value |
+| --- | --- |
+| Size of one report | 64 MiB |
+| Files | 20,000 |
+| Lines | 2,000,000 |
+
+When a report goes over a limit, Forgust keeps what came before it and marks the report
+as truncated.
+
+## In merge requests
+
+- **The diff** colors each new line that a report covers ("ran N times") or does not
+  cover. Forgust uses the reports of a pipeline of the head commit of the version that you
+  look at. A legend links to that pipeline.
+- **The Overview tab** has a Coverage card: the percentage of the head commit, and the
+  change in points against the newest finished pipeline of the target branch.
+
+## Badges
+
+```text
+https://git.example.com/<group>/<project>/badges/<ref>/coverage.svg
+```
+
+**Settings > CI/CD > Coverage badge** gives the URL and its Markdown. The value is the
+average percentage of the jobs of the newest successful pipeline of `<ref>` (merge request
+pipelines are not included), or `unknown` when there is none.
+
+| Parameter | Default | |
+| --- | --- | --- |
+| `job` | every job | The percentage of one job |
+| `key_text` | `coverage` | The text on the left |
+| `key_width` | `62` | The width of the left part, in pixels |
+| `min_good` | `95` | Green from this percentage |
+| `min_acceptable` | `90` | Yellow-green from this percentage |
+| `min_medium` | `75` | Yellow from this percentage, red below it |
+
+The badge of a private project shows only to people who can read its code.
+
+## History
+
+**Analytics > Coverage** shows the coverage of the default branch per day, per job and
+per tag. See [Analytics](/docs/guides/analytics).
