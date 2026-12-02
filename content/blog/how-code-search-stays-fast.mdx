@@ -7,7 +7,7 @@ tags: [Code search, Performance]
 cover: [pri, rin, int, ntl, tln, ln!]
 ---
 
-Searching the linux kernel, about 100,000 files, for a function name takes **35 ms** at the median. In a project of a couple thousand files, **5 ms**. Regular expressions work too, and a search covers every project you may read on the instance.
+Searching the Linux kernel, about 100,000 files, for a function name takes **35 ms** at the median. In a project of a couple thousand files, **5 ms**. Regular expressions work too, and a search covers every project you may read on the instance.
 
 None of this comes from a clever trick. It comes from splitting the work in two: a small index that answers a cheap question, and git that answers the exact one.
 
@@ -50,7 +50,7 @@ The same document carries what narrows a search further, all filtered in the sam
 | `lang`       | the language, from the file name                         |
 | `oid`        | the blob to read from git, stored                        |
 
-A long query does not ask for every trigram it has: past 24, more of them barely narrows the files any further, while each one is another list to intersect. The 24 we keep are spread over the whole text.
+A long query does not ask for every trigram it has: past 24, more of them barely narrows the files any further, while each one is another list to intersect. It asks for at most 24 of them, taken evenly from the whole set.
 
 ## Regular expressions
 
@@ -58,7 +58,7 @@ A regular expression has no trigrams of its own, but it often has text every mat
 
 - a literal needs its trigrams;
 - a sequence needs what each of its parts needs;
-- an alternation needs what one of its branches needs;
+- an alternation needs what one of its branches needs (nothing, if any branch needs nothing);
 - a repetition of at least once needs what its body needs;
 - anything else, a class, an optional part, needs nothing.
 
@@ -72,13 +72,13 @@ So the index is asked for:
 | `foo\|barx?`  | the trigrams of `foo`, or of `bar` |
 | `(abc)?def`   | `def`                              |
 
-A pattern with nothing required, like `\w+`, would mean reading every file. It is refused across the instance and allowed in a single project, where reading its files is affordable.
+A pattern with nothing required, like `\w+`, would mean reading every file. It is refused unless the search is in one project, where reading its files is affordable.
 
 ## Then, git
 
 The index hands back candidates, files that _may_ match. Each is then read from the repository by its blob id, in batches of 16, and checked line by line with Rust's `regex` crate, built case-insensitive unless asked otherwise. That check is the answer: the index can only make a search faster, never wrong.
 
-Reading the blob by its id matters. The index stores the blob it saw, so a search does not resolve the branch, walk trees or look up paths: it opens objects it already knows. Candidates come back in the order tantivy stores them, so its document store is read once, block after block, and the matching runs on blocking threads, out of the way of the requests the server is answering.
+Reading the blob by its id matters. The index stores the blob it saw, so a search does not resolve the branch, walk trees or look up paths: it opens objects it already knows. tantivy's document store is read in the order it is stored, block after block, and the candidates come back sorted by project and path, which is what the cursor follows. The matching runs on blocking threads, out of the way of the requests the server is answering.
 
 A page needs 20 files, not all of them. As soon as it has them, the search stops and returns a cursor; the next page goes on from there. Each file shows up to five matching lines with two lines around each, every match counted.
 
@@ -137,7 +137,7 @@ On a project of 2,000 files, the scale of most repositories:
   ]}
 />
 
-These numbers come from a shared development machine, so they are a guide, not a promise. The benchmark keeps them as a baseline, and fails a run where a p95 is more than 15% above it.
+These numbers come from a shared development machine, so they are a guide, not a promise. The benchmark keeps them as a baseline, and fails a run where a p95 is more than 15% and more than 5 ms above it.
 
 ## What it does not do, yet
 
@@ -145,4 +145,4 @@ These numbers come from a shared development machine, so they are a guide, not a
 - A search is for text on **one line**: trigrams stop at line breaks.
 - A plain search needs **at least three characters**, the size of a trigram.
 
-The settings are in the `[code_search]` section of `forgust.toml`, and the code is in [`crates/forgust-server/src/code_search`](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-server/src/code_search).
+The settings are in the `[code_search]` section of `forgust.toml`, and the code is in [`crates/forgust-server/src/code_search`](https://github.com/forgust-dev/forgust/tree/v0.8.0/crates/forgust-server/src/code_search).
