@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   ArrowRight,
   Boxes,
@@ -27,6 +29,10 @@ import { getStars } from '@/lib/github';
 import { currentVersion, gitConfig, productRepoUrl, quickStartUrl } from '@/lib/shared';
 
 const siteRepoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
+
+/** The pipeline the live demo opens on: the first page scripts/gen-app-demo.sh recorded, whose number each seed decides. */
+const demoPipeline: string = JSON.parse(readFileSync(join(process.cwd(), 'public/app-demo/recording.json'), 'utf8'))
+  .pages[0];
 
 export default async function HomePage() {
   return (
@@ -442,9 +448,9 @@ function Runners() {
 
       <div className="mt-10">
         <AppFrame
-          page="/acme/shop/-/pipelines/21"
+          page={demoPipeline}
           title="A pipeline in Forgust, with its graph, its jobs and their logs"
-          url="git.example.com/acme/shop/-/pipelines/21"
+          url={`git.example.com${demoPipeline}`}
         />
         <LiveHint>
           <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the CI interface.
