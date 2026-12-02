@@ -20,7 +20,9 @@ export default defineConfig({
         const patched = code
           .replace(/import \{ BrowserRouter,/, 'import { MemoryRouter,')
           .replace('<BrowserRouter>', '<MemoryRouter initialEntries={[window.__recordingStart]}>')
-          .replace('</BrowserRouter>', '</MemoryRouter>');
+          .replace('</BrowserRouter>', '</MemoryRouter>')
+          // what the page of a full load needs (0.9): the page is the recording's, not the frame's
+          .replace(/(?<![\w.])location\.pathname/g, 'new URL(window.__recordingStart, location.href).pathname');
         if (patched.includes('BrowserRouter') || !patched.includes('</MemoryRouter>')) {
           throw new Error('src/main.tsx no longer mounts its router as scripts/app-demo/vite.config.mjs expects');
         }
