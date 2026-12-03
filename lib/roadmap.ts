@@ -70,7 +70,7 @@ export const roadmap: RoadmapSection[] = [
           done('TOTP, security keys, passkeys and recovery codes'),
           done('Project and group access tokens'),
           todo('Maximum token lifetime and expiry warnings'),
-          todo('Session policy: idle timeout, maximum lifetime, active sessions'),
+          done('Session policy: idle timeout, maximum lifetime, active sessions'),
           todo('ProConnect sign-in preset'),
           todo('SAML 2.0'),
           todo('SCIM provisioning and LDAP'),

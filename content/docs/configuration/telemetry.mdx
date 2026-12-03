@@ -15,7 +15,10 @@ Settings for this page live in the `[telemetry]` section of `forgust.toml`. Ever
 
 ## Prometheus metrics
 
-`/metrics` and `metrics_token`. A Maintainer can add the analytics of a project to it; see
+`/metrics` and `metrics_token`. Since 0.9.1 the token is needed as soon as `external_url` is not on
+`localhost`: without it `/metrics` answers `403`. With no token, on a `localhost` instance, only a
+scraper on this host or a private network reads it, connecting directly: never through the reverse
+proxy nor from an address in `trusted_proxies`. A Maintainer can add the analytics of a project to it; see
 [Analytics](/docs/guides/analytics#prometheus-metrics).
 
 ## OpenTelemetry traces

@@ -18,6 +18,15 @@ A message to everyone.
 
 
 
+## Session policy
+
+An idle timeout (15 minutes to 30 days, or never; 8 hours by default) and a maximum lifetime from sign-in
+(1 hour to a year), for every browser session at once. A shorter limit applies to sessions already open;
+a longer lifetime only to new sign-ins. On its first start 0.9.1 takes the maximum lifetime from
+`security.session_ttl_hours`; from then on it is set here. Everyone sees their own sessions in their
+settings and signs out a device; an ended session is audited as `session_expired`, with its `reason`
+(`idle` or `lifetime`).
+
 ## Release notices
 
 Being told when a new release is out, and turning it off.
