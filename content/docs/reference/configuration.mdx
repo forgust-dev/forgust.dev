@@ -24,7 +24,7 @@ environment combine.
 | `roles` | `["api", "worker", "storage"]` |  |
 | `commit_name` | `"Forgust"` | identity of commits Forgust makes (merge, squash, rebase) |
 | `commit_email` | `"noreply@forgust.local"` |  |
-| `trusted_proxies` | `["127.0.0.0/8", "::1/128"]` | proxies whose X-Forwarded-For is believed (client IP for rate limits and audit); add your load balancer's network when it is not on this host (else every client looks like the proxy and shares one budget of failed sign-ins) |
+| `trusted_proxies` | `["127.0.0.0/8", "::1/128"]` | proxies whose X-Forwarded-For is believed (client IP for rate limits and audit); add your load balancer's network when it is not on this host (else every client looks like the proxy and shares one budget of failed sign-ins). In Docker a proxy never connects from loopback: list the gateway (a proxy on the host) or the proxy container's address, not a whole range. As an environment variable, a list in brackets: FORGUST_SERVER__TRUSTED_PROXIES="[172.18.0.1/32]" |
 
 ## `[database]`
 
@@ -65,7 +65,7 @@ also record clones, fetches and archive downloads of private and internal reposi
 | `sentry_dsn` | `""` | panics and error logs go to Sentry (or GlitchTip, or any server speaking its protocol), with the Forgust version; empty: nothing is sent. An error's text can name hosts, paths, users and repositories; e.g. "https://&lt;key>@sentry.example.com/1" |
 | `sentry_environment` | `"production"` |  |
 | `metrics` | `true` |  |
-| `metrics_token` | `""` | set it to require "Authorization: Bearer &lt;token>" on /metrics (else anyone who can reach the server reads it) |
+| `metrics_token` | `""` | set it to require "Authorization: Bearer &lt;token>" on /metrics; needed as soon as external_url is not localhost. Empty, on localhost, only a scraper on this host or a private network reads it, connecting directly: not through the reverse proxy, nor from an address in trusted_proxies |
 
 ## `[features]`
 
