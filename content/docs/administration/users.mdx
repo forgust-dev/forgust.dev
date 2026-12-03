@@ -1,6 +1,6 @@
 ---
 title: Users
-description: "Manage accounts: block, reset two-factor, impersonate."
+description: "Manage accounts: block, reset two-factor, sign out sessions, impersonate."
 icon: Users
 ---
 
@@ -21,6 +21,12 @@ From the UI or `forgust admin create-user`.
 ## Resetting two-factor
 
 
+
+## Sessions
+
+A user's live browser sessions, with where and when they were signed in and when each ends
+(impersonations included, with the administrator). Sign out one session (a lost or shared device), or
+the user everywhere. Both are audited (`session_revoked`, `sessions_revoked`).
 
 ## Impersonation
 

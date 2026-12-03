@@ -25,7 +25,7 @@ curl -H "Authorization: Bearer fgpat-…" https://forgust.example.com/api/v1/use
 ```
 
 - A token with the `api` scope reads and writes as its user; one with `read_api` only reads.
-- Changes to the account itself, such as its password, keys, tokens or two-factor methods, need a
+- Changes to the account itself, such as its password, keys, tokens, two-factor methods or sessions, need a
   browser session: with a token, they answer `403`.
 - Deploy tokens and CI/CD job tokens are refused.
 - A request without credentials is anonymous.

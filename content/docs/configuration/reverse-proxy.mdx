@@ -13,6 +13,13 @@ Settings for this page live in the `[server]` section of `forgust.toml`. Every k
 
 Passkeys, secure cookies, and Docker only speaking plain HTTP to `localhost` registries.
 
+## Client addresses
+
+`trusted_proxies`: only these proxies' `X-Forwarded-For` is believed, for rate limits and the audit
+log. In Docker, the gateway of Forgust's network (a proxy on the host) or the proxy container's own
+address, never a whole range; the warning logged when an untrusted proxy forwards addresses. See
+[Installation](/docs/getting-started/installation).
+
 ## Caddy
 
 Example configuration.
