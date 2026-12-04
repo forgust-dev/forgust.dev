@@ -324,6 +324,9 @@ function Highlights() {
         <Reveal>
           <ScreenshotRow {...security} />
         </Reveal>
+        <Reveal>
+          <ScreenshotRow {...analytics} flip />
+        </Reveal>
         <div>
           <Divider>Also built in</Divider>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -495,6 +498,20 @@ const security = {
   ],
   screenshot: 'security',
   url: 'git.example.com/acme/shop/-/security',
+};
+
+const analytics = {
+  eyebrow: 'Analytics',
+  title: 'See how the work moves.',
+  body: 'Each project and group shows how fast issues get an answer and merge requests a review, how often it releases, and how its pipelines hold up, over 30 days, 90 days or a year.',
+  items: [
+    'Time to first response, first review and merge',
+    'Success rate, failing and slowest jobs, time waiting for a runner',
+    'Coverage of the default branch, per day and per job',
+    'Exported to Prometheus, per project',
+  ],
+  screenshot: 'analytics',
+  url: 'git.example.com/acme/shop/-/analytics/ci',
 };
 
 /* ---------- features ---------- */
