@@ -20,7 +20,7 @@ npm run lint       # Biome
 | `content/blog`                    | Blog posts (MDX, front matter in `lib/blog.ts`), listed under `/blog` by `app/(home)/blog`; kept out of the docs' sidebar and search      |
 | `openapi.json`                    | The API document of the documented release, shown as the API reference under `/api-reference` (`lib/openapi.ts`)                          |
 | `lib/api-catalog.ts`              | The API reference's sidebar: its sections and groups, and each operation's title, in order                                                |
-| `public/screenshots`              | App screenshots (light and dark), from the Forgust repository                                                                             |
+| `public/screenshots`              | App screenshots (light and dark), taken by `scripts/gen-screenshots.sh` from a seeded instance (the list: `scripts/screenshots.mjs`)      |
 | `public/smart-view/forgust.html`  | The live Smart View of the landing page, written by `scripts/gen-smart-view.sh`                                                           |
 | `public/app-demo`                 | The live pipeline of the landing page: Forgust's web app showing a recording, written by `scripts/gen-app-demo.sh`                        |
 | `scripts/gen-config-reference.py` | Regenerates `content/docs/reference/configuration.mdx` from `forgust.example.toml`                                                        |
@@ -42,13 +42,14 @@ By hand, replace `openapi.json` with the one of the new release:
 git -C ../forgust show v0.8.0:web/openapi.json > openapi.json
 scripts/gen-smart-view.sh   # the Smart View of the landing page, from ../forgust as checked out
 scripts/gen-app-demo.sh http://127.0.0.1:8080   # the pipeline of the landing page, recorded from a seeded instance of that version
+scripts/gen-screenshots.sh http://127.0.0.1:8080   # public/screenshots, from the same instance (or only some: ... code diff)
 ```
 
 Seed the instance with `SEED_HISTORY=1 python3 deploy/seed.py` (Forgust 0.10 and later): the twelve weeks of
-`acme/shop` history it adds are what the analytics screenshot shows. On an instance seeded just now,
+`acme/shop` history it adds are what the analytics screenshots show. On an instance seeded just now,
 `DEMO_PIPELINE=$(scripts/demo-pipeline.py http://127.0.0.1:8080)` finds that pipeline (its number is not known
-in advance) and waits for it. The screenshots are Forgust's `node deploy/screenshots.mjs <name>`, for each name in `public/screenshots` or named by the landing page, copied
-from its `.github/images`.
+in advance) and waits for it. A new screenshot for the site goes in the list of
+`scripts/screenshots.mjs`.
 
 Then set `currentVersion` in `lib/shared.ts` and the version named in `content/docs/api/index.mdx`, and
 regenerate the configuration reference (`scripts/gen-config-reference.py`).
