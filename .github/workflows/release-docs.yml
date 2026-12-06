@@ -100,6 +100,11 @@ jobs:
           for shot in site/public/screenshots/*-light.webp; do
             name=$(basename "$shot" -light.webp)
             node forgust/deploy/screenshots.mjs "$name"
+            # a shot this release does not take (newer than it): the one in the site stays
+            if [ ! -f "forgust/.github/images/$name-light.webp" ]; then
+              echo "::warning::forgust $VERSION takes no $name screenshot: public/screenshots/$name-*.webp kept"
+              continue
+            fi
             cp "forgust/.github/images/$name-light.webp" "forgust/.github/images/$name-dark.webp" site/public/screenshots/
           done
 
