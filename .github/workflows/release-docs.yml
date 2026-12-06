@@ -93,24 +93,9 @@ jobs:
           cache: npm
           cache-dependency-path: forgust/web/package-lock.json
 
+      # the site's own, listed in scripts/screenshots.mjs
       - name: Screenshots
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq webp
-          (cd forgust/web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
-          # those the site has, and those its pages name but no release has taken yet
-          names=$( {
-            for shot in site/public/screenshots/*-light.webp; do basename "$shot" -light.webp; done
-            grep -rhoE "screenshot: '[a-z0-9-]+'|<Screenshot name=\"[a-z0-9-]+\"" site/app site/components | grep -oE "[a-z0-9-]+['\"]$" | tr -d "'\""
-          } | sort -u)
-          for name in $names; do
-            node forgust/deploy/screenshots.mjs "$name"
-            # a shot this release does not take (newer than it): the one in the site stays
-            if [ ! -f "forgust/.github/images/$name-light.webp" ]; then
-              echo "::warning::forgust $VERSION takes no $name screenshot: public/screenshots keeps what it has of it"
-              continue
-            fi
-            cp "forgust/.github/images/$name-light.webp" "forgust/.github/images/$name-dark.webp" site/public/screenshots/
-          done
+        run: site/scripts/gen-screenshots.sh "$INSTANCE"
 
       - name: Live pipeline
         run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
