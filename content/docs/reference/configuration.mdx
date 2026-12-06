@@ -146,6 +146,14 @@ The Smart View: a project that turns it on has each new commit of its default br
 | `timeout_secs` | `600` |  |
 | `image` | *optional* | the default follows each upgrade. Example: `"ghcr.io/forgust-dev/forgust-assay:<this version>"`. |
 
+## `[bot]`
+
+the Forgust bot (ADR-0026): projects turn it on, and `forgust-bot` carries out the commands written in comments (/label ~bug, /assign @alice, /merge); it runs in the server, no runner needed. A project's rules: .forgust/bot.toml
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` |  |
+
 ## `[ai_review]`
 
 AI review of merge requests: a "Request AI review" button runs a job on these runners, with the reviewer image (crates/forgust-reviewer, released with Forgust), that sends the merge request's changes to base_url, and posts what the model says as comments of a bot of the project. Off by default: THE CODE OF REVIEWED MERGE REQUESTS IS SENT TO base_url. Also in Admin > AI review.

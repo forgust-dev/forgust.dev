@@ -7,7 +7,7 @@
       "name": "MIT",
       "identifier": "MIT"
     },
-    "version": "0.9.1"
+    "version": "0.10.0"
   },
   "paths": {
     "/api/v1/admin/ai_review": {
@@ -2044,7 +2044,7 @@
         "tags": [
           "groups"
         ],
-        "summary": "A group's contributors over a period, across its projects and those of its subgroups whose code the viewer may read: one person per commit email across projects.",
+        "summary": "A group's contributors over a period, across its projects and those of its subgroups whose code the viewer may read: one person across projects, as a project counts them.",
         "operationId": "group_contributors",
         "parameters": [
           {
@@ -2229,6 +2229,54 @@
         "operationId": "delete_group_avatar",
         "responses": {
           "204": {}
+        }
+      }
+    },
+    "/api/v1/groups/{id}/bot": {
+      "get": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "Whether the group turns the Forgust bot on for its projects (Owners).",
+        "operationId": "group_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupBotStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "Turn the Forgust bot on for every project of the group (those that never chose, and new ones).",
+        "operationId": "group_set",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupBot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupBotStatus"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3451,7 +3499,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "A project's contributors over a period: commit authors of the default branch (new, returning, the fewest who wrote half the commits), active authors per week, reviewers, and how long merged work waited for a release (all of it, and fixes). The commits are counted in the background: right after an upgrade or a first push, `counted` is false and a count is on its way.",
+        "summary": "A project's contributors over a period: commit authors of the default branch (new, returning, the fewest who wrote half the commits), commits and active authors per week, reviewers, and how long merged work waited for a release (all of it, and fixes). An author is a person: the repository's `.mailmap` applied, an account's confirmed emails are one, and so are emails sharing a name; bots are left out of the numbers and listed apart. The commits are counted in the background: right after an upgrade or a first push, `counted` is false and a count is on its way.",
         "operationId": "project_contributors",
         "parameters": [
           {
@@ -3820,6 +3868,77 @@
         "operationId": "delete_project_avatar",
         "responses": {
           "204": {}
+        }
+      }
+    },
+    "/api/v1/projects/{id}/bot": {
+      "get": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "The Forgust bot of the project (Maintainers).",
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "Turn the Forgust bot on or off: on, it joins the project as a Developer\nand carries out the commands written in comments.",
+        "operationId": "set",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotSettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/bot/commands": {
+      "get": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "The commands a comment can use here, for the composer's suggestions: none\nwhile the bot is off, and not those the default branch's\n`.forgust/bot.toml` turns off (for whoever may read the code: the others\nget them all).",
+        "operationId": "commands",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotCommand"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -11546,6 +11665,118 @@
           }
         }
       },
+      "BotCommand": {
+        "type": "object",
+        "required": [
+          "name",
+          "arguments",
+          "description",
+          "merge_request_only"
+        ],
+        "properties": {
+          "arguments": {
+            "type": "string",
+            "description": "How its arguments are written (`~label …`; in brackets: optional), or \"\"."
+          },
+          "description": {
+            "type": "string"
+          },
+          "merge_request_only": {
+            "type": "boolean",
+            "description": "Only on merge requests."
+          },
+          "name": {
+            "type": "string",
+            "description": "`label`: written `/label`."
+          }
+        }
+      },
+      "BotLabelRules": {
+        "type": "object",
+        "required": [
+          "paths",
+          "size",
+          "title"
+        ],
+        "properties": {
+          "paths": {
+            "type": "integer",
+            "description": "Labels given by the paths a merge request changes.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "boolean",
+            "description": "`size/XS` … `size/XL`, by lines changed."
+          },
+          "title": {
+            "type": "integer",
+            "description": "Labels given by the type of the title (`feat: …`).",
+            "minimum": 0
+          }
+        }
+      },
+      "BotSettingsBody": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BotStatus": {
+        "type": "object",
+        "required": [
+          "available",
+          "enabled",
+          "username",
+          "config_path",
+          "commands",
+          "label_rules",
+          "reviewers"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "The instance offers the bot."
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The commands it knows (`label`: written `/label`)."
+          },
+          "config_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is wrong with the rules on the default branch, when something is:\nno command runs until it is fixed."
+          },
+          "config_path": {
+            "type": "string",
+            "description": "Where the project's rules are read from."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "label_rules": {
+            "$ref": "#/components/schemas/BotLabelRules",
+            "description": "The labels it puts on merge requests, by the rules on the default branch."
+          },
+          "reviewers": {
+            "type": "boolean",
+            "description": "It asks for the review of merge requests (`[reviewers]` on the default branch)."
+          },
+          "username": {
+            "type": "string",
+            "description": "The account that carries out the commands."
+          }
+        }
+      },
       "BranchDto": {
         "type": "object",
         "required": [
@@ -12273,6 +12504,28 @@
           }
         }
       },
+      "ClosedIssue": {
+        "type": "object",
+        "description": "An issue a merge request closes.",
+        "required": [
+          "iid",
+          "title",
+          "state"
+        ],
+        "properties": {
+          "iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string",
+            "description": "opened or closed"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "CodeChunk": {
         "type": "object",
         "required": [
@@ -12786,6 +13039,7 @@
       },
       "Contributor": {
         "type": "object",
+        "description": "Someone who committed to the default branch: one per account (its confirmed commit\nemails), and one per name or email shared, the `.mailmap` applied; or a bot, by its name.",
         "required": [
           "name",
           "commits",
@@ -12810,7 +13064,7 @@
               "string",
               "null"
             ],
-            "description": "Their account, when one has the commit email confirmed."
+            "description": "Their account, when one has one of their commit emails confirmed."
           }
         }
       },
@@ -12818,6 +13072,7 @@
         "type": "object",
         "required": [
           "week",
+          "commits",
           "active",
           "new"
         ],
@@ -12827,6 +13082,11 @@
             "format": "int64",
             "description": "People who committed that week."
           },
+          "commits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Commits that week (bots' left out)."
+          },
           "new": {
             "type": "integer",
             "format": "int64",
@@ -12834,7 +13094,8 @@
           },
           "week": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Its Monday."
           }
         }
       },
@@ -12850,6 +13111,7 @@
           "returning_authors",
           "top",
           "weeks",
+          "bots",
           "reviews",
           "reviewers",
           "top_reviewers",
@@ -12859,7 +13121,15 @@
         "properties": {
           "authors": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "People who committed in the period (see `Contributor`)."
+          },
+          "bots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contributor"
+            },
+            "description": "Bots that committed in the period (a name or email saying so: dependabot, renovate, `[bot]`…), the most commits first: left out of every number above."
           },
           "bus_factor": {
             "type": [
@@ -12872,11 +13142,19 @@
           "commits": {
             "type": "integer",
             "format": "int64",
-            "description": "Commits of the period on the default branch (merges left out)."
+            "description": "Commits of the period on the default branch (merges and bots' left out)."
           },
           "counted": {
             "type": "boolean",
             "description": "The commits of the default branch have been counted (false right after an upgrade or a first push: counting runs in the background)."
+          },
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day of the default branch's first commit by a person (not a bot, nor dated before 1971);\nnone when the history is longer than the count reads."
           },
           "fix_to_release": {
             "$ref": "#/components/schemas/Timing",
@@ -12939,7 +13217,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContributorWeek"
-            }
+            },
+            "description": "Each week of the period, from the one it starts in to this one."
           }
         }
       },
@@ -13420,6 +13699,13 @@
             ],
             "format": "int64"
           },
+          "object_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`sha1` (default) or `sha256`: the hash the repository names its\nobjects with. Permanent; a SHA-256 project can't be mirrored to or\nfrom a SHA-1 repository."
+          },
           "path": {
             "type": [
               "string",
@@ -13841,6 +14127,38 @@
           }
         }
       },
+      "DeploymentRow": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Deployment"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "merge_request": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MrRef",
+                    "description": "That pipeline's merge request, or the one whose merge made its commit."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pipeline_iid": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The pipeline of its job."
+              }
+            }
+          }
+        ],
+        "description": "A deployment, with the pipeline and the merge request it came from."
+      },
       "DescriptionTemplate": {
         "type": "object",
         "required": [
@@ -14197,7 +14515,7 @@
               "deployments": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/Deployment"
+                  "$ref": "#/components/schemas/DeploymentRow"
                 }
               },
               "protected": {
@@ -14763,6 +15081,39 @@
           "user_id": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "GroupBot": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The bot is on for the group's projects that never chose, and new ones."
+          }
+        }
+      },
+      "GroupBotStatus": {
+        "type": "object",
+        "required": [
+          "available",
+          "enabled",
+          "turned_on"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "turned_on": {
+            "type": "integer",
+            "description": "Projects turned on by the last change.",
+            "minimum": 0
           }
         }
       },
@@ -16250,6 +16601,14 @@
           "action": {
             "type": "string",
             "description": "start, prepare, stop, verify or access."
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The environment's page, once it exists (its first deployment makes it)."
           },
           "name": {
             "type": "string"
@@ -18152,6 +18511,7 @@
           {
             "type": "object",
             "required": [
+              "closes_issues",
               "versions",
               "approvals",
               "can_edit",
@@ -18199,6 +18559,13 @@
               },
               "can_edit": {
                 "type": "boolean"
+              },
+              "closes_issues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClosedIssue"
+                },
+                "description": "The issues its description closes when it merges (`Closes #12`), those the viewer may see."
               },
               "description_html": {
                 "type": "string",
@@ -18366,6 +18733,28 @@
             }
           }
         ]
+      },
+      "MrRef": {
+        "type": "object",
+        "description": "A merge request as a link names it: `!12 Fix the login`, with its state.",
+        "required": [
+          "iid",
+          "title",
+          "state"
+        ],
+        "properties": {
+          "iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string",
+            "description": "opened, merged, closed or locked"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
       },
       "MrSecurity": {
         "type": "object",
@@ -19609,6 +19998,17 @@
                 },
                 "description": "Latest attempt of each job, plus older attempts with `retried: true`."
               },
+              "merge_request": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MrRef",
+                    "description": "The merge request it ran for: its own, the open one from its branch,\nor the one whose merge made its commit."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "stages": {
                 "type": "array",
                 "items": {
@@ -20077,6 +20477,7 @@
           "description",
           "visibility",
           "ref_format",
+          "object_format",
           "http_url",
           "ssh_url",
           "web_url",
@@ -20136,6 +20537,10 @@
           "namespace_id": {
             "type": "integer",
             "format": "int64"
+          },
+          "object_format": {
+            "type": "string",
+            "description": "`sha1` or `sha256`."
           },
           "path": {
             "type": "string"
@@ -21419,6 +21824,13 @@
               "null"
             ],
             "format": "int64"
+          },
+          "object_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The repository's object format (`sha1` or `sha256`), which the project\ntakes: unknown when the source is empty or git could not reach it."
           },
           "protected_branches": {
             "type": [
@@ -22740,6 +23152,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "object_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`sha1` or `sha256`, when the source's API says (Gitea and Forgejo\n1.22 and later, GitLab with SHA-256 repositories): git can't tell for\nan empty repository."
           },
           "path": {
             "type": "string"

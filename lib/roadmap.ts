@@ -30,6 +30,7 @@ export interface RoadmapSection {
 
 const done = (title: string): RoadmapTask => ({ title, done: true });
 const todo = (title: string): RoadmapTask => ({ title, done: false });
+// biome-ignore lint/correctness/noUnusedVariables: for the next task in progress, there is none now
 const wip = (title: string): RoadmapTask => ({ title, done: false, wip: true });
 
 export const roadmap: RoadmapSection[] = [
@@ -132,10 +133,10 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Commands and triage',
         tasks: [
-          wip('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
-          wip('Who may run each command: membership level or CODEOWNERS'),
-          wip('Automatic labels by path, merge request size and title prefix'),
-          wip('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
+          done('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
+          done('Who may run each command: membership level or CODEOWNERS'),
+          done('Automatic labels by path, merge request size and title prefix'),
+          done('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
           todo('DCO check on merge requests'),
           todo('Stale issue and merge request handling'),
           todo('Welcome for first-time contributors'),
@@ -194,8 +195,10 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Project health',
         tasks: [
-          done('Time to first response, to first review and to merge'),
+          done('Time to first response, to first review, to merge and to release'),
           done('Contributor counts and bus factor'),
+          done('Group analytics across its projects and subgroups'),
+          done('Project analytics in the Prometheus metrics, opt-in'),
           todo('Contributor ladder: suggested reviewers and maintainers'),
         ],
       },
@@ -265,6 +268,7 @@ export const roadmap: RoadmapSection[] = [
           done('Auto-merge when every check passes'),
           done('Stacked merge requests: stack map, bottom-up merge, cascade rebase'),
           done('Merge trains, with the rebase and fast-forward methods too'),
+          done('Links between a pipeline, its merge request, the issues it closes and its deployments'),
         ],
       },
       {
@@ -295,6 +299,8 @@ export const roadmap: RoadmapSection[] = [
           done('Tags and releases, with notes and attached downloads'),
           done('Instance search and command palette'),
           done('Markdown: Mermaid diagrams, alerts and math'),
+          done('Project overview: activity, attention notes and project info'),
+          done('SHA-256 repositories, chosen at creation; an import keeps its format'),
         ],
       },
     ],
@@ -319,6 +325,8 @@ export const roadmap: RoadmapSection[] = [
           done('Pipeline duration and success rate over time'),
           done('Slowest and most failing jobs'),
           done('Runner queue time'),
+          done('Critical path of a pipeline'),
+          done('Coverage from Cobertura and JaCoCo reports: history, change on merge requests, badges'),
         ],
       },
       {
@@ -431,6 +439,7 @@ export const roadmap: RoadmapSection[] = [
           done('Security keys as a second factor, and passkeys'),
           done('Rate limits and lockout on failed attempts'),
           done('Avatars, profiles and a contributions calendar'),
+          done('Several email addresses per account, confirmed by link or by an administrator'),
         ],
       },
       {
