@@ -80,7 +80,8 @@ jobs:
           [ -f "$compose" ] || compose=compose.yml
           echo "COMPOSE=$compose" >> "$GITHUB_ENV"
           FORGUST_HOST=$host docker compose -f "$compose" up -d --no-build
-          FORGUST_HOST=$host python3 deploy/seed.py
+          # twelve weeks of acme/shop's history, for the analytics screenshot (from 0.10; ignored before)
+          FORGUST_HOST=$host SEED_HISTORY=1 python3 deploy/seed.py
 
       # the seed's last merge starts a pipeline on main
       - name: Wait for the pipeline of main

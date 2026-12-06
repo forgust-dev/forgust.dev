@@ -44,9 +44,10 @@ scripts/gen-smart-view.sh   # the Smart View of the landing page, from ../forgus
 scripts/gen-app-demo.sh http://127.0.0.1:8080   # the pipeline of the landing page, recorded from a seeded instance of that version
 ```
 
-On an instance seeded just now, `DEMO_PIPELINE=$(scripts/demo-pipeline.py http://127.0.0.1:8080)` finds that
-pipeline (its number is not known in advance) and waits for it. The screenshots are Forgust's
-`node deploy/screenshots.mjs <name>`, for each name in `public/screenshots`, copied from its `.github/images`.
+Seed the instance with `SEED_HISTORY=1 python3 deploy/seed.py` (Forgust 0.10 and later): the twelve weeks of
+`acme/shop` history it adds are what the analytics screenshot shows. On an instance seeded just now,
+`DEMO_PIPELINE=$(scripts/demo-pipeline.py http://127.0.0.1:8080)` finds that pipeline (its number is not known
+in advance) and waits for it. The screenshots are Forgust's `node deploy/screenshots.mjs <name>`, for each name in `public/screenshots`, copied from its `.github/images`.
 
 Then set `currentVersion` in `lib/shared.ts` and the version named in `content/docs/api/index.mdx`, and
 regenerate the configuration reference (`scripts/gen-config-reference.py`).
