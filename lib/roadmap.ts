@@ -30,6 +30,7 @@ export interface RoadmapSection {
 
 const done = (title: string): RoadmapTask => ({ title, done: true });
 const todo = (title: string): RoadmapTask => ({ title, done: false });
+// biome-ignore lint/correctness/noUnusedVariables: for the next task in progress, there is none now
 const wip = (title: string): RoadmapTask => ({ title, done: false, wip: true });
 
 export const roadmap: RoadmapSection[] = [
@@ -132,10 +133,10 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Commands and triage',
         tasks: [
-          wip('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
-          wip('Who may run each command: membership level or CODEOWNERS'),
-          wip('Automatic labels by path, merge request size and title prefix'),
-          wip('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
+          done('Slash commands in comments: /assign, /label, /close, /retest, /merge, /rebase…'),
+          done('Who may run each command: membership level or CODEOWNERS'),
+          done('Automatic labels by path, merge request size and title prefix'),
+          done('Reviewer assignment: CODEOWNERS, then round-robin or least loaded'),
           todo('DCO check on merge requests'),
           todo('Stale issue and merge request handling'),
           todo('Welcome for first-time contributors'),

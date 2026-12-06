@@ -493,6 +493,20 @@ export const apiSections: ApiSection[] = [
         },
       },
       {
+        name: 'bot',
+        title: 'Forgust bot',
+        description:
+          'The built-in bot that carries out commands written in comments: turned on per project or for a whole group.',
+        icon: 'Bot',
+        operations: {
+          'GET /projects/{id}/bot': "Get a project's bot",
+          'PUT /projects/{id}/bot': 'Turn the bot on or off',
+          'GET /projects/{id}/bot/commands': 'List the commands of a project',
+          'GET /groups/{id}/bot': "Get a group's bot setting",
+          'PUT /groups/{id}/bot': 'Turn the bot on for a group',
+        },
+      },
+      {
         name: 'webhooks',
         title: 'Webhooks',
         description: 'The webhooks of projects and groups, and their recent deliveries.',
@@ -753,6 +767,7 @@ export const groupOfTag: Record<string, string> = {
   security: 'security',
   renovate: 'dependency-updates',
   ai_review: 'ai-review',
+  bot: 'bot',
   imports: 'imports',
   smart_view: 'smart-view',
 };
