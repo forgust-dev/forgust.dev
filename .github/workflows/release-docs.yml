@@ -80,7 +80,8 @@ jobs:
           [ -f "$compose" ] || compose=compose.yml
           echo "COMPOSE=$compose" >> "$GITHUB_ENV"
           FORGUST_HOST=$host docker compose -f "$compose" up -d --no-build
-          FORGUST_HOST=$host python3 deploy/seed.py
+          # twelve weeks of acme/shop's history, for the analytics screenshot (from 0.10; ignored before)
+          FORGUST_HOST=$host SEED_HISTORY=1 python3 deploy/seed.py
 
       # the seed's last merge starts a pipeline on main
       - name: Wait for the pipeline of main
@@ -96,9 +97,18 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -yq webp
           (cd forgust/web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
-          for shot in site/public/screenshots/*-light.webp; do
-            name=$(basename "$shot" -light.webp)
+          # those the site has, and those its pages name but no release has taken yet
+          names=$( {
+            for shot in site/public/screenshots/*-light.webp; do basename "$shot" -light.webp; done
+            grep -rhoE "screenshot: '[a-z0-9-]+'|<Screenshot name=\"[a-z0-9-]+\"" site/app site/components | grep -oE "[a-z0-9-]+['\"]$" | tr -d "'\""
+          } | sort -u)
+          for name in $names; do
             node forgust/deploy/screenshots.mjs "$name"
+            # a shot this release does not take (newer than it): the one in the site stays
+            if [ ! -f "forgust/.github/images/$name-light.webp" ]; then
+              echo "::warning::forgust $VERSION takes no $name screenshot: public/screenshots keeps what it has of it"
+              continue
+            fi
             cp "forgust/.github/images/$name-light.webp" "forgust/.github/images/$name-dark.webp" site/public/screenshots/
           done
 

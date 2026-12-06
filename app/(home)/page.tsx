@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ArrowRight,
@@ -22,6 +22,7 @@ import { BrowserFrame } from '@/components/browser-frame';
 import { CopyButton } from '@/components/copy-button';
 import { Screenshot } from '@/components/logo';
 import { Reveal } from '@/components/reveal';
+import { ScreenshotTabs, type ScreenshotView } from '@/components/screenshot-tabs';
 import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
 import { forgeBench } from '@/lib/forge-bench';
@@ -173,19 +174,19 @@ function LiveHint({ children }: { children: ReactNode }) {
 function HighlightRow({
   eyebrow,
   title,
-  screenshot,
-  url,
+  views,
   flip,
   children,
 }: {
   eyebrow: string;
   title: string;
-  screenshot: string;
-  url: string;
+  /** Tabs of the page, in the frame's bar, when there are several: those with a screenshot in public/screenshots. */
+  views: ScreenshotView[];
   /** The screenshot first. */
   flip?: boolean;
   children: ReactNode;
 }) {
+  const shown = views.filter((v) => existsSync(join(process.cwd(), `public/screenshots/${v.screenshot}-light.webp`)));
   return (
     <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
       <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
@@ -194,9 +195,13 @@ function HighlightRow({
         {children}
       </div>
       <div className={cn('min-w-0 lg:col-span-3', flip && 'lg:order-1')}>
-        <BrowserFrame url={url}>
-          <Screenshot name={screenshot} alt={title} className="h-auto w-full" />
-        </BrowserFrame>
+        {shown.length > 1 ? (
+          <ScreenshotTabs views={shown} alt={title} />
+        ) : (
+          <BrowserFrame url={shown[0].url}>
+            <Screenshot name={shown[0].screenshot} alt={title} className="h-auto w-full" />
+          </BrowserFrame>
+        )}
       </div>
     </div>
   );
@@ -323,6 +328,9 @@ function Highlights() {
         </Reveal>
         <Reveal>
           <ScreenshotRow {...security} />
+        </Reveal>
+        <Reveal>
+          <ScreenshotRow {...analytics} flip />
         </Reveal>
         <div>
           <Divider>Also built in</Divider>
@@ -460,7 +468,18 @@ function Runners() {
   );
 }
 
-function ScreenshotRow({ body, items, ...row }: typeof codeReview & { flip?: boolean }) {
+function ScreenshotRow({
+  body,
+  items,
+  ...row
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  items: string[];
+  views: ScreenshotView[];
+  flip?: boolean;
+}) {
   return (
     <HighlightRow {...row}>
       <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
@@ -479,8 +498,7 @@ const codeReview = {
     'Merge checks: pipeline, approvals, open threads, security findings',
     'Auto-merge once every check passes',
   ],
-  screenshot: 'diff',
-  url: 'git.example.com/acme/shop/-/merge_requests/42/diffs',
+  views: [{ label: 'Diff', screenshot: 'diff', url: 'git.example.com/acme/shop/-/merge_requests/42/diffs' }],
 };
 
 const security = {
@@ -493,8 +511,23 @@ const security = {
     'Vulnerability databases on the server, for installs without internet access',
     'An SBOM of each new tag, attached to its release',
   ],
-  screenshot: 'security',
-  url: 'git.example.com/acme/shop/-/security',
+  views: [{ label: 'Security', screenshot: 'security', url: 'git.example.com/acme/shop/-/security' }],
+};
+
+const analytics = {
+  eyebrow: 'Analytics',
+  title: 'See how the work moves.',
+  body: 'Each project and group shows how fast issues get an answer and merge requests a review, how often it releases, and how its pipelines hold up, over 30 days, 90 days or a year.',
+  items: [
+    'Time to first response, first review and merge',
+    'Success rate, failing and slowest jobs, time waiting for a runner',
+    'Coverage of the default branch, per day and per job',
+    'Exported to Prometheus, per project',
+  ],
+  views: [
+    { label: 'Health', screenshot: 'analytics-health', url: 'git.example.com/acme/shop/-/analytics' },
+    { label: 'CI', screenshot: 'analytics', url: 'git.example.com/acme/shop/-/analytics/ci' },
+  ],
 };
 
 /* ---------- features ---------- */
