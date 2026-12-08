@@ -30,7 +30,6 @@ export interface RoadmapSection {
 
 const done = (title: string): RoadmapTask => ({ title, done: true });
 const todo = (title: string): RoadmapTask => ({ title, done: false });
-// biome-ignore lint/correctness/noUnusedVariables: for the next task in progress, there is none now
 const wip = (title: string): RoadmapTask => ({ title, done: false, wip: true });
 
 export const roadmap: RoadmapSection[] = [
@@ -301,6 +300,7 @@ export const roadmap: RoadmapSection[] = [
           done('Markdown: Mermaid diagrams, alerts and math'),
           done('Project overview: activity, attention notes and project info'),
           done('SHA-256 repositories, chosen at creation; an import keeps its format'),
+          done('File previews: 3D models (STL, OBJ, glTF, GLB), and CSV and TSV files as tables'),
         ],
       },
     ],
@@ -327,6 +327,7 @@ export const roadmap: RoadmapSection[] = [
           done('Runner queue time'),
           done('Critical path of a pipeline'),
           done('Coverage from Cobertura and JaCoCo reports: history, change on merge requests, badges'),
+          wip('Job phases timed: a bar on the job page, phase medians and cache hit rate in analytics'),
         ],
       },
       {
@@ -383,16 +384,18 @@ export const roadmap: RoadmapSection[] = [
     id: 'runner',
     title: 'Forgust runner',
     description:
-      'A first-party runner, released with Forgust. GitLab Runner keeps working: this one is for installs that want a single project to follow.',
+      'A first-party runner, released with Forgust, for the pipelines in .forgust/workflows. Pipelines in .gitlab-ci.yml keep running on GitLab Runner.',
     topics: [
       {
         title: 'Runner',
         tasks: [
-          todo('One binary, registered with one command'),
-          todo('Docker executor'),
-          todo('The same .gitlab-ci.yml subset as on GitLab Runner, checked by the same conformance suite'),
-          todo('Cache and artifacts, on local disk or S3-compatible storage'),
-          todo('Signed images for amd64 and arm64, under the version of Forgust'),
+          wip('One binary, registered with one command, with no inbound port'),
+          wip('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
+          wip('Workflow files in .forgust/workflows: triggers, path filters, matrix and expressions'),
+          wip('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
+          wip('Runner pages: live state, machines and latest jobs'),
+          wip('Signed images for amd64 and arm64, under the version of Forgust'),
+          todo('Scheduled runs, and workflows started by other workflows'),
         ],
       },
     ],
@@ -449,6 +452,7 @@ export const roadmap: RoadmapSection[] = [
           done('Image proxy for Markdown images from other sites'),
           done('Limits on concurrent Git processes and anonymous heavy reads'),
           done('Token-protected /metrics'),
+          done('Version hidden from signed-out visitors, unless an administrator shows it'),
         ],
       },
     ],
