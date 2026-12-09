@@ -1,0 +1,81 @@
+---
+title: Job logs 13.8× smaller
+description: Finished job logs stored in zstd's seekable format, still read by range, and job definitions stored once instead of in every job. Where CI storage went, and what we did about it.
+date: 2026-12-09
+authors: [d3vyce, BlaalV8]
+tags: [CI/CD, Storage, Performance]
+cover: [zst, log, '13.', '8×']
+header: log-frames
+---
+
+{/* DRAFT: prepared from forgust PR #49 (perf: smaller storage), shipped in 0.5.0. Date, authors, tags and cover to confirm. */}
+
+A CI system writes a lot and deletes little. In Forgust, job logs never expire, and the `ci_builds` table is never pruned. So every byte a job leaves behind stays.
+
+Two of those bytes were easy to cut. A finished job's log now takes **13.8 times less space** for a verbose `cargo build`, against 10.2 times with gzip. And a job's definition, which made 84% of its row, is now stored once for every job that shares it.
+
+## Where a log goes
+
+While a job runs, GitLab Runner sends its log every 3 seconds and Forgust keeps it in Postgres, so the job page can follow it live. When the job ends, the log is archived: copied to the blob store, local disk or S3, and removed from the database.
+
+Until 0.5.0, it was copied as it was. A build log is text that repeats itself: the same paths, the same compiler messages, a timestamp on every line. It compresses very well, and we were storing it raw.
+
+<LogLifecycle />
+
+## Why not gzip
+
+Compressing a file is easy. Compressing it and still reading a piece from its middle is the part that matters: the log page never loads a whole log, it reads from an offset, piece by piece, and the raw view streams it.
+
+A gzip file, like a plain zstd file, has to be decompressed from the start to reach any byte. For a 1 MiB log that is fine. For a log near the 100 MiB a job may write by default, read one piece at a time, it is not.
+
+## zstd's seekable format
+
+zstd has an answer: its [seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md). The log is cut into frames, each compressed on its own, and a table of their sizes goes at the end of the file, in a _skippable_ frame that a normal zstd decoder ignores.
+
+To read a range, Forgust reads the table from the end of the file, finds the frames that hold the range, fetches only their bytes from the blob store, and decompresses those.
+
+<SeekableRead />
+
+And since the table is a skippable frame, `zstd -d job.log.zst` still gives you the whole log, with no tool of ours.
+
+Each frame also carries its own checksum: a damaged frame fails to read rather than reading wrong.
+
+## The size of a frame
+
+Frames have a cost. Each one starts with an empty dictionary, so the smaller they are, the less each can reuse what came before. We measured on two real job logs in GitLab Runner's format, timestamps included: a verbose `cargo build` of forgust-server (1.3 MiB) and a `vite build` of the web UI (63 KiB). Each number is the log's size over the stored size.
+
+<RatioBars />
+
+Frames of 1 MiB keep most of the gain of compressing the whole file, and reading 1 MiB of log decompresses 2 MiB at most. That is what shipped: 1 MiB frames at level 9, **93% smaller** for the `cargo build` log, 88% for the `vite build`.
+
+Level 9 compresses at 80 to 110 MB/s and decompresses at over 2 GB/s. It runs once per job, after the job ends, off the request path.
+
+A few details:
+
+- **A log too small to shrink stays raw.** A log of a few bytes comes out larger once compressed: it is stored as it was.
+- **Logs archived before 0.5.0 stay raw** and read as before. Nothing is rewritten on upgrade.
+- **Quotas count what is stored.** A log's artifact counts its compressed size, so the storage pages and quotas show what the blob store really holds.
+
+## The other 84%
+
+Logs are in the blob store. The database had its own waste.
+
+Every job stored its whole definition in its row: its scripts, its variables, the global variables it inherits, its rules, its cache. A pipeline of a CI config that did not change produces the same definitions as the one before it, and each was stored again. In a development database, 149 jobs held **33 distinct definitions**: 158 KB, against 36 KB stored once each. The definition made 84% of a `ci_builds` row.
+
+Postgres would not have saved us here. TOAST compresses a value only once the row passes about 2 KB, and most definitions stay under it.
+
+Definitions now live in their own table, one per project and per content: the key is a SHA-256 of the definition as `jsonb` prints it, so two definitions that differ only in key order are the same. A job points to its definition, and everything that reads a job gets it as before. That is **77% less** for definitions in that database, and the gain grows with every pipeline that reuses a config.
+
+<SharedDefinitions />
+
+Jobs made before 0.5.0 keep their definition in their row, and the CI sweep moves them in the background, 5,000 a minute at most, skipping rows other transactions hold. The upgrade rewrites nothing at once.
+
+## What it adds up to
+
+{/* TODO: a number from a real instance, e.g. blob store size for CI logs before and after, or ci_builds size. */}
+
+- Archived job logs: 13.8 times smaller for a large build log, 8.3 times for a small one, and still read by range.
+- Job definitions: stored once per project and content, 77% less in our development database.
+- Both apply on their own after an upgrade: new logs and new jobs right away, old jobs in the background.
+
+The same release made live job logs much cheaper to write while a job runs. That one is a story about how Postgres updates a row, and it gets its own post.
