@@ -5,15 +5,27 @@ import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { AuthorList } from '@/components/blog/authors';
 import { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline } from '@/components/blog/diagrams';
-import { PostCover } from '@/components/blog/post-cover';
+import { LogLifecycle, RatioBars, SharedDefinitions } from '@/components/blog/log-diagrams';
+import { PostHeader } from '@/components/blog/post-header';
 import { PostToc } from '@/components/blog/post-toc';
+import { SeekableRead } from '@/components/blog/seekable-read';
 import { TrigramWindow } from '@/components/blog/trigram-window';
 import { getMDXComponents } from '@/components/mdx';
 import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
 import { appName, blogRoute } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
-const blogComponents = { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline, TrigramWindow };
+const blogComponents = {
+  IncrementalIndex,
+  LatencyBars,
+  LogLifecycle,
+  PostingLists,
+  RatioBars,
+  SearchPipeline,
+  SeekableRead,
+  SharedDefinitions,
+  TrigramWindow,
+};
 
 function getPost(slug: string[]): BlogPost {
   const post = findPost(slug);
@@ -58,12 +70,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) 
         )}
       </header>
 
-      <PostCover
-        title={post.data.title}
-        tokens={post.data.cover}
-        cells={80}
-        className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56"
-      />
+      <PostHeader post={post} cells={80} className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56" />
 
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <article className="prose max-w-none min-w-0">
