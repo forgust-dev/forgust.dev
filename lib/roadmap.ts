@@ -382,20 +382,56 @@ export const roadmap: RoadmapSection[] = [
   },
   {
     id: 'runner',
-    title: 'Forgust runner',
+    title: 'Forgust runner and workflows',
     description:
-      'A first-party runner, released with Forgust, for the pipelines in .forgust/workflows. Pipelines in .gitlab-ci.yml keep running on GitLab Runner.',
+      "Forgust's own CI format and the runner built for it, released with Forgust. Workflows in .forgust/workflows run on the Forgust runner; .gitlab-ci.yml keeps running on GitLab Runner.",
     topics: [
+      {
+        title: 'Workflows',
+        description: 'CI files in .forgust/workflows, borrowing from GitLab CI and GitHub Actions.',
+        tasks: [
+          wip('Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters'),
+          wip('Jobs ordered by needs, run: steps, and services with health checks'),
+          wip('Matrix and expressions'),
+          todo('Scheduled runs, and workflows started by other workflows'),
+          todo('One CI source per commit: .forgust/workflows when it exists, .gitlab-ci.yml otherwise'),
+          todo('Converter from .gitlab-ci.yml, as a merge request or a command'),
+          todo('JSON schema for editors, a lint page, and jobs run locally'),
+        ],
+      },
       {
         title: 'Runner',
         tasks: [
-          wip('One binary, registered with one command, with no inbound port'),
+          wip(
+            'One binary, registered with one command, with no inbound port and its own key checked on every connection',
+          ),
+          todo('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
           wip('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
-          wip('Workflow files in .forgust/workflows: triggers, path filters, matrix and expressions'),
+          wip('Time spent in each phase of a job: image pull, services, each step'),
           wip('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
           wip('Runner pages: live state, machines and latest jobs'),
-          wip('Signed images for amd64 and arm64, under the version of Forgust'),
-          todo('Scheduled runs, and workflows started by other workflows'),
+          todo('Secrets encrypted for the one runner that runs the job'),
+          wip('Signed binaries and images for amd64 and arm64, under the version of Forgust'),
+        ],
+      },
+      {
+        title: 'Actions',
+        description: 'Reusable steps, pinned when the pipeline is created so a rerun runs the same thing.',
+        tasks: [
+          todo('Actions with uses:, from any OCI registry'),
+          todo('GitLab CI functions (func.yml)'),
+          todo('GitHub Marketplace actions'),
+        ],
+      },
+      {
+        title: 'More executors',
+        tasks: [
+          todo(
+            'Micro-VM executor: a fresh VM per job, a cache per project, Docker inside without privileged containers',
+          ),
+          todo('Warm pool of VMs restored from snapshots'),
+          todo('Kubernetes executor'),
+          todo('Host executor, for machines without KVM'),
         ],
       },
     ],
