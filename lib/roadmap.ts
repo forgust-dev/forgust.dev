@@ -328,6 +328,7 @@ export const roadmap: RoadmapSection[] = [
           done('Critical path of a pipeline'),
           done('Coverage from Cobertura and JaCoCo reports: history, change on merge requests, badges'),
           wip('Job phases timed: a bar on the job page, phase medians and cache hit rate in analytics'),
+          wip('Caches: hits on the runner host or the server, misses, and bytes saved per week'),
         ],
       },
       {
@@ -393,10 +394,15 @@ export const roadmap: RoadmapSection[] = [
           wip('Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters'),
           wip('Jobs ordered by needs, run: steps, and services with health checks'),
           wip('Matrix and expressions'),
+          wip(
+            'A pipeline per workflow, grouped on commit and merge request pages, pipeline lists, badges and commit statuses',
+          ),
+          todo('Merge checks that wait for every pipeline of the merge request'),
           todo('Scheduled runs, and workflows started by other workflows'),
           todo('One CI source per commit: .forgust/workflows when it exists, .gitlab-ci.yml otherwise'),
           todo('Converter from .gitlab-ci.yml, as a merge request or a command'),
           todo('JSON schema for editors, a lint page, and jobs run locally'),
+          todo('Guides for moving from .gitlab-ci.yml and from GitHub Actions'),
         ],
       },
       {
@@ -405,13 +411,16 @@ export const roadmap: RoadmapSection[] = [
           wip(
             'One binary, registered with one command, with no inbound port and its own key checked on every connection',
           ),
-          todo('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
+          wip('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
           wip('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
           wip('Time spent in each phase of a job: image pull, services, each step'),
           wip('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
           wip('Runner pages: live state, machines and latest jobs'),
+          todo('Drain a runner from its page before host maintenance'),
           todo('Secrets encrypted for the one runner that runs the job'),
+          todo('Prometheus metrics of the runner itself, optional'),
           wip('Signed binaries and images for amd64 and arm64, under the version of Forgust'),
+          todo('Install guide, and a guide for moving from GitLab Runner'),
         ],
       },
       {
@@ -421,6 +430,19 @@ export const roadmap: RoadmapSection[] = [
           todo('Actions with uses:, from any OCI registry'),
           todo('GitLab CI functions (func.yml)'),
           todo('GitHub Marketplace actions'),
+          todo("Checkout, cache and artifact actions run as Forgust's own steps"),
+          todo('Allowed action sources per instance, and an admin page listing the actions in use'),
+          todo('A table of the 20 most used Marketplace actions and what works'),
+        ],
+      },
+      {
+        title: 'Speed',
+        tasks: [
+          todo('Images and Git objects fetched ahead for the jobs coming next'),
+          todo('Jobs placed on a runner that already holds their image and cache'),
+          todo('A local Git mirror per project on each runner host'),
+          todo('Warm pool of VMs restored from snapshots'),
+          todo('Benchmarks against GitLab Runner, published'),
         ],
       },
       {
@@ -429,9 +451,16 @@ export const roadmap: RoadmapSection[] = [
           todo(
             'Micro-VM executor: a fresh VM per job, a cache per project, Docker inside without privileged containers',
           ),
-          todo('Warm pool of VMs restored from snapshots'),
           todo('Kubernetes executor'),
           todo('Host executor, for machines without KVM'),
+        ],
+      },
+      {
+        title: 'Tests',
+        tasks: [
+          todo('A conformance suite for .forgust/workflows'),
+          todo('Fault tests: server restart, network drop, a job cancelled at each phase'),
+          todo("Forgust's own CI on .forgust/workflows and the Forgust runner"),
         ],
       },
     ],
