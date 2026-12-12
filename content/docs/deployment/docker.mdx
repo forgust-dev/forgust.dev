@@ -1,0 +1,128 @@
+---
+title: Docker
+description: Run Forgust and PostgreSQL with Docker Compose, from the file of the release.
+icon: Container
+published: true
+---
+
+Forgust publishes a `compose.yml` that runs the released image next to PostgreSQL. The [Quick start](/docs/getting-started/quick-start) sets it up with Caddy in front; this page is what is behind it, for a setup of your own.
+
+```bash
+curl -O https://raw.githubusercontent.com/forgust-dev/forgust/main/compose.yml
+```
+
+Its image tag is a minor version, `ghcr.io/forgust-dev/forgust:<major>.<minor>`: patch releases come with `docker compose pull`, a new minor version with a new tag (see [Upgrading](/docs/deployment/upgrading)). At each start, Forgust applies its database migrations, then listens on `127.0.0.1:8080` for HTTP and on port `2222` for SSH.
+
+## Settings
+
+Every setting has a default, changed in a `.env` file next to `compose.yml`:
+
+```bash title=".env"
+FORGUST_URL=https://git.example.com      # what browsers type, behind your https reverse proxy
+FORGUST_SSH=git.example.com:2222         # what Git clients type for SSH
+FORGUST_TRUSTED_PROXIES=[172.18.0.1/32]  # the reverse proxy's address, as Forgust sees it
+POSTGRES_PASSWORD=ChangeMe2Something     # before the first start: letters and digits only
+FORGUST_SMTP_URL=smtps://user:pass@smtp.example.com:465
+FORGUST_EMAIL_FROM="Forgust <git@example.com>"
+```
+
+Set `POSTGRES_PASSWORD` before the first start: PostgreSQL takes it when it creates its database, and ignores it afterwards.
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `FORGUST_URL` | `http://localhost:8080` | [`server.external_url`](/docs/configuration/options#server): the address browsers type |
+| `FORGUST_SSH` | `localhost:2222` | [`server.ssh_external`](/docs/configuration/options#server): what Git clients type for SSH |
+| `POSTGRES_PASSWORD` | `forgust` | The database password, set before the first start |
+| `FORGUST_SMTP_URL` | empty | [`email.smtp_url`](/docs/configuration/options#email): no email when empty |
+| `FORGUST_EMAIL_FROM` | `Forgust <noreply@localhost>` | [`email.from`](/docs/configuration/options#email) |
+| `FORGUST_TRUSTED_PROXIES` | `[127.0.0.0/8, ::1/128]` | [`server.trusted_proxies`](/docs/configuration/options#server), a list in brackets |
+| `FORGUST_METRICS_TOKEN` | empty | [`telemetry.metrics_token`](/docs/configuration/options#telemetry): Prometheus sends it as a bearer token |
+| `FORGUST_HTTP_BIND` | `127.0.0.1` | The host address the HTTP port is published on |
+| `FORGUST_HTTP_PORT` | `8080` | The HTTP port on the host |
+| `FORGUST_SSH_PORT` | `2222` | The SSH port on the host |
+
+Any other setting goes in the `environment:` of the `forgust` service, as `FORGUST_<SECTION>__<KEY>`: see [Configuration](/docs/configuration) and [all the options](/docs/configuration/options).
+
+```yaml title="compose.override.yml"
+services:
+  forgust:
+    environment:
+      FORGUST_PAGES__DOMAIN: pages.example.net
+      FORGUST_LIMITS__UPLOADS_PER_HOUR: 120
+```
+
+Compose reads a `compose.override.yml` next to `compose.yml` by itself: your changes stay apart from the file you download again at the next upgrade.
+
+## Email
+
+Set it up from the start. Without an SMTP server Forgust sends nothing: no notifications, no address confirmations, and nobody can reset a forgotten password themselves.
+
+```bash title=".env"
+FORGUST_SMTP_URL=smtps://forgust:password@smtp.example.com:465
+FORGUST_EMAIL_FROM="Forgust <git@example.com>"
+```
+
+| `FORGUST_SMTP_URL` | |
+| --- | --- |
+| `smtps://user:password@host:465` | SMTP over TLS |
+| `smtp://user:password@host:587?tls=required` | STARTTLS |
+| `smtp://host:25` | No TLS at all: only for a relay on the same machine or network, never with a password |
+
+The user and password are those of your mail provider's SMTP account; characters such as `@` or `/` in them are percent-encoded (`%40`, `%2F`). See [`[email]`](/docs/configuration/options#email).
+
+## File storage
+
+LFS objects, CI artifacts, uploads and container images ("blobs") go to the `forgust-data` volume by default, next to the repositories. They are the part of the data that grows fastest, and [`forgust backup`](/docs/deployment/upgrading#before-you-upgrade) leaves them out. For anything beyond a trial, put them in an **S3 bucket**: AWS, or any S3-compatible service (Cloudflare R2, Backblaze B2, MinIO, Garage...).
+
+```yaml title="compose.override.yml"
+services:
+  forgust:
+    environment:
+      FORGUST_BLOBS__BACKEND: s3
+      FORGUST_BLOBS__S3_BUCKET: forgust
+      FORGUST_BLOBS__S3_REGION: eu-west-3
+      # the service's endpoint; leave this line out for AWS
+      FORGUST_BLOBS__S3_ENDPOINT: https://s3.example.com
+      FORGUST_BLOBS__S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      FORGUST_BLOBS__S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+```
+
+with `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in `.env`, a key that can read and write the bucket.
+
+- **Choose before the first start.** Forgust reads and writes blobs in one place only, and has no command that moves them from one to the other: files stored before a switch stay where they were.
+- **The endpoint must be reachable by your users.** Downloads (LFS, release files, attachments, artifacts) are links Forgust signs for the bucket: browsers, Git clients and CI jobs fetch them from the endpoint directly.
+- **Turn on the bucket's versioning**, or its own backups: that is the backup of the blobs.
+
+Every key, `s3_allow_http` for an endpoint without TLS included, is in [`[blobs]`](/docs/configuration/options#blobs).
+
+## Exposing it safely
+
+- **Plain HTTP stays local.** The HTTP port is published on `127.0.0.1` only, for a reverse proxy on the same host. Set `FORGUST_HTTP_BIND=0.0.0.0` when the proxy runs on another machine, and firewall the port: Docker's published ports bypass ufw.
+- **Trust only your proxy.** Forgust believes `X-Forwarded-For` only from `FORGUST_TRUSTED_PROXIES`. In Docker the proxy never connects from loopback: a proxy on the host comes through the gateway of Forgust's network, one in a container from that container's address (both in `docker network inspect forgust_default`). List that one address, not a whole range: any container in a trusted range can name its own client address. Left out, every visitor shares the proxy's address, and one client's failed sign-ins lock everyone out. The server logs a warning when it sees forwarding headers from a proxy it does not trust.
+- **Read the warnings at start.** When `FORGUST_URL` is not on `localhost`, the server warns if it is plain HTTP (sign-ins unencrypted, no HSTS, no passkeys) or if the database password is still `forgust`.
+
+## The first administrator
+
+While the instance has no user, each start prints a one-time setup link (`docker compose logs forgust | grep setup`) to the page that creates the first administrator. Or, without a browser:
+
+```bash
+docker compose exec forgust forgust admin create-user --admin \
+  --username root --email root@example.com --password 'a long password'
+```
+
+## The container
+
+The service runs with a read-only root file system, no capabilities and `no-new-privileges`, as the user `forgust` (uid 10001). Everything it writes goes to two volumes:
+
+| Volume | Mounted at | Holds |
+| --- | --- | --- |
+| `forgust-data` | `/var/lib/forgust` | Repositories, the secret key, the SSH host key, local blobs, the code search index |
+| `db-data` | `/var/lib/postgresql/data` | The database |
+
+<Callout type="warn" title="Keep the secret key">
+  `/var/lib/forgust/secret.key` encrypts the secrets Forgust stores: two-factor seeds, CI variables, mirror credentials. Back it up with the SSH host key next to it (`ssh_host_ed25519_key`), and with the S3 bucket if you use one. A database restored without it loses those secrets.
+</Callout>
+
+## Verify the image
+
+Releases are signed and carry an SBOM: see [Verifying a release](https://github.com/forgust-dev/forgust/blob/main/SECURITY.md#verifying-a-release).

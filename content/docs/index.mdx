@@ -2,24 +2,22 @@
 title: Introduction
 description: Forgust is a fast, self-hosted code forge written in Rust.
 icon: House
+published: true
 ---
 
-import { Rocket, Server, Settings2, Workflow } from 'lucide-react';
+import { Braces, ListTree, Settings2, Zap } from 'lucide-react';
 
-Forgust is a code forge you run yourself: Git hosting, code review, issues, CI/CD, a
-container registry and Pages, in a **single binary next to PostgreSQL**. Bring your
-existing pipelines and runners, import your projects, and keep your team's whole
-workflow on your own servers.
+Forgust is a code forge you run yourself: Git hosting, code review, issues, CI/CD, a container registry and Pages, in a **single binary next to PostgreSQL**. Bring your existing pipelines and runners, import your projects, and keep your team's whole workflow on your own servers.
 
 <Screenshot name="merge-request" alt="A merge request in Forgust" className="rounded-xl border" />
 
 ## Where to start
 
 <Cards>
-  <Card icon={<Rocket />} title="Quick start" href="/docs/getting-started/quick-start" description="A full instance with a runner and demo data, in five minutes." />
-  <Card icon={<Server />} title="Installation" href="/docs/getting-started/installation" description="Run Forgust in production with Docker Compose." />
-  <Card icon={<Settings2 />} title="Configuration" href="/docs/configuration" description="forgust.toml, environment variables, and every option." />
-  <Card icon={<Workflow />} title="CI/CD" href="/docs/ci-cd" description="Your .gitlab-ci.yml on GitLab Runner, unchanged." />
+  <Card icon={<Zap />} title="Quick start" href="/docs/getting-started/quick-start" description="Forgust on your own server and domain, over https, in five minutes." />
+  <Card icon={<Settings2 />} title="Configuration" href="/docs/configuration" description="The file, the environment, and how they combine." />
+  <Card icon={<ListTree />} title="All options" href="/docs/configuration/options" description="Every key, with its default and its environment variable." />
+  <Card icon={<Braces />} title="API reference" href="/api-reference" description="The REST API of Forgust, operation by operation." />
 </Cards>
 
 ## What is in the box
@@ -33,7 +31,6 @@ workflow on your own servers.
 | **Security** | Built-in scanners, OIDC, passkeys, two-factor, tokens, strict CSP |
 | **Integrations** | GitLab and GitHub import, webhooks, a GitLab-compatible `/api/v4`, an MCP server |
 
-## Status
+## This documentation
 
-Forgust is young (0.5) and built for private teams first. Read [what is not there
-yet](/docs/project/roadmap) before you plan a migration.
+It is being written. Pages greyed out with a lock in the sidebar are planned, not written yet: the [roadmap](/roadmap) says what Forgust does today, and the [repository](https://github.com/forgust-dev/forgust) has the rest.

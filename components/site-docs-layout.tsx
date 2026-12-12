@@ -2,6 +2,7 @@ import type * as PageTree from 'fumadocs-core/page-tree';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { CSSProperties, ReactNode } from 'react';
+import { SidebarItem } from '@/components/sidebar-item';
 import { baseOptions } from '@/lib/layout.shared';
 
 /** The height of the home layout's navigation bar (its `h-14`), which the sidebar and the table of contents stick under. */
@@ -19,7 +20,8 @@ export function SiteDocsLayout({ tree, title, children }: { tree: PageTree.Root;
         // on a phone, the bar that opens the sidebar
         nav={{ title }}
         // always there: no button to fold it away
-        sidebar={{ collapsible: false }}
+        // locked pages are shown, not linked (components/sidebar-item.tsx)
+        sidebar={{ collapsible: false, components: { Item: SidebarItem } }}
         searchToggle={{ enabled: false }}
         themeSwitch={{ enabled: false }}
         containerProps={{ style: { '--fd-banner-height': navHeight } as CSSProperties }}

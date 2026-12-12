@@ -1,0 +1,48 @@
+---
+title: Upgrading
+description: Move to a new Forgust release.
+icon: CircleArrowUp
+published: true
+---
+
+Forgust follows semantic versioning. While it is in 0.x, a minor release (0.11 to 0.12) can carry breaking changes: its [release notes](https://github.com/forgust-dev/forgust/releases) list them. A patch release (0.11.0 to 0.11.1) never does.
+
+## Before you upgrade
+
+1. Read the release notes of every version between yours and the new one.
+2. Take a backup of the database and the repositories, and keep the secret key with it. It does not hold the blobs (LFS objects, CI artifacts, uploads, registry layers): copy `/var/lib/forgust/blobs` too, or rely on your S3 bucket's versioning.
+
+   ```bash
+   docker compose exec forgust forgust backup --output /var/lib/forgust/backups
+   ```
+
+## A patch release
+
+The image tag of the Compose file is a minor version (`ghcr.io/forgust-dev/forgust:<major>.<minor>`): it always names the latest patch release of that version.
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+## A new minor version
+
+Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
+
+## Database migrations
+
+The server applies the new migrations at start, before it answers. To apply them ahead of time, from the new image:
+
+```bash
+docker compose run --rm forgust migrate
+```
+
+Migrations only go forward: there is no command that undoes them.
+
+## Rolling back
+
+An older version refuses to start on a database a newer one migrated. Going back means restoring the backup taken before the upgrade, with the version that made it: `forgust restore --input <backup directory>` fills an empty database and an empty repositories directory.
+
+## New release notices
+
+The instance asks GitHub for the latest release every 6 hours, and shows administrators a notice when it is newer than the one running. Turn it off in **Admin > Settings**, or with an empty [`server.release_check_url`](/docs/configuration/options#server).

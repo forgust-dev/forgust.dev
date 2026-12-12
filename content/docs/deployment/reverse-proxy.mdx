@@ -1,0 +1,94 @@
+---
+title: Reverse proxy and TLS
+description: Serve Forgust over https behind Caddy or nginx.
+icon: ShieldCheck
+published: true
+---
+
+Forgust speaks plain HTTP on port 8080. A reverse proxy in front of it adds TLS, and is the only thing that reaches that port: the [Compose file](/docs/deployment/docker) publishes it on `127.0.0.1` for a proxy on the same host.
+
+## Why https
+
+- **Passkeys and security keys** only work on an https `server.external_url` (or on `localhost`).
+- **Cookies** are marked `Secure`, and Forgust sends `Strict-Transport-Security`, once `server.external_url` starts with `https://`.
+- **The container registry** at `/v2/`: Docker only talks plain HTTP to `localhost`.
+
+Set `FORGUST_URL=https://git.example.com` (`server.external_url`) to the address the proxy serves.
+
+## What the proxy must do
+
+- **Pass the `Host` header on.** [Pages](/docs/configuration/options#pages) are told apart by it.
+- **Set `X-Forwarded-For`**, and list the proxy in `FORGUST_TRUSTED_PROXIES` (`server.trusted_proxies`): see [Trust only your proxy](/docs/deployment/docker#exposing-it-safely).
+- **Accept bodies of any size.** Pushes, LFS objects, registry layers and CI artifacts are large; Forgust applies its own limits ([`[limits]`](/docs/configuration/options#limits), [`[ci]`](/docs/configuration/options#ci), [`[registry]`](/docs/configuration/options#registry)).
+- **Not buffer responses.** Live updates are server-sent events (`/api/v1/events`), held open with a message every 20 seconds.
+
+## Caddy
+
+Caddy gets and renews the certificate itself, and does all of the above by default. On the host, in front of the port the Compose file publishes (the [Quick start](/docs/getting-started/quick-start) runs it in a container instead):
+
+```txt title="Caddyfile"
+git.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+## nginx
+
+```nginx title="/etc/nginx/conf.d/forgust.conf"
+server {
+    listen 80;
+    server_name git.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name git.example.com;
+
+    ssl_certificate     /etc/ssl/git.example.com/fullchain.pem;
+    ssl_certificate_key /etc/ssl/git.example.com/privkey.pem;
+
+    # pushes, LFS objects, registry layers and CI artifacts: no size limit, streamed as they come
+    client_max_body_size 0;
+    proxy_request_buffering off;
+    # live updates (server-sent events) reach the browser at once
+    proxy_buffering off;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+## Pages
+
+[Pages](/docs/configuration/options#pages) live on a domain of their own, never under Forgust's host: `FORGUST_PAGES__DOMAIN=pages.example.net` serves the sites of the group `acme` at `https://acme.pages.example.net/`. Point a wildcard DNS record `*.pages.example.net` at the proxy, and send those names to the same port 8080, `Host` included. The certificate is a wildcard one too, which takes the DNS challenge: with Caddy, a build with your DNS provider's module.
+
+```txt title="Caddyfile"
+*.pages.example.net {
+	tls {
+		dns <your provider> <its credentials>
+	}
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+## SSH
+
+SSH does not go through the proxy: Git clients reach port 2222 of the host directly, and `FORGUST_SSH` (`server.ssh_external`) is what they are told to type. To serve SSH on port 22, move the host's own SSH server to another port, then:
+
+```bash title=".env"
+FORGUST_SSH_PORT=22
+FORGUST_SSH=git.example.com
+```
+
+Clone URLs then read `git@git.example.com:acme/shop.git`.
+
+## An in-house certificate authority
+
+When the services Forgust calls (OIDC, SMTP, S3, webhooks, imports, the database) use certificates of your own authority, give its PEM file as [`security.ca_file`](/docs/configuration/options#security), mounted into the container. It does not reach CI jobs.

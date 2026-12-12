@@ -13,7 +13,7 @@ import { ApiOperationList } from '@/components/api-operation-list';
 import { OpenAPIPage } from '@/components/api-page';
 import { getMDXComponents } from '@/components/mdx';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
-import { getApiGroupOperations, source } from '@/lib/source';
+import { getApiGroupOperations, getDocsNeighbours, isApiPage, source } from '@/lib/source';
 
 type Page = InferPageType<typeof source>;
 
@@ -37,7 +37,12 @@ export function DocsPageView({ page }: { page: Page }) {
   const markdownUrl = `${process.env.NODE_ENV === 'development' ? '/llms.mdx' : ''}${page.url}.md`;
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      toc={page.data.toc}
+      full={page.data.full}
+      // the layout's tree has the locked pages too: the previous and next page come from the published ones
+      footer={isApiPage(page) ? undefined : { items: getDocsNeighbours(page.url) }}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">

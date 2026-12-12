@@ -1,6 +1,5 @@
 {
   "title": "Getting started",
   "icon": "Rocket",
-  "pages": ["quick-start", "installation", "first-steps", "upgrading"],
-  "defaultOpen": true
+  "pages": ["quick-start", "first-steps"]
 }
