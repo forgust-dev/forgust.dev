@@ -3990,6 +3990,132 @@
         }
       }
     },
+    "/api/v1/projects/{id}/code_nav/definitions": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Where the name at a place of a file is defined, in the project, at the same commit. Exact when a SCIP index uploaded by\nCI (`artifacts:reports:scip`) covers the file as it is at that commit (the commit's index, or that of an ancestor the\nfile has not changed since), with the symbol's signature and documentation. Otherwise search-based: found by name with\na parser, closest to the file first; a name that is not one (a keyword, a string, a comment) or a language that is not\nsupported gives no name.",
+        "operationId": "definitions",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "Branch, tag or commit; the default branch without one.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "The file the name is in.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "in": "path",
+            "description": "The name's line, from 1.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "column",
+            "in": "path",
+            "description": "A character of the name in its line, from 0, in UTF-16 units (as a browser counts).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Definitions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/code_nav/references": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Where the symbol at a place of a file is used, from the SCIP index that covers the file (as for its definitions): the\nfile first, then by path and line; 500 at most. Without such an index, the answer is `search` and lists nothing: code\nsearch finds the name instead.",
+        "operationId": "references",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "Branch, tag or commit; the default branch without one.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "The file the name is in.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "in": "path",
+            "description": "The name's line, from 1.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "column",
+            "in": "path",
+            "description": "A character of the name in its line, from 0, in UTF-16 units (as a browser counts).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/References"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/commit_statuses": {
       "get": {
         "tags": [
@@ -4208,6 +4334,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/install": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "How to install the project's packages: the commands read from its default branch (Cargo,\nnpm, PyPI), each while its registry says the package is this project's (`verified`: its\nrepository or homepage is this project's address, the one it was imported from, or the one\nits pull mirror follows), and those a Maintainer added or chose to show, unverified while\ntheir registry says nothing against them (not asked, no answer yet, no address or another\none). Public projects only, while Admin > Settings has the card on; empty otherwise, and\nwhile the commands are being read (an `install` event follows). A Maintainer also gets the\ncommands hidden from visitors (by them, or unverified and not shown), and those never shown\nwith why.",
+        "operationId": "show",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/install/added": {
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Add a package to the Install card by hand, one its README does not name, or take it back\n(Maintainers, while the card is on; 10 at most). Its command shows, verified once its\nregistry says the package is this project's, else unverified on their word; never while the\nregistry has no such package, withdrew or deprecated it.",
+        "operationId": "add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddInstallPackage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/install/hidden": {
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Hide one of the Install card's commands from visitors, or show it (Maintainers): shown, a\ncommand its registry does not verify shows \"not verified\" on their word (not one its\nregistry has no such package, withdrew or deprecated). The choice is kept if the command\nleaves the card and comes back.",
+        "operationId": "hide",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideInstallLine"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallCard"
                 }
               }
             }
@@ -8441,12 +8647,47 @@
         }
       }
     },
+    "/api/v1/runners/{id}/jobs": {
+      "get": {
+        "tags": [
+          "ci"
+        ],
+        "summary": "The latest jobs a runner ran, 50 at a time, newest first (who may manage it).",
+        "operationId": "runner_jobs",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "description": "A job id: the page of jobs before it",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunnerJob"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runners/{id}/reset_token": {
       "post": {
         "tags": [
           "ci"
         ],
-        "summary": "Replace a runner's token; the new one is shown only in the answer (who may manage it; browser session only).",
+        "summary": "Replace a runner's token; the new one is shown only in the answer (who may manage it; browser session only).\nA Forgust runner loses its key and machine: the new token registers a new one, of either kind.",
         "operationId": "reset_runner_token",
         "responses": {
           "200": {
@@ -10216,6 +10457,34 @@
           }
         }
       },
+      "AddInstallPackage": {
+        "type": "object",
+        "description": "A package to add to the Install card by hand, or to take back.",
+        "required": [
+          "ecosystem",
+          "name",
+          "usage",
+          "added"
+        ],
+        "properties": {
+          "added": {
+            "type": "boolean",
+            "description": "True adds it, false takes it back."
+          },
+          "ecosystem": {
+            "type": "string",
+            "description": "`cargo`, `npm` or `pypi`."
+          },
+          "name": {
+            "type": "string",
+            "description": "The package's name on its registry."
+          },
+          "usage": {
+            "type": "string",
+            "description": "`command` (a command to run, installed for the user) or `library` (added to a project)."
+          }
+        }
+      },
       "AddKey": {
         "type": "object",
         "required": [
@@ -11941,6 +12210,56 @@
           }
         }
       },
+      "CacheTotals": {
+        "type": "object",
+        "description": "Caches of Forgust runners' jobs over the period.",
+        "required": [
+          "hits_host",
+          "hits_shared",
+          "misses",
+          "failed",
+          "restored_bytes",
+          "saved_bytes",
+          "shared_bytes",
+          "shared_keys"
+        ],
+        "properties": {
+          "failed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Restores that failed (the job went on without the cache)."
+          },
+          "hits_host": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hits_shared": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "misses": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restored_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "saved_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shared_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What the server keeps now for runners to share, in bytes."
+          },
+          "shared_keys": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Car": {
         "type": "object",
         "required": [
@@ -12341,9 +12660,21 @@
           "failing",
           "slowest",
           "stages",
+          "phases",
           "queue"
         ],
         "properties": {
+          "caches": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CacheTotals",
+                "description": "None when no job of the period restored or saved a cache."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "failing": {
             "type": "array",
             "items": {
@@ -12358,6 +12689,13 @@
             ],
             "format": "int64",
             "description": "The newest pipeline of the default branch that passed: its critical path is shown."
+          },
+          "phases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhaseStats"
+            },
+            "description": "Where Forgust runners' jobs spend their time; empty without them."
           },
           "pipelines": {
             "$ref": "#/components/schemas/PipelineTotals"
@@ -12449,13 +12787,35 @@
           "success",
           "failed",
           "other",
-          "artifact_bytes"
+          "artifact_bytes",
+          "cache_hits_host",
+          "cache_hits_shared",
+          "cache_misses",
+          "cache_saved_bytes"
         ],
         "properties": {
           "artifact_bytes": {
             "type": "integer",
             "format": "int64",
             "description": "Artifacts (not job logs) uploaded that week, in bytes."
+          },
+          "cache_hits_host": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cache restores of Forgust runners' jobs: from the runner's host, from\nthe server's shared copy, or none yet."
+          },
+          "cache_hits_shared": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cache_misses": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cache_saved_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Caches saved that week (compressed), in bytes."
           },
           "duration_p50": {
             "type": [
@@ -13930,6 +14290,114 @@
           }
         }
       },
+      "Definition": {
+        "type": "object",
+        "required": [
+          "path",
+          "line",
+          "kind",
+          "text",
+          "html",
+          "place"
+        ],
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit to open it at, when not the one viewed: its file changed\nsince the index's commit, where the line is right."
+          },
+          "html": {
+            "type": "string",
+            "description": "`text` as HTML, highlighted as its file is."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`function`, `class`, `method`, `module`…, as the language's grammar\n(or the indexer) names it."
+          },
+          "line": {
+            "type": "integer",
+            "description": "From 1.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "text": {
+            "type": "string",
+            "description": "The definition's line, trimmed."
+          }
+        }
+      },
+      "Definitions": {
+        "type": "object",
+        "required": [
+          "definitions",
+          "this_file_only",
+          "partial",
+          "precision"
+        ],
+        "properties": {
+          "definitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Definition"
+            },
+            "description": "Closest first: the file, its directory, then the rest of the project."
+          },
+          "hover": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hover",
+                "description": "Exact answers only, when the index documents the symbol."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "index": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IndexSource",
+                "description": "Exact answers only."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The file's language (`Rust`), as code search filters by it."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name at that place; none when it is not one (a keyword, a string, a\ncomment) or the file's language is not supported."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Some files that may define the name were not looked at."
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision"
+          },
+          "this_file_only": {
+            "type": "boolean",
+            "description": "Only the file itself was looked at: code search is off, or the\nproject is not indexed yet."
+          }
+        }
+      },
       "Delimiter": {
         "type": "string",
         "enum": [
@@ -14628,6 +15096,29 @@
               "type": "string"
             },
             "description": "`target_type`s it is written with (`project`, `namespace`, `user`);\nempty: none (instance-wide)."
+          }
+        }
+      },
+      "ExecutorSlots": {
+        "type": "object",
+        "description": "An executor of a Forgust runner's machine and its slots, as it last said.",
+        "required": [
+          "kind",
+          "slots_total",
+          "slots_free"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`docker`, `micro_vm`, `kubernetes` or `host`."
+          },
+          "slots_free": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "slots_total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -15531,6 +16022,28 @@
           }
         }
       },
+      "HideInstallLine": {
+        "type": "object",
+        "description": "A command of the Install card to hide from visitors, or to show again.",
+        "required": [
+          "ecosystem",
+          "name",
+          "hidden"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string",
+            "description": "`cargo`, `npm` or `pypi`."
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "description": "The package's name."
+          }
+        }
+      },
       "HistoryStart": {
         "type": "object",
         "required": [
@@ -15579,6 +16092,30 @@
           }
         }
       },
+      "HostCache": {
+        "type": "object",
+        "description": "A Forgust runner host's own caches, as its last heartbeat said.",
+        "required": [
+          "bytes",
+          "entries",
+          "max_bytes"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "max_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Past this, the least recently used go."
+          }
+        }
+      },
       "HostRule": {
         "type": "object",
         "required": [
@@ -15607,6 +16144,24 @@
           },
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "Hover": {
+        "type": "object",
+        "description": "What the index says of a symbol: its signature and documentation.",
+        "required": [
+          "signature_html",
+          "documentation_html"
+        ],
+        "properties": {
+          "documentation_html": {
+            "type": "string",
+            "description": "Its documentation, rendered as sanitized HTML."
+          },
+          "signature_html": {
+            "type": "string",
+            "description": "The declaration, as the indexer writes it (`fn helper(x: u32) -> u32`),\nas HTML highlighted as the file that defines it is."
           }
         }
       },
@@ -15880,6 +16435,274 @@
           }
         }
       },
+      "IndexSource": {
+        "type": "object",
+        "description": "The SCIP index an exact answer comes from.",
+        "required": [
+          "commit",
+          "pipeline_iid",
+          "tool"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string",
+            "description": "The commit it indexed: the one viewed, or one of its ancestors."
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pipeline that made it."
+          },
+          "tool": {
+            "type": "string",
+            "description": "The indexer (`rust-analyzer 1.85.0`)."
+          }
+        }
+      },
+      "InstallCard": {
+        "type": "object",
+        "description": "A project's Install card.",
+        "required": [
+          "lines",
+          "hidden",
+          "unconfirmed",
+          "editable"
+        ],
+        "properties": {
+          "editable": {
+            "type": "boolean",
+            "description": "The viewer may hide and show commands, add and remove packages: a Maintainer, while the card is on."
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallLine"
+            },
+            "description": "The commands hidden from visitors: hidden by a Maintainer, or not verified and not\nshown on their word. For Maintainers only (empty for everyone else)."
+          },
+          "incomplete": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the default branch could not be read whole (`too many files`, `a file too large`, `a\nlink that leads nowhere`, `no map`), when it could not: for Maintainers only."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallLine"
+            },
+            "description": "The commands to show: the package named like the project first, then in the order of\nthe manifests."
+          },
+          "unconfirmed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallUnconfirmed"
+            },
+            "description": "The commands never shown (their registry has no such package, withdrew or deprecated\nit), and why: for Maintainers only."
+          }
+        }
+      },
+      "InstallLine": {
+        "type": "object",
+        "description": "A command of the Install card: verified by its registry, or shown on a Maintainer's word.",
+        "required": [
+          "ecosystem",
+          "name",
+          "usage",
+          "command",
+          "registry",
+          "verified",
+          "addresses",
+          "added",
+          "read"
+        ],
+        "properties": {
+          "added": {
+            "type": "boolean",
+            "description": "A Maintainer added its package by hand."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That address (`host/path`), when it is not this project's own."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`elsewhere`: the addresses the registry names instead (`host/path`)."
+          },
+          "command": {
+            "type": "string",
+            "description": "What to run."
+          },
+          "ecosystem": {
+            "type": "string",
+            "description": "`cargo`, `npm` or `pypi`."
+          },
+          "name": {
+            "type": "string",
+            "description": "The package's name."
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Read from the default branch (else only added by hand: they may remove it)."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallReason",
+                "description": "Not verified: why."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registry": {
+            "type": "string",
+            "description": "The registry's name: crates.io, npm, PyPI, or the instance's own."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The package's page on its registry, when it has one."
+          },
+          "usage": {
+            "type": "string",
+            "description": "`command` (a command to run, installed for the user) or `library` (added to a project)."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Its registry says the package is this project's."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version an install gets, as its registry last said."
+          },
+          "via": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstallVia",
+                "description": "Verified: the address the package declares that is this project's."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "InstallReason": {
+        "type": "string",
+        "description": "Why a command is not verified (and hidden from visitors unless a Maintainer shows it).",
+        "enum": [
+          "pending",
+          "not_asked",
+          "missing",
+          "no_address",
+          "elsewhere",
+          "yanked",
+          "no_files",
+          "deprecated",
+          "failing"
+        ]
+      },
+      "InstallUnconfirmed": {
+        "type": "object",
+        "description": "A command the card does not show, and why.",
+        "required": [
+          "ecosystem",
+          "name",
+          "usage",
+          "command",
+          "registry",
+          "reason",
+          "addresses",
+          "added",
+          "read"
+        ],
+        "properties": {
+          "added": {
+            "type": "boolean",
+            "description": "A Maintainer added its package by hand."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`elsewhere`: the addresses the registry names instead (`host/path`)."
+          },
+          "command": {
+            "type": "string",
+            "description": "What it would run."
+          },
+          "ecosystem": {
+            "type": "string",
+            "description": "`cargo`, `npm` or `pypi`."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`deprecated`: the registry's message."
+          },
+          "name": {
+            "type": "string",
+            "description": "The package's name."
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Read from the default branch (else only added by hand: they may remove it)."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/InstallReason"
+          },
+          "registry": {
+            "type": "string",
+            "description": "The registry's name: crates.io, npm, PyPI, or the instance's own."
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`failing`: since when the registry fails."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The package's page on its registry, when it has one."
+          },
+          "usage": {
+            "type": "string",
+            "description": "`command` or `library`."
+          }
+        }
+      },
+      "InstallVia": {
+        "type": "string",
+        "description": "What makes a package this project's: the address its registry declares.",
+        "enum": [
+          "project",
+          "import",
+          "mirror"
+        ]
+      },
       "InstanceCounts": {
         "type": "object",
         "required": [
@@ -15954,6 +16777,7 @@
           "mcp_enabled",
           "mcp_code_mode",
           "update_check_enabled",
+          "install_card_enabled",
           "auto_confirm_emails",
           "session_idle_timeout_minutes",
           "session_max_lifetime_hours",
@@ -15969,6 +16793,10 @@
           },
           "default_branch_name": {
             "type": "string"
+          },
+          "install_card_enabled": {
+            "type": "boolean",
+            "description": "Ask the package registries (crates.io, npm, PyPI) about the packages public projects\npublish, for their Install card."
           },
           "mcp_code_mode": {
             "type": "boolean",
@@ -16427,7 +17255,8 @@
               "sha",
               "artifacts",
               "attempts",
-              "can_run"
+              "can_run",
+              "phases"
             ],
             "properties": {
               "artifacts": {
@@ -16464,6 +17293,13 @@
                   "null"
                 ]
               },
+              "phases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PhaseDto"
+                },
+                "description": "Where its time went, as its Forgust runner reported; empty otherwise."
+              },
               "pipeline_iid": {
                 "type": "integer",
                 "format": "int64"
@@ -16479,6 +17315,13 @@
               },
               "sha": {
                 "type": "string"
+              },
+              "workflow_file": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The `.forgust/workflows` file the job comes from: only a Forgust runner\ntakes it. None: a `.gitlab-ci.yml` job, for gitlab-runner."
               }
             }
           }
@@ -17232,6 +18075,25 @@
             "type": "string"
           }
         }
+      },
+      "ManagerDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RunnerManager"
+          },
+          {
+            "type": "object",
+            "required": [
+              "connected"
+            ],
+            "properties": {
+              "connected": {
+                "type": "boolean",
+                "description": "Forgust runners: connected now."
+              }
+            }
+          }
+        ]
       },
       "MapBlock": {
         "type": "object",
@@ -19902,6 +20764,55 @@
           }
         }
       },
+      "PhaseDto": {
+        "type": "object",
+        "description": "A phase of a job on a Forgust runner.",
+        "required": [
+          "kind",
+          "started_at"
+        ],
+        "properties": {
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Seconds, until the next phase or the end of the job; none while it lasts."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`prepare`, `image_pull`, `services`, `step`, `cleanup`, or a transfer\nstep: `cache_restore`, `cache_save`, `artifacts_download`, `artifacts_upload`."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A step's id (script and transfer steps)."
+          }
+        }
+      },
+      "PhaseStats": {
+        "type": "object",
+        "description": "A phase of Forgust runners' jobs (`prepare`, `image_pull`, `services`,\n`cache_restore`, `artifacts_download`, `step`: all of a job's script\nsteps together, `cache_save`, `artifacts_upload`, `cleanup`), per job.",
+        "required": [
+          "phase",
+          "duration"
+        ],
+        "properties": {
+          "duration": {
+            "$ref": "#/components/schemas/Spread"
+          },
+          "phase": {
+            "type": "string"
+          }
+        }
+      },
       "Pipeline": {
         "type": "object",
         "required": [
@@ -20009,6 +20920,20 @@
               "null"
             ]
           },
+          "workflow": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `name:` of the `.forgust/workflows` file the pipeline was made from;\nnone for a `.gitlab-ci.yml` pipeline (which only gitlab-runner runs)."
+          },
+          "workflow_file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That workflow's file, e.g. `.forgust/workflows/ci.yml`."
+          },
           "yaml_errors": {
             "type": [
               "string",
@@ -20076,6 +21001,13 @@
                 ],
                 "format": "double"
               },
+              "ignored_config": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A workflow's pipeline: the project's `.gitlab-ci.yml` (or its CI config\npath) when the commit has one too, which the workflows replace."
+              },
               "jobs": {
                 "type": "array",
                 "items": {
@@ -20097,9 +21029,9 @@
               "stages": {
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/StageDto"
                 },
-                "description": "Stage names in order (only stages that have jobs)."
+                "description": "Stages in order (only stages that have jobs); jobs belong to the stage\nwith their `stage_idx`."
               },
               "upstream": {
                 "oneOf": [
@@ -20251,6 +21183,15 @@
           }
         }
       },
+      "Place": {
+        "type": "string",
+        "description": "How close a definition is to the file the name is in.",
+        "enum": [
+          "file",
+          "directory",
+          "project"
+        ]
+      },
       "PolicyRequest": {
         "type": "object",
         "required": [
@@ -20275,6 +21216,14 @@
             "type": "string"
           }
         }
+      },
+      "Precision": {
+        "type": "string",
+        "description": "How an answer was found.",
+        "enum": [
+          "exact",
+          "search"
+        ]
       },
       "PrefixUsage": {
         "type": "object",
@@ -21343,6 +22292,81 @@
           }
         }
       },
+      "Reference": {
+        "type": "object",
+        "required": [
+          "path",
+          "line",
+          "text",
+          "html",
+          "definition"
+        ],
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit to open it at, when not the one viewed (its file changed\nsince the index's commit)."
+          },
+          "definition": {
+            "type": "boolean",
+            "description": "It defines the symbol."
+          },
+          "html": {
+            "type": "string",
+            "description": "`text` as HTML, highlighted as its file is, the name inside `<mark>`."
+          },
+          "line": {
+            "type": "integer",
+            "description": "From 1.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "The line, trimmed."
+          }
+        }
+      },
+      "References": {
+        "type": "object",
+        "description": "Where a symbol is used, from a SCIP index.",
+        "required": [
+          "precision",
+          "references",
+          "partial"
+        ],
+        "properties": {
+          "index": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IndexSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Some were left out (too many, or no time to read them)."
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision",
+            "description": "`search` when no index covers the file as it is viewed: nothing is\nlisted then (code search finds the name instead)."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "description": "The clicked file first, then by path and line."
+          }
+        }
+      },
       "RegisterRequest": {
         "type": "object",
         "required": [
@@ -22212,7 +23236,8 @@
           "run_untagged",
           "protected_only",
           "paused",
-          "created_at"
+          "created_at",
+          "runner_type"
         ],
         "properties": {
           "contacted_at": {
@@ -22267,6 +23292,9 @@
           "run_untagged": {
             "type": "boolean"
           },
+          "runner_type": {
+            "$ref": "#/components/schemas/RunnerType"
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -22293,7 +23321,11 @@
             "format": "int32"
           },
           "paused": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Missing: not paused (a new runner), unchanged (an update)."
           },
           "protected_only": {
             "type": "boolean"
@@ -22319,7 +23351,8 @@
             "required": [
               "managers",
               "can_manage",
-              "status"
+              "status",
+              "running_jobs"
             ],
             "properties": {
               "can_manage": {
@@ -22329,16 +23362,91 @@
               "managers": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/RunnerManager"
-                }
+                  "$ref": "#/components/schemas/ManagerDto"
+                },
+                "description": "The machines that run it, last heard from first."
+              },
+              "running_jobs": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Jobs running on it now."
               },
               "status": {
                 "type": "string",
-                "description": "`online` (contact in the last 2 minutes), `offline`, `never_contacted`, `paused`."
+                "description": "`online`, `offline`, `never_contacted` or `paused`. A gitlab-runner is\nonline when it asked for jobs in the last 2 minutes; a Forgust runner\nwhile one of its machines is connected."
               }
             }
           }
         ]
+      },
+      "RunnerJob": {
+        "type": "object",
+        "description": "A job a runner ran (its page).",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "allow_failure",
+          "project_id",
+          "project_path",
+          "pipeline_iid",
+          "git_ref",
+          "created_at"
+        ],
+        "properties": {
+          "allow_failure": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failure_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "git_ref": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "project_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "project_path": {
+            "type": "string",
+            "description": "`group/project`"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
       },
       "RunnerManager": {
         "type": "object",
@@ -22353,11 +23461,31 @@
           "executor",
           "ip_address",
           "created_at",
-          "contacted_at"
+          "contacted_at",
+          "name"
         ],
         "properties": {
           "architecture": {
             "type": "string"
+          },
+          "cache": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HostCache",
+                "description": "Forgust runners: the caches its host keeps for jobs, as it last said."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Forgust runners: when its current (or last) connection started and ended."
           },
           "contacted_at": {
             "type": "string",
@@ -22367,8 +23495,25 @@
             "type": "string",
             "format": "date-time"
           },
+          "disconnected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "executor": {
             "type": "string"
+          },
+          "executors": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExecutorSlots"
+            },
+            "description": "Forgust runners: its executors and their slots, as it last said."
           },
           "id": {
             "type": "integer",
@@ -22376,6 +23521,10 @@
           },
           "ip_address": {
             "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Forgust runners: the name in its config (the host's by default)."
           },
           "platform": {
             "type": "string"
@@ -22394,6 +23543,14 @@
             "type": "string"
           }
         }
+      },
+      "RunnerType": {
+        "type": "string",
+        "description": "Which runner software a runner is, and so which pipelines it takes.",
+        "enum": [
+          "gitlab",
+          "forgust"
+        ]
       },
       "ScanningBody": {
         "type": "object",
@@ -23484,6 +24641,24 @@
           }
         }
       },
+      "StageDto": {
+        "type": "object",
+        "description": "A column of a pipeline's graph.",
+        "required": [
+          "idx",
+          "name"
+        ],
+        "properties": {
+          "idx": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for a workflow's columns: workflows have no stages, only `needs`."
+          }
+        }
+      },
       "StageStats": {
         "type": "object",
         "description": "A stage, by name: from its first job's start to its last job's end, per pipeline.",
@@ -23547,6 +24722,7 @@
           "repositories",
           "lfs",
           "artifacts",
+          "ci_caches",
           "job_logs_archived",
           "job_logs_live",
           "registry",
@@ -23556,6 +24732,11 @@
           "artifacts": {
             "type": "integer",
             "format": "int64"
+          },
+          "ci_caches": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Caches of workflow jobs shared between runners."
           },
           "job_logs_archived": {
             "type": "integer",
@@ -24318,6 +25499,12 @@
           },
           "default_branch_name": {
             "type": "string"
+          },
+          "install_card_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "mcp_code_mode": {
             "type": [
