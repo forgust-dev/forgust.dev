@@ -14,7 +14,9 @@ Forgust is one server process next to a PostgreSQL database. It ships as a conta
 | **A container runtime** | Docker with Compose: see [Docker](/docs/deployment/docker) |
 | **PostgreSQL 17 or newer** | One database and a role that owns it. The Compose file brings its own |
 | **A host name over https** | Passkeys, security keys and the container registry need it, and sign-ins should never cross a network in plain text. Forgust speaks plain HTTP: a [reverse proxy](/docs/deployment/reverse-proxy) adds TLS |
-| **Disk** | A volume for the data directory: repositories, the secret key, the SSH host key, the code search index, and the files of LFS, CI artifacts, uploads and the registry, unless they go to an [S3 bucket](/docs/configuration/options#blobs) |
+| **Disk** | A volume for the data directory: repositories, the secret key, the SSH host key, the code search index, and the files of LFS, CI artifacts, uploads and the registry, unless they go to S3 |
+| **An S3 bucket** (recommended) | For those files, which grow fastest: AWS, or any S3-compatible service. See [File storage](/docs/deployment/docker#file-storage) |
+| **An SMTP server** | For notifications, address confirmations and password resets: without one, Forgust sends no email. See [Email](/docs/deployment/docker#email) |
 
 ## Ports
 

@@ -26,7 +26,7 @@ curl -O https://raw.githubusercontent.com/forgust-dev/forgust/main/compose.yml
 
 ### Write the settings
 
-Replace `git.example.com` with your domain. The database password is generated here:
+Replace `git.example.com` with your domain, and give the SMTP server Forgust sends its emails through: notifications, address confirmations and password resets only go out with one. The database password is generated here:
 
 ```bash
 cat > .env <<EOF
@@ -34,13 +34,17 @@ FORGUST_URL=https://git.example.com
 FORGUST_SSH=git.example.com:2222
 FORGUST_TRUSTED_PROXIES=[172.30.0.10/32]
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
+FORGUST_SMTP_URL=smtps://forgust:password@smtp.example.com:465
+FORGUST_EMAIL_FROM="Forgust <git@example.com>"
 EOF
 ```
+
+`smtps://` is SMTP over TLS, usually on port 465. For STARTTLS on port 587, write `smtp://forgust:password@smtp.example.com:587?tls=required`. Without an SMTP server for now, leave both lines out and add them later.
 
 </Step>
 <Step>
 
-### Add Caddy
+### Add Caddy, and choose where files go
 
 Caddy gets the certificate and renews it. It runs next to Forgust, at a fixed address that Forgust trusts to name its visitors' addresses:
 
@@ -49,6 +53,63 @@ git.example.com {
 	reverse_proxy forgust:8080
 }
 ```
+
+Then the files. LFS objects, CI artifacts, uploads and container images are the part of Forgust's data that grows fastest. An **S3 bucket** keeps them off this server, with the durability and versioning of the storage you pick: AWS, or any S3-compatible service (Cloudflare R2, Backblaze B2, MinIO, Garage...). Choose now: Forgust has no command that moves them from one to the other later.
+
+<Tabs items={['S3 bucket (recommended)', "This server's disk"]}>
+<Tab value="S3 bucket (recommended)">
+
+Create the bucket, and a key that can read and write it. Add the key to `.env`:
+
+```bash
+cat >> .env <<EOF
+S3_ACCESS_KEY_ID=<the key's ID>
+S3_SECRET_ACCESS_KEY=<the key's secret>
+EOF
+```
+
+Browsers, Git clients and CI jobs download the files from the bucket directly, through links Forgust signs: its endpoint must be reachable from them, not only from this server.
+
+```yaml title="compose.override.yml"
+services:
+  forgust:
+    environment:
+      FORGUST_BLOBS__BACKEND: s3
+      FORGUST_BLOBS__S3_BUCKET: forgust
+      FORGUST_BLOBS__S3_REGION: eu-west-3
+      # the service's endpoint; leave this line out for AWS
+      FORGUST_BLOBS__S3_ENDPOINT: https://s3.example.com
+      FORGUST_BLOBS__S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      FORGUST_BLOBS__S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  caddy-data:
+```
+
+</Tab>
+<Tab value="This server's disk">
+
+They go to the `forgust-data` volume, next to the repositories: back it up whole.
 
 ```yaml title="compose.override.yml"
 services:
@@ -75,6 +136,9 @@ networks:
 volumes:
   caddy-data:
 ```
+
+</Tab>
+</Tabs>
 
 If another Docker network of the server already uses `172.30.0.0/24`, pick another range, here and in `FORGUST_TRUSTED_PROXIES`.
 
@@ -107,8 +171,8 @@ Forgust is at **https://git.example.com**. Clone over SSH from `ssh://git@git.ex
 
 ## Next
 
-- **Email**: without it, nobody gets notifications, confirmations or password resets. Add `FORGUST_SMTP_URL` and `FORGUST_EMAIL_FROM` to `.env` (see [Docker](/docs/deployment/docker#settings)), then `docker compose up -d`.
-- **Back up** `forgust-data`, the volume of the repositories and of the secret key that encrypts the secrets Forgust stores, along with the database.
+- **[First steps](/docs/getting-started/first-steps)**: a first project and pipeline, and your team on board.
+- **Back up** the database and `forgust-data`, the volume of the repositories and of the secret key that encrypts the secrets Forgust stores.
 - **Upgrade** with `docker compose pull && docker compose up -d`: see [Upgrading](/docs/deployment/upgrading).
 
 <Cards>

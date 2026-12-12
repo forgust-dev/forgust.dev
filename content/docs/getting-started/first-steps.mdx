@@ -1,34 +1,84 @@
 ---
 title: First steps
-description: Create the first administrator, a group and a project, and push to it.
+description: From an empty instance to your team pushing code and running pipelines.
+icon: Footprints
+published: true
 ---
 
-You have a running instance. This page takes you from an empty forge to your first pipeline.
+Your instance runs, and you are its first administrator (see [Quick start](/docs/getting-started/quick-start)). This page takes you to a first project, a first pipeline, and your team on board.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+## Decide who can come in
 
-## Create the first administrator
+**Admin > Settings** holds the choices to make first:
 
-The one-time setup link printed in the log on first start, or `forgust admin create-user --admin`.
+- **Allow anyone to sign up**: off by default. Leave it off for a private team: you then create the accounts, or let people in through your company's sign-in (below).
+- **Allow personal projects**: on by default. Off, projects live only in organizations.
+- **Default branch name for new projects**.
 
-## Create a group and a project
+## Create an organization and a project
 
-Groups, visibility levels (private, internal, public), members and roles.
+Organizations hold projects and the people who work on them. Create one with **New organization**, then a project in it with **New project**:
 
-## Push over HTTP or SSH
+<Screenshot name="new-project" alt="The form that creates a project" className="rounded-xl border" />
 
-Personal access tokens for HTTP, SSH keys, the clone URLs.
+Both are **private** by default: only their members see them. **Internal** opens them to every signed-in user of the instance, **public** to anyone.
+
+## Push to it
+
+The project starts empty. Push an existing repository to it, over SSH or HTTPS:
+
+```bash
+git remote add origin ssh://git@git.example.com:2222/acme/shop.git
+git push -u origin --all
+git push origin --tags
+```
+
+- **SSH**: add your public key in **Your settings > SSH keys** first.
+- **HTTPS** (`https://git.example.com/acme/shop.git`): sign in with your username and password, or with a personal access token instead of the password, made in **Your settings > Access tokens** with the `read_repository` and `write_repository` scopes. Once two-factor authentication is on, only a token works.
+
+To bring projects from GitLab, GitHub, Gitea or Forgejo with their issues, merge requests, labels and members, use **Import** instead.
 
 ## Register a runner
 
-Link to [Runners](/docs/ci-cd/runners).
+Pipelines run `.gitlab-ci.yml` on GitLab Runner (17.x to 19.x), which runs jobs on a machine of yours and asks Forgust for work. Start one with Docker, on a machine that can reach `https://git.example.com`:
 
-## Run your first pipeline
+```bash
+docker run -d --name gitlab-runner --restart always \
+  -v /srv/gitlab-runner/config:/etc/gitlab-runner \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  gitlab/gitlab-runner:v19.6.2
+```
 
-A minimal `.gitlab-ci.yml`, watching the job log live.
+Then in **Admin > Runners**, **Add a runner**: a runner without tags takes every untagged job. Forgust shows its token once, with the command that registers it; run that command in the container:
 
-## Invite your team
+```bash
+docker exec gitlab-runner gitlab-runner register --non-interactive \
+  --url https://git.example.com \
+  --token <the runner's token> \
+  --executor docker --docker-image alpine:3.20
+```
 
-Sign-up, invitations, or [OIDC](/docs/configuration/authentication).
+The runner then shows as online in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings.
+
+## Run a first pipeline
+
+Commit a `.gitlab-ci.yml` at the root of the project:
+
+```yaml title=".gitlab-ci.yml"
+hello:
+  script:
+    - echo "Hello from Forgust"
+```
+
+Push it: the pipeline starts, and its job's log follows live under the project's **Pipelines**.
+
+## Bring your team
+
+- **Create their accounts** in **Admin > Users**: username, email, and an initial password to give them (none for an account that only signs in through your company's sign-in).
+- **Or let them sign in with your company's account**: an OpenID Connect provider (Keycloak, Authentik, Okta, Google...) in [`[oidc.<name>]`](/docs/configuration/options#oidcname), with `auto_create = true` to make their account at their first sign-in.
+
+Then add them to the organization, under its **Members**, with a role: **Guest**, **Reporter**, **Developer**, **Maintainer** or **Owner**. A member of an organization is a member of all its projects.
+
+<Callout title="Email">
+  Without an SMTP server, Forgust sends nothing: no notifications, and nobody can reset a forgotten password themselves. Set `FORGUST_SMTP_URL` and `FORGUST_EMAIL_FROM` (see [Docker](/docs/deployment/docker#settings)).
+</Callout>

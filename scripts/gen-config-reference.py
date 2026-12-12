@@ -30,7 +30,7 @@ SECTIONS = {
     "database": "The PostgreSQL database (17 or newer). Migrations are applied at each start.",
     "security": "Encryption of stored secrets, cookies, and the certificate authorities the server trusts.",
     "email": "Outgoing email: confirmations, password resets and notifications. Without it, none of them is sent.",
-    "blobs": "Where LFS objects, CI artifacts, uploads, packages and registry layers go: a local directory or an S3 bucket.",
+    "blobs": "Where LFS objects, CI artifacts, uploads and registry layers go: a local directory or an S3 bucket. See [File storage](/docs/deployment/docker#file-storage).",
     "storage": "The Git repositories, on this server's disk.",
     "limits": "Sizes, rates and timeouts that keep one request or one person from taking the whole instance.",
     "telemetry": "Logs, traces, error reports and Prometheus metrics.",

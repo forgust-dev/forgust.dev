@@ -57,6 +57,8 @@ const SHOTS = [
   // the first administrator (content/docs/deployment/docker-compose.mdx): the form shows whatever the
   // instance, with a token as the server prints one
   ['setup', 'setup?token=q8Jx2Vf0LmR4tYp7NcKs1wHd', { signedOut: true }],
+  // content/docs/getting-started/first-steps.mdx
+  ['new-project', 'new/project'],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
