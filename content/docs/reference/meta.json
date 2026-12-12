@@ -1,5 +1,5 @@
 {
   "title": "Reference",
   "icon": "Library",
-  "pages": ["configuration", "cli"]
+  "pages": ["cli"]
 }

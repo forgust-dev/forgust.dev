@@ -1,55 +1,115 @@
 ---
-title: Configuration overview
-description: How Forgust reads its configuration from a file and the environment.
+title: Configuration
+description: How Forgust reads its settings, from a file and from the environment.
 icon: Settings2
+published: true
 ---
 
-Forgust reads a TOML file, then lets environment variables override any key.
+Forgust reads its settings from a TOML file, then from environment variables, which win over the file. Every key has a default: a file is optional, and the [Compose file](/docs/deployment/docker) needs none. [All options](/docs/configuration/options) lists every key.
 
-## The configuration file
+## The file
 
-By default Forgust reads `./forgust.toml` when it exists. Point it elsewhere with
-`--config` or `FORGUST_CONFIG`:
+Forgust reads `./forgust.toml` when it exists. Point it elsewhere with `--config` or `FORGUST_CONFIG`:
 
 ```bash
 forgust --config /etc/forgust/forgust.toml serve
 ```
 
-Start from
-[`forgust.example.toml`](https://github.com/forgust-dev/forgust/blob/main/forgust.example.toml),
-which documents every key.
+```toml title="forgust.toml"
+[server]
+external_url = "https://git.example.com"
+ssh_external = "git.example.com:2222"
+
+[email]
+smtp_url = "smtps://forgust:secret@smtp.example.com:465"
+from = "Forgust <git@example.com>"
+
+[oidc.company]
+display_name = "Company SSO"
+issuer = "https://sso.example.com"
+client_id = "forgust"
+client_secret = "..."
+auto_create = true
+```
+
+With Docker Compose, mount it into the container and name it:
+
+```yaml title="compose.override.yml"
+services:
+  forgust:
+    volumes:
+      - ./forgust.toml:/etc/forgust/forgust.toml:ro
+    environment:
+      FORGUST_CONFIG: /etc/forgust/forgust.toml
+```
+
+[`forgust.example.toml`](https://github.com/forgust-dev/forgust/blob/main/forgust.example.toml) in the repository is a commented starting point.
 
 ## Environment variables
 
-Every key can be set as `FORGUST_<SECTION>__<KEY>` (two underscores between section
-and key):
+Every key is also an environment variable: `FORGUST_`, the section, two underscores, the key, in capitals.
 
 | Key | Environment variable |
 | --- | --- |
-| `database.url` | `FORGUST_DATABASE__URL` |
 | `server.external_url` | `FORGUST_SERVER__EXTERNAL_URL` |
-| `ai_review.enabled` | `FORGUST_AI_REVIEW__ENABLED` |
+| `limits.uploads_per_hour` | `FORGUST_LIMITS__UPLOADS_PER_HOUR` |
+| `oidc.company.client_secret` | `FORGUST_OIDC__COMPANY__CLIENT_SECRET` |
 
-## Checking the effective configuration
+Lists and tables are written as in TOML, in one value:
 
 ```bash
-forgust config
+FORGUST_SERVER__TRUSTED_PROXIES="[172.18.0.1/32]"
+FORGUST_RENOVATE__TAGS="[docker, linux]"
+FORGUST_RENOVATE__EXTRA_ENV='{RENOVATE_PR_HOURLY_LIMIT="4"}'
 ```
 
-prints the configuration after the file and the environment are merged.
+A whole OIDC provider can come from the environment: `FORGUST_OIDC__COMPANY__ISSUER`, `FORGUST_OIDC__COMPANY__CLIENT_ID`... make `[oidc.company]`.
 
-## Sections
+## Checking what applies
 
-<Cards>
-  <Card title="Server" href="/docs/configuration/server" />
-  <Card title="Database" href="/docs/configuration/database" />
-  <Card title="Storage" href="/docs/configuration/storage" />
-  <Card title="Authentication" href="/docs/configuration/authentication" />
-  <Card title="Email" href="/docs/configuration/email" />
-  <Card title="Reverse proxy and TLS" href="/docs/configuration/reverse-proxy" />
-  <Card title="Logs and telemetry" href="/docs/configuration/telemetry" />
-  <Card title="Code search" href="/docs/configuration/code-search" />
-  <Card title="AI review" href="/docs/configuration/ai-review" />
-</Cards>
+```bash
+docker compose exec forgust forgust config
+```
 
-The full list of keys is in the [configuration reference](/docs/reference/configuration).
+prints the settings in effect, the file and the environment merged, as JSON. Secrets (the database URL, the secret key, passwords and tokens) show as `<redacted>`.
+
+Use it after a change:
+
+- **A misspelled key is ignored**, silently: it is not in the output, and the key you meant keeps its default.
+- **A value of the wrong type stops Forgust** at start, naming the key: `invalid type: found string "abc", expected u32 for key "LIMITS.UPLOADS_PER_HOUR"`.
+
+## In the Docker image
+
+The image sets a few variables of its own, so that a container needs no file:
+
+| Variable | Value |
+| --- | --- |
+| `FORGUST_SERVER__DATA_DIR` | `/var/lib/forgust` |
+| `FORGUST_SERVER__STATIC_DIR` | `/usr/share/forgust/web` |
+| `FORGUST_SERVER__LISTEN` | `0.0.0.0:8080` |
+| `FORGUST_SERVER__SSH_LISTEN` | `0.0.0.0:2222` |
+| `FORGUST_TELEMETRY__LOG_FORMAT` | `json` |
+
+Being environment variables, they win over a file: change them in the container's `environment:`.
+
+## Settings of the admin area
+
+Some features can also be set by an administrator, without a restart. Once saved there, those values win over the file and the environment: [All options](/docs/configuration/options) says how for each section.
+
+| Section | In the admin area |
+| --- | --- |
+| [`[renovate]`](/docs/configuration/options#renovate) | Admin > Dependency updates |
+| [`[security_scanning]`](/docs/configuration/options#security_scanning) | Admin > Security scanning |
+| [`[smart_view]`](/docs/configuration/options#smart_view) | Admin > Smart View |
+| [`[ai_review]`](/docs/configuration/options#ai_review) | Admin > AI review |
+
+`security.session_ttl_hours` is read once, at the first start: the session lifetime then lives in **Admin > Settings**.
+
+## Other variables
+
+| Variable | What |
+| --- | --- |
+| `FORGUST_CONFIG` | The configuration file, as `--config` |
+| `FORGUST_ADMIN_PASSWORD` | The password of `forgust admin create-user`, as `--password` |
+| `FORGUST_BACKUP_DATABASE_URL` | The database `forgust backup` and `forgust restore` use, when not `database.url` |
+| `PGSSLROOTCERT` | PostgreSQL's own: when set, it names the authorities the database's certificate is checked against, in place of `security.ca_file` |

@@ -18,11 +18,10 @@ const out = '/out';
 const P = 'acme/shop';
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  baseURL: base,
-  viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: 1.5,
-});
+const options = { baseURL: base, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
+const context = await browser.newContext(options);
+// for the pages of someone signed out
+const anonymous = await browser.newContext(options);
 const signedIn = await context.request.post('/api/v1/auth/login', { data: { login, password } });
 if (!signedIn.ok()) throw new Error(`sign-in as ${login}: ${signedIn.status()} (is the instance seeded?)`);
 
@@ -32,30 +31,44 @@ async function api(path) {
   return r.json();
 }
 
-/** The subjects, from what deploy/seed.py made. */
-const project = await api(`/resolve?path=${encodeURIComponent(P)}`);
-const mrs = await api(`/projects/${project.id}/merge_requests?state=opened`);
-const mr = mrs.find((m) => /discount/i.test(m.title)) ?? mrs[0];
-if (!mr) throw new Error(`no open merge request in ${P}: is the instance seeded?`);
+/** The merge request of the shots, from what deploy/seed.py made: looked for once, by the first shot that needs it. */
+let subject;
+async function mergeRequest() {
+  subject ??= (async () => {
+    const project = await api(`/resolve?path=${encodeURIComponent(P)}`);
+    const mrs = await api(`/projects/${project.id}/merge_requests?state=opened`);
+    const mr = mrs.find((m) => /discount/i.test(m.title)) ?? mrs[0];
+    if (!mr) throw new Error(`no open merge request in ${P}: is the instance seeded?`);
+    return mr.iid;
+  })();
+  return subject;
+}
 
-// name, path: those the site shows (app/(home)/page.tsx)
+// name, path (or what finds it), signed out: the landing page's (app/(home)/page.tsx) and the docs'
+// (<Screenshot name=...> in content/docs)
 const SHOTS = [
   ['code', P],
-  ['merge-request', `${P}/-/merge_requests/${mr.iid}`],
-  ['diff', `${P}/-/merge_requests/${mr.iid}/diffs`],
+  ['merge-request', async () => `${P}/-/merge_requests/${await mergeRequest()}`],
+  ['diff', async () => `${P}/-/merge_requests/${await mergeRequest()}/diffs`],
   ['issues', `${P}/-/issues`],
   ['security', `${P}/-/security`],
   ['analytics-health', `${P}/-/analytics?days=30`],
   ['analytics', `${P}/-/analytics/ci?days=30`],
+  // the first administrator (content/docs/deployment/docker-compose.mdx): the form shows whatever the
+  // instance, with a token as the server prints one
+  ['setup', 'setup?token=q8Jx2Vf0LmR4tYp7NcKs1wHd', { signedOut: true }],
+  // content/docs/getting-started/first-steps.mdx
+  ['new-project', 'new/project'],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
 if (unknown.length) throw new Error(`no such shot: ${unknown.join(', ')}`);
 
-for (const [name, path] of SHOTS) {
+for (const [name, where, { signedOut = false } = {}] of SHOTS) {
   if (only.length && !only.includes(name)) continue;
+  const path = typeof where === 'function' ? await where() : where;
   for (const scheme of ['light', 'dark']) {
-    const page = await context.newPage();
+    const page = await (signedOut ? anonymous : context).newPage();
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`/${path}`);
     await page.waitForLoadState('networkidle');

@@ -1,19 +1,23 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
+import { findNeighbour } from 'fumadocs-core/page-tree';
 import type { InferPageType } from 'fumadocs-core/source';
 import { createGetUrl, llms, loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import type { HttpMethods } from 'fumadocs-openapi';
+import { z } from 'zod';
 import { apiGroups, apiSections } from './api-catalog';
 import { openapi } from './openapi';
 import { operationKey, operationTitle } from './openapi-document';
-import { apiRoute, docsEnabled, docsRoute } from './shared';
+import { apiRoute, docsRoute } from './shared';
 
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    schema: pageSchema,
+    // `published: true` once a page is written and checked; until then it is locked: listed in the
+    // sidebar, greyed out, with no page, no search entry and no Markdown copy
+    schema: pageSchema.extend({ published: z.boolean().default(false) }),
     postprocess: {
       includeProcessedMarkdown: true,
     },
@@ -103,39 +107,89 @@ for (const file of api.files) {
 const getDocsUrl = createGetUrl(docsRoute);
 const getApiUrl = createGetUrl(apiRoute);
 
-const guides = docs.toFumadocsSource();
-// until the guides are published, only the introduction of the API reference is
-if (!docsEnabled) guides.files = guides.files.filter((file) => file.path.startsWith(`${apiDir}/`));
+const loaderOptions = {
+  baseUrl: docsRoute,
+  // the API reference is a section of its own: `api/auth` is served at `/api-reference/auth`
+  url: (slugs: string[], locale?: string) =>
+    slugs[0] === apiDir ? getApiUrl(slugs.slice(1), locale) : getDocsUrl(slugs, locale),
+  plugins: [lucideIconsPlugin(), openapi.loaderPlugin()],
+};
 
-// See https://fumadocs.dev/docs/headless/source-api for more info
+const guides = docs.toFumadocsSource();
+const published = {
+  ...guides,
+  files: guides.files.filter(
+    (file) => file.type !== 'page' || file.path.startsWith(`${apiDir}/`) || file.data.published,
+  ),
+};
+
+/** Without the folders left empty by locked pages, nor a separator with nothing under it. */
+function prune(nodes: PageTree.Node[]): PageTree.Node[] {
+  const kept = nodes.flatMap((node): PageTree.Node[] => {
+    if (node.type !== 'folder') return [node];
+    const children = prune(node.children);
+
+    return node.index || children.length > 0 ? [{ ...node, children }] : [];
+  });
+
+  return kept.filter((node, i) => node.type !== 'separator' || (kept[i + 1] && kept[i + 1].type !== 'separator'));
+}
+
+// See https://fumadocs.dev/docs/headless/source-api for more info. Only the published pages: what
+// reads it (routes, search, llms.txt, the sitemap, the images) never sees a locked one
 export const source = loader(
-  { docs: guides, openapi: api },
-  {
-    baseUrl: docsRoute,
-    // the API reference is a section of its own: `api/auth` is served at `/api-reference/auth`
-    url: (slugs, locale) => (slugs[0] === apiDir ? getApiUrl(slugs.slice(1), locale) : getDocsUrl(slugs, locale)),
-    plugins: [lucideIconsPlugin(), openapi.loaderPlugin()],
-  },
+  { docs: published, openapi: api },
+  { ...loaderOptions, pageTree: { transformers: [{ root: (root) => ({ ...root, children: prune(root.children) }) }] } },
 );
+
+/** Every page, the locked ones too: only for the sidebar, which shows what is planned. */
+const outline = loader({ docs: guides, openapi: api }, loaderOptions);
 
 export function isApiPage(page: { slugs: string[] }) {
   return page.slugs[0] === apiDir;
 }
 
-function isApiFolder(node: PageTree.Node): node is PageTree.Folder {
-  return node.type === 'folder' && source.getNodeMeta(node)?.path === `${apiDir}/meta.json`;
+function isApiFolder(node: PageTree.Node, of: typeof source | typeof outline = source): node is PageTree.Folder {
+  return node.type === 'folder' && of.getNodeMeta(node)?.path === `${apiDir}/meta.json`;
 }
 
-/** The sidebar of the docs: the whole tree, without the API reference. */
+/** A page of the sidebar not written yet: shown, not linked (components/locked-sidebar-item.tsx). */
+export type LockedItem = PageTree.Item & { locked: true };
+
+export function isLocked(node: PageTree.Node): node is LockedItem {
+  return node.type === 'page' && 'locked' in node && node.locked === true;
+}
+
+/** Marks the pages `source` has not: those still locked. A folder whose index is locked is no link. */
+function lock<T extends PageTree.Node>(node: T, urls: Set<string>): T {
+  if (node.type === 'page') return urls.has(node.url) ? node : { ...node, locked: true };
+  if (node.type !== 'folder') return node;
+  const index = node.index && urls.has(node.index.url) ? node.index : undefined;
+
+  return { ...node, index, children: node.children.map((child) => lock(child, urls)) };
+}
+
+/** The sidebar of the docs: the whole tree, locked pages included, without the API reference. */
 export function getDocsTree(): PageTree.Root {
+  const tree = outline.getPageTree();
+  const urls = new Set(source.getPages().map((page) => page.url));
+
+  return {
+    ...tree,
+    children: tree.children.filter((node) => !isApiFolder(node, outline)).map((node) => lock(node, urls)),
+  };
+}
+
+/** The published pages of the docs, in the order of the sidebar: the previous and next page of a page. */
+export function getDocsNeighbours(url: string) {
   const tree = source.getPageTree();
 
-  return { ...tree, children: tree.children.filter((node) => !isApiFolder(node)) };
+  return findNeighbour({ ...tree, children: tree.children.filter((node) => !isApiFolder(node)) }, url);
 }
 
 /** The sidebar of the API reference: its folder, as the root. */
 export function getApiTree(): PageTree.Root {
-  const folder = source.getPageTree().children.find(isApiFolder);
+  const folder = source.getPageTree().children.find((node) => isApiFolder(node));
   if (!folder) throw new Error(`no \`${apiDir}\` folder in the page tree`);
 
   return {

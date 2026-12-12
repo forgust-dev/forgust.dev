@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "getting-started",
+    "deployment",
     "configuration",
     "guides",
     "ci-cd",
