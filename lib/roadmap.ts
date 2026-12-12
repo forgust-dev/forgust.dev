@@ -391,7 +391,9 @@ export const roadmap: RoadmapSection[] = [
         title: 'Workflows',
         description: 'CI files in .forgust/workflows, borrowing from GitLab CI and GitHub Actions.',
         tasks: [
-          done('Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters'),
+          done(
+            'Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters',
+          ),
           done('Jobs ordered by needs, run: steps, and services with health checks'),
           done('Matrix and expressions'),
           wip(
