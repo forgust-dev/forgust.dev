@@ -1,0 +1,31 @@
+---
+title: Kubernetes
+description: Run Forgust on a Kubernetes cluster.
+icon: Ship
+---
+
+{/* Locked: not published until written. The outline of the page to come. */}
+
+## Requirements
+
+A cluster, a PostgreSQL 17+ database, a volume for the data directory, an ingress with TLS.
+
+## The deployment
+
+The image, its configuration as environment variables or a mounted `forgust.toml`, secrets for the database URL, the secret key and SMTP.
+
+## Storage
+
+The data directory on a persistent volume (repositories, secret key, SSH host key, code index), blobs on S3.
+
+## Ingress
+
+Host, TLS, body size and buffering, `server.trusted_proxies` for the ingress controller.
+
+## SSH
+
+Exposing port 2222 with a `LoadBalancer` or `NodePort` service, and `server.ssh_external`.
+
+## The first administrator
+
+The setup link in the pod's log, or `forgust admin create-user` with `kubectl exec`.

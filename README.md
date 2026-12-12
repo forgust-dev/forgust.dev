@@ -10,21 +10,21 @@ npm run build      # production build
 npm run lint       # Biome
 ```
 
-| Path                              | What                                                                                                                                      |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/(home)`                      | Landing page and footer                                                                                                                   |
-| `app/docs`, `app/api-reference`   | Layouts of the documentation and of the API reference (`content/docs/api`, a section of its own)                                          |
-| `content/docs`                    | Documentation pages (MDX); each folder's `meta.json` orders its sidebar. The guides are not published yet                                 |
-| `app/(home)/roadmap`              | The roadmap page, drawn from `lib/roadmap.ts`: a task is `todo(...)`, `wip(...)` once a pull request is open, then `done(...)`            |
-| `app/(home)/changelog`            | The changelog page, drawn from the releases on GitHub when the site is built (`lib/github.ts`)                                            |
-| `content/blog`                    | Blog posts (MDX, front matter in `lib/blog.ts`), listed under `/blog` by `app/(home)/blog`; kept out of the docs' sidebar and search      |
-| `openapi.json`                    | The API document of the documented release, shown as the API reference under `/api-reference` (`lib/openapi.ts`)                          |
-| `lib/api-catalog.ts`              | The API reference's sidebar: its sections and groups, and each operation's title, in order                                                |
-| `public/screenshots`              | App screenshots (light and dark), taken by `scripts/gen-screenshots.sh` from a seeded instance (the list: `scripts/screenshots.mjs`)      |
-| `public/smart-view/forgust.html`  | The live Smart View of the landing page, written by `scripts/gen-smart-view.sh`                                                           |
-| `public/app-demo`                 | The live pipeline of the landing page: Forgust's web app showing a recording, written by `scripts/gen-app-demo.sh`                        |
-| `scripts/gen-config-reference.py` | Regenerates `content/docs/reference/configuration.mdx` from `forgust.example.toml`                                                        |
-| `scripts/forge-bench`             | Times Forgust, Gitea, Forgejo and GitLab on the same pages; its `summarize.py` writes `lib/forge-bench.ts`, the landing page's comparison |
+| Path                              | What                                                                                                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/(home)`                      | Landing page and footer                                                                                                                                                                         |
+| `app/docs`, `app/api-reference`   | Layouts of the documentation and of the API reference (`content/docs/api`, a section of its own)                                                                                                |
+| `content/docs`                    | Documentation pages (MDX); each folder's `meta.json` orders its sidebar. A page without `published: true` is locked (see below)                                                                 |
+| `app/(home)/roadmap`              | The roadmap page, drawn from `lib/roadmap.ts`: a task is `todo(...)`, `wip(...)` once a pull request is open, then `done(...)`                                                                  |
+| `app/(home)/changelog`            | The changelog page, drawn from the releases on GitHub when the site is built (`lib/github.ts`)                                                                                                  |
+| `content/blog`                    | Blog posts (MDX, front matter in `lib/blog.ts`), listed under `/blog` by `app/(home)/blog`; kept out of the docs' sidebar and search                                                            |
+| `openapi.json`                    | The API document of the documented release, shown as the API reference under `/api-reference` (`lib/openapi.ts`)                                                                                |
+| `lib/api-catalog.ts`              | The API reference's sidebar: its sections and groups, and each operation's title, in order                                                                                                      |
+| `public/screenshots`              | App screenshots (light and dark) of the landing page and the docs (`<Screenshot name=...>`), taken by `scripts/gen-screenshots.sh` from a seeded instance (the list: `scripts/screenshots.mjs`) |
+| `public/smart-view/forgust.html`  | The live Smart View of the landing page, written by `scripts/gen-smart-view.sh`                                                                                                                 |
+| `public/app-demo`                 | The live pipeline of the landing page: Forgust's web app showing a recording, written by `scripts/gen-app-demo.sh`                                                                              |
+| `scripts/gen-config-reference.py` | Regenerates `content/docs/configuration/options.mdx`, every configuration key, from `config.rs` and the released image                                                                          |
+| `scripts/forge-bench`             | Times Forgust, Gitea, Forgejo and GitLab on the same pages; its `summarize.py` writes `lib/forge-bench.ts`, the landing page's comparison                                                       |
 
 ## A new Forgust release
 
@@ -52,7 +52,12 @@ in advance) and waits for it. A new screenshot for the site goes in the list of
 `scripts/screenshots.mjs`.
 
 Then set `currentVersion` in `lib/shared.ts` and the version named in `content/docs/api/index.mdx`, and
-regenerate the configuration reference (`scripts/gen-config-reference.py`).
+regenerate the configuration reference, which stops when `config.rs` and the image disagree on the keys,
+or when a key has no description (give it one in the script's `NOTES`):
+
+```bash
+python3 scripts/gen-config-reference.py ../forgust ghcr.io/forgust-dev/forgust:0.11.0 content/docs/configuration/options.mdx
+```
 
 `npm run dev` then warns about the operations missing from `lib/api-catalog.ts` (they show their route
 as title, in the group of their tag) and about those it lists that are gone.
@@ -64,9 +69,7 @@ GitHub Pages on each push to `main` (pull requests are only built). There is no 
 rewrite or proxy: the Markdown copy of a page (`/api-reference/projects.md`) is a file, put next to the
 page by the `postbuild` script.
 
-Only the landing page, the roadmap and the API reference are published. The guides under `content/docs` are
-skeletons: while `docsEnabled` in `lib/shared.ts` is off they have no page, no search entry and no Markdown
-copy, and `/docs` goes to the API reference. To publish them, turn it on and point the landing page's and
-the footer's links back to the guides.
-
-Pages under construction show a "Work in progress" callout.
+The documentation is written page by page. A page of `content/docs` is published once its front matter
+says `published: true`; until then it is locked: the sidebar lists it greyed out with a lock, and it has no
+page, no search entry, no Markdown copy and no image (`lib/source.ts`: `source` holds the published pages,
+the sidebar alone is drawn from all of them). Link only to published pages: a link to a locked one is a 404.

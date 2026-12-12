@@ -844,8 +844,6 @@ function FinalCta() {
         <div className={cn('relative mt-8', sameWidth)}>
           <Link
             href={quickStartUrl}
-            target="_blank"
-            rel="noreferrer"
             className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-[#0d0e12] hover:opacity-90"
           >
             Read the quick start <ArrowRight className="size-4" />

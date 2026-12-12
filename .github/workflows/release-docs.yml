@@ -45,7 +45,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: API reference, version and configuration reference
+      - name: API reference and version
         working-directory: site
         run: |
           cp ../forgust/web/openapi.json openapi.json
@@ -56,7 +56,6 @@ jobs:
             echo "::error::the version is no longer where this workflow writes it"
             exit 1
           fi
-          python3 scripts/gen-config-reference.py ../forgust/forgust.example.toml content/docs/reference/configuration.mdx
 
       # under the names the demo stack runs
       - name: Pull the released images
@@ -65,6 +64,11 @@ jobs:
             docker pull -q "ghcr.io/forgust-dev/$image:$VERSION"
             docker tag "ghcr.io/forgust-dev/$image:$VERSION" "$image:local"
           done
+
+      # every key of config.rs, with the defaults of the released binary
+      - name: Configuration reference
+        working-directory: site
+        run: python3 scripts/gen-config-reference.py ../forgust "ghcr.io/forgust-dev/forgust:$VERSION" content/docs/configuration/options.mdx
 
       - name: Smart View
         run: ASSAY_IMAGE=forgust-assay:local site/scripts/gen-smart-view.sh forgust
@@ -143,7 +147,7 @@ jobs:
             echo "Refreshed from [v$VERSION](https://github.com/forgust-dev/forgust/releases/tag/v$VERSION) ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)):"
             echo
             echo "- \`openapi.json\`, \`currentVersion\` in \`lib/shared.ts\` and the version in \`content/docs/api/index.mdx\`"
-            echo "- \`content/docs/reference/configuration.mdx\`, from \`forgust.example.toml\`"
+            echo "- \`content/docs/configuration/options.mdx\`, from \`config.rs\` and the released image"
             echo "- \`public/smart-view\`, \`public/screenshots\` and \`public/app-demo\`, from a seeded instance of the released images"
             echo
             if [ -n "$catalog" ]; then

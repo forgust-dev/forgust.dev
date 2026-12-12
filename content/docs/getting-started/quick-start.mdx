@@ -1,68 +1,117 @@
 ---
 title: Quick start
-description: Try Forgust with Postgres, S3 storage, a mail catcher, a runner and demo data.
+description: Forgust on your own server and domain, over https, in five minutes.
 icon: Zap
+published: true
 ---
 
-This starts a complete Forgust on your machine, fills it with users, projects, merge
-requests and pipelines, and gets you clicking around in a few minutes. To run Forgust
-for your team, follow [Installation](/docs/getting-started/installation) instead.
+This sets up Forgust on one server, with PostgreSQL next to it and [Caddy](https://caddyserver.com) in front for https, ready for your team. You need:
 
-You need **Docker** with Compose, **Git** and **Python 3**.
+- A Linux server with **Docker** and Compose.
+- A **domain name** pointing at it: `git.example.com` below.
+- Ports **80** and **443** (the web, and Caddy's certificate) and **2222** (Git over SSH) open to your users.
 
 <Steps>
 <Step>
 
-### Clone the repository
+### Download the Compose file
 
 ```bash
-git clone https://github.com/forgust-dev/forgust && cd forgust
+mkdir forgust && cd forgust
+curl -O https://raw.githubusercontent.com/forgust-dev/forgust/main/compose.yml
 ```
 
 </Step>
 <Step>
 
-### Set your machine's address
+### Write the settings
 
-CI jobs run in containers and must reach Forgust, so use your machine's address, not
-`localhost`:
+Replace `git.example.com` with your domain. The database password is generated here:
 
 ```bash
-export FORGUST_HOST=192.0.2.10
+cat > .env <<EOF
+FORGUST_URL=https://git.example.com
+FORGUST_SSH=git.example.com:2222
+FORGUST_TRUSTED_PROXIES=[172.30.0.10/32]
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+EOF
 ```
 
 </Step>
 <Step>
 
-### Start everything
+### Add Caddy
 
-Forgust with Postgres, S3 storage, a mail catcher and a runner:
+Caddy gets the certificate and renews it. It runs next to Forgust, at a fixed address that Forgust trusts to name its visitors' addresses:
+
+```txt title="Caddyfile"
+git.example.com {
+	reverse_proxy forgust:8080
+}
+```
+
+```yaml title="compose.override.yml"
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  caddy-data:
+```
+
+If another Docker network of the server already uses `172.30.0.0/24`, pick another range, here and in `FORGUST_TRUSTED_PROXIES`.
+
+</Step>
+<Step>
+
+### Start it
 
 ```bash
-docker compose -f deploy/compose.demo.yml up -d --build
+docker compose up -d
 ```
 
 </Step>
 <Step>
 
-### Add demo data
-
-Fill it with users, projects, merge requests and pipelines. The script prints the
-accounts you can sign in with.
+### Create the first administrator
 
 ```bash
-python3 deploy/seed.py
+docker compose logs forgust | grep setup
 ```
+
+Open the link it prints, `https://git.example.com/setup?token=…`, and create your account:
+
+<Screenshot name="setup" alt="The page that creates the first administrator" className="rounded-xl border" />
 
 </Step>
 </Steps>
 
-The app is at **http://$FORGUST_HOST:8080**, and the emails it sends at
-**http://$FORGUST_HOST:8027**.
+Forgust is at **https://git.example.com**. Clone over SSH from `ssh://git@git.example.com:2222/<group>/<project>.git`.
 
-## Next steps
+## Next
+
+- **Email**: without it, nobody gets notifications, confirmations or password resets. Add `FORGUST_SMTP_URL` and `FORGUST_EMAIL_FROM` to `.env` (see [Docker](/docs/deployment/docker#settings)), then `docker compose up -d`.
+- **Back up** `forgust-data`, the volume of the repositories and of the secret key that encrypts the secrets Forgust stores, along with the database.
+- **Upgrade** with `docker compose pull && docker compose up -d`: see [Upgrading](/docs/deployment/upgrading).
 
 <Cards>
-  <Card title="Install for production" href="/docs/getting-started/installation" />
-  <Card title="First steps" href="/docs/getting-started/first-steps" />
+  <Card title="Docker" href="/docs/deployment/docker" description="Every setting of this setup, and how to expose it safely." />
+  <Card title="Configuration" href="/docs/configuration" description="The file, the environment, and every option." />
 </Cards>

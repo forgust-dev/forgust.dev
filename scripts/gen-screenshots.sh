@@ -1,5 +1,5 @@
 #!/bin/sh
-# Retakes public/screenshots, the app as the landing page shows it, from a seeded instance: the
+# Retakes public/screenshots, the app as the landing page and the docs show it, from a seeded instance: the
 # shots are listed in scripts/screenshots.mjs.
 #
 #   scripts/gen-screenshots.sh <instance URL> [name...]   # all of them, or only those named
