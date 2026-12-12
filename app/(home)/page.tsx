@@ -796,7 +796,7 @@ function Compare() {
 
 /* ---------- final CTA ---------- */
 
-/** The quick start of the Forgust README: a line starting with `#` says what the next one is for. */
+/** Forgust on this machine, to try it (the README's quick start): a line starting with `#` says what the next one is for. */
 const setup = [
   `curl -O ${productRepoUrl.replace('github.com', 'raw.githubusercontent.com')}/main/compose.yml`,
   'docker compose up -d',
@@ -820,7 +820,7 @@ function FinalCta() {
         {/* as wide as its longest command, which is not cut while the window has the room */}
         <div className="relative mx-auto mt-8 w-fit max-w-full overflow-hidden rounded-xl border border-white/10 bg-black/40 text-left">
           <div className="flex items-center justify-between gap-6 border-b border-white/10 py-1.5 pr-2 pl-5">
-            <span className="font-mono text-xs text-white/45">Quick start</span>
+            <span className="font-mono text-xs text-white/45">Try it on your machine</span>
             <CopyButton
               text={setup.filter((line) => !line.startsWith('#')).join('\n')}
               className="text-white/70 hover:bg-white/10 hover:text-white"
@@ -841,12 +841,15 @@ function FinalCta() {
             )}
           </pre>
         </div>
+        <p className="relative mt-4 text-sm text-white/60">
+          Then open <span className="font-mono text-white/80">http://localhost:8080</span>
+        </p>
         <div className={cn('relative mt-8', sameWidth)}>
           <Link
             href={quickStartUrl}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-[#0d0e12] hover:opacity-90"
           >
-            Read the quick start <ArrowRight className="size-4" />
+            Deploy it for your team <ArrowRight className="size-4" />
           </Link>
           <Link
             href="/roadmap"
