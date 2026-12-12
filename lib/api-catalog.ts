@@ -107,18 +107,23 @@ export const apiSections: ApiSection[] = [
           'GET /projects/{id}/attention': 'Get what needs attention in a project',
           'PUT /projects/{id}/star': 'Star a project',
           'DELETE /projects/{id}/star': 'Unstar a project',
+          'GET /projects/{id}/install': "Get a project's install commands",
+          'PUT /projects/{id}/install/added': 'Add a package to the Install card',
+          'PUT /projects/{id}/install/hidden': 'Hide or show an install command',
         },
       },
       {
         name: 'repository',
         title: 'Repository',
         description:
-          'Files and folders, blame, branches, tags, comparisons, archives, statistics, LFS locks and description templates.',
+          'Files and folders, blame, code navigation, branches, tags, comparisons, archives, statistics, LFS locks and description templates.',
         icon: 'FileCode',
         operations: {
           'GET /projects/{id}/repository/tree': 'List files and folders',
           'GET /projects/{id}/repository/blob': 'Get a file',
           'GET /projects/{id}/repository/blame': "Get a file's blame",
+          'GET /projects/{id}/code_nav/definitions': "Go to a name's definition",
+          'GET /projects/{id}/code_nav/references': "Find a symbol's references",
           'GET /projects/{id}/repository/last_commits': 'Get the last commit of each entry',
           'GET /projects/{id}/repository/branches': 'List branches',
           'POST /projects/{id}/repository/branches': 'Create a branch',
@@ -382,6 +387,7 @@ export const apiSections: ApiSection[] = [
           'PUT /runners/{id}': 'Update a runner',
           'DELETE /runners/{id}': 'Delete a runner',
           'POST /runners/{id}/reset_token': "Reset a runner's token",
+          'GET /runners/{id}/jobs': "List a runner's latest jobs",
         },
       },
       {

@@ -223,9 +223,9 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Code navigation',
         tasks: [
-          todo('Go to definition and find references, search-based, with no setup'),
-          todo('Exact navigation from SCIP indexes uploaded by CI'),
-          todo('In merge request diffs, on both sides'),
+          done('Go to definition and find references, search-based, with no setup'),
+          done('Exact navigation from SCIP indexes uploaded by CI'),
+          done('In merge request diffs, on both sides'),
         ],
       },
       {
@@ -327,8 +327,8 @@ export const roadmap: RoadmapSection[] = [
           done('Runner queue time'),
           done('Critical path of a pipeline'),
           done('Coverage from Cobertura and JaCoCo reports: history, change on merge requests, badges'),
-          wip('Job phases timed: a bar on the job page, phase medians and cache hit rate in analytics'),
-          wip('Caches: hits on the runner host or the server, misses, and bytes saved per week'),
+          done('Job phases timed: a bar on the job page, phase medians and cache hit rate in analytics'),
+          done('Caches: hits on the runner host or the server, misses, and bytes saved per week'),
         ],
       },
       {
@@ -391,9 +391,11 @@ export const roadmap: RoadmapSection[] = [
         title: 'Workflows',
         description: 'CI files in .forgust/workflows, borrowing from GitLab CI and GitHub Actions.',
         tasks: [
-          wip('Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters'),
-          wip('Jobs ordered by needs, run: steps, and services with health checks'),
-          wip('Matrix and expressions'),
+          done(
+            'Several workflow files, each with its own triggers: push, merge request, tag, manual run, path filters',
+          ),
+          done('Jobs ordered by needs, run: steps, and services with health checks'),
+          done('Matrix and expressions'),
           wip(
             'A pipeline per workflow, grouped on commit and merge request pages, pipeline lists, badges and commit statuses',
           ),
@@ -408,14 +410,14 @@ export const roadmap: RoadmapSection[] = [
       {
         title: 'Runner',
         tasks: [
-          wip(
+          done(
             'One binary, registered with one command, with no inbound port and its own key checked on every connection',
           ),
-          wip('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
-          wip('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
-          wip('Time spent in each phase of a job: image pull, services, each step'),
-          wip('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
-          wip('Runner pages: live state, machines and latest jobs'),
+          done('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
+          done('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
+          done('Time spent in each phase of a job: image pull, services, each step'),
+          done('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
+          done('Runner pages: live state, machines and latest jobs'),
           todo('Drain a runner from its page before host maintenance'),
           todo('Secrets encrypted for the one runner that runs the job'),
           todo('Prometheus metrics of the runner itself, optional'),
