@@ -7,6 +7,8 @@ import { AuthorList } from '@/components/blog/authors';
 import { ChunkRewrite } from '@/components/blog/chunk-rewrite';
 import { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline } from '@/components/blog/diagrams';
 import { FrameWindow } from '@/components/blog/frame-window';
+import { BlockStory, ForgustStrip, SameBlock } from '@/components/blog/history';
+import { HistoryReplay } from '@/components/blog/history-replay';
 import { IdentityMerge } from '@/components/blog/identity-merge';
 import {
   CompressionBars,
@@ -30,12 +32,15 @@ import { appName, blogRoute } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
 const blogComponents = {
+  BlockStory,
   BusFactor,
   ChunkRewrite,
   ComposeGuess,
   CompressionBars,
   DefinitionGrid,
+  ForgustStrip,
   FrameWindow,
+  HistoryReplay,
   IdentityMerge,
   IncrementalIndex,
   LatencyBars,
@@ -50,6 +55,7 @@ const blogComponents = {
   ReviewerFunnel,
   RootWalk,
   RowSplit,
+  SameBlock,
   SearchPipeline,
   SeekTable,
   Shrinkage,
