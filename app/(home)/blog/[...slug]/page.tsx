@@ -15,8 +15,11 @@ import {
   SeekTable,
   Shrinkage,
 } from '@/components/blog/job-logs';
+import { MapLayout } from '@/components/blog/map-layout';
 import { PostCover } from '@/components/blog/post-cover';
 import { PostToc } from '@/components/blog/post-toc';
+import { RootWalk } from '@/components/blog/root-walk';
+import { ComposeGuess, LiveMap, ManifestLinks, RepoFiles } from '@/components/blog/smart-view';
 import { TrigramWindow } from '@/components/blog/trigram-window';
 import { getMDXComponents } from '@/components/mdx';
 import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
@@ -25,13 +28,19 @@ import { appName, blogRoute } from '@/lib/shared';
 /** What a post may draw with, on top of the components of the docs. */
 const blogComponents = {
   ChunkRewrite,
+  ComposeGuess,
   CompressionBars,
   DefinitionGrid,
   FrameWindow,
   IncrementalIndex,
   LatencyBars,
+  LiveMap,
   LogLifecycle,
+  ManifestLinks,
+  MapLayout,
   PostingLists,
+  RepoFiles,
+  RootWalk,
   RowSplit,
   SearchPipeline,
   SeekTable,
