@@ -3,7 +3,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Reveal } from '@/components/reveal';
 import { cn } from '@/lib/cn';
 
-function Figure({ caption, children }: { caption: ReactNode; children: ReactNode }) {
+/** A figure of a post: a card that rises into place when it is scrolled to, its caption under it. */
+export function Figure({ caption, children }: { caption: ReactNode; children: ReactNode }) {
   return (
     <Reveal className="not-prose my-10">
       <figure className="overflow-hidden rounded-xl border border-fd-border bg-fd-card">

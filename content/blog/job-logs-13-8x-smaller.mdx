@@ -1,0 +1,97 @@
+---
+title: Job logs 13.8× smaller
+description: Finished logs in zstd's seekable format, live logs that are only ever appended to, and job definitions stored once. What a CI job leaves on disk, and how each part of it got smaller.
+date: 2026-12-13
+authors: [BlaalV8, d3vyce]
+tags: [CI/CD, Storage]
+cover: ['28', 'b5', '2f', 'fd']
+---
+
+The log of a verbose `cargo build` of Forgust's server, 1.3 MiB of text, is stored in **about 96 KiB**: 13.8 times smaller, where gzip makes it 10.2 times smaller. Any part of it still reads without the rest. And the definition of a job, which made **84%** of its row, is now stored once for every job that shares it.
+
+Logs never expire and old jobs are never pruned, so what a job leaves behind stays for as long as its project does. A job leaves three things: its log while it runs, its log once it ends, and its row.
+
+<LogLifecycle />
+
+## While it runs, a row per update
+
+A runner sends its job's log every 3 seconds, whatever was printed since the last time. It used to go into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
+
+That reads like an append, but Postgres never changes a value in place. An update writes a new version of the row, and the old one stays on disk, dead, until vacuum takes it away. A chunk filled by 32 updates of 4 KiB was written 32 times, a little longer each time: 2 MiB through [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) and the write-ahead log for 128 KiB of log.
+
+<ChunkRewrite />
+
+A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone.
+
+Each update also set `contacted_at` on the job's row in `ci_builds`, the time its runner was last heard from. That column was in one of the table's indexes, so no log update could be [HOT](https://www.postgresql.org/docs/current/storage-hot.html), a _heap-only tuple_ update, the kind that stays on its page and leaves the indexes alone: each one wrote a new version of the row and an entry in every index of the table. In a development database, 16 of the table's 107 updates were HOT.
+
+The index now holds the job's status alone, all that the search for silent runners used it for. The table keeps a tenth of each page free (`fillfactor = 90`), so the new version of a row fits next to the old one, and vacuum starts at 2% of dead rows rather than 20%: a table of ten million jobs would otherwise wait for two million.
+
+## When it ends, zstd
+
+Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was. It is now compressed, and how was settled by measuring real job logs in GitLab Runner's format, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
+
+<CompressionBars />
+
+Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends: at 80 to 110 MB/s, that costs little. It decompresses at over 2 GB/s.
+
+The best number above is not the one stored. In one piece, the cargo log is 14.9 times smaller, but a zstd stream is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
+
+So the log is cut in frames of 1 MiB, each compressed on its own. They keep most of the gain, 13.8 against 14.9. Frames of 256 KiB would keep less, 11.9, to make reads that are cheap already a little cheaper.
+
+## A table at the end
+
+The frames follow each other in the file, and a table of their sizes comes last. That is zstd's [seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md): the table is a _skippable frame_, a kind of frame zstd decoders pass over. Here are the first and the last bytes of a log of 5.5 MiB, in six frames:
+
+<SeekTable />
+
+Eight bytes per frame, its compressed size and its size in the log: adding them up says where each frame is, in the file and in the log. The table holds no checksums. Each frame carries its own, so a damaged frame fails to read rather than reading wrong.
+
+A read starts at the end of the file: its last 4 KiB hold the whole table of a log up to 500 MiB, five times the default cap, and a longer table takes a second read. A binary search on the table then finds the frames that hold the bytes asked for, which sit side by side in the file and come in one more read. They are decompressed on a blocking thread, so the server's async workers keep answering.
+
+<FrameWindow />
+
+Wherever a read of 1 MiB starts, it decompresses 2 MiB at most. The raw view, which sends a whole log, streams it a frame at a time. And the file is still a zstd file: `zstd -d` reads it whole, and skips the table.
+
+## Moving a log without losing a byte
+
+A log is archived 2 seconds after its job ends, which lets the runner's last update land, and the CI sweep, every minute, picks up any log that was missed. It is compressed and written to the blob store first. Then, in one transaction, the job's row is locked and the log's size compared with what was compressed. If bytes came in between, nothing is changed and the next sweep tries again. Otherwise the log's artifact is recorded, the job marked archived and its rows in Postgres deleted, all at once: a reader finds the log in one place or the other, never in neither.
+
+A log that compression would not shrink, a few bytes, is stored as it is, and its artifact says so. The artifact also counts the size stored, so the storage pages and quotas show what the blob store holds, not the text it stands for. Logs archived before Forgust 0.5 have no artifact: they stay where they were, raw, and read as before.
+
+## 84% of a row
+
+A job's row in `ci_builds` held its whole definition: its scripts, its variables and the global ones it inherits, its rules, its cache. A definition is the same in every pipeline until the CI config changes, and `ci_builds` is never pruned. In a development database, the definition made **84% of a row**.
+
+<RowSplit />
+
+Postgres would not compress it for us. [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) only steps in when a row is wider than about 2 KB. In that database, 149 jobs held 158 KB of definitions, about 1 KB each: rows that size are stored as written. And they held only 33 distinct ones, which take 36 KB stored once each.
+
+## Stored once
+
+Definitions now live in `ci_job_definitions`, one per project and content, and a job holds the id of its own. The key is the SHA-256 of the definition as `jsonb` prints it. `jsonb` keeps the keys of an object in an order of its own, so two definitions whose keys were written in another order are the same one.
+
+<DefinitionGrid />
+
+A new job finds its definition, or adds it, in the statement that inserts the job. A project's pipelines are created one at a time, behind the row lock of their number, so a definition one pipeline adds, the next one finds. Should another transaction add the same definition meanwhile, the statement cannot see it, having started before it was committed: the job then keeps its definition in its own row, and the sweep moves it later. A retried job adds its definition first, in a statement of its own, since adding it inside the retry's transaction could deadlock with a pipeline adding the same one.
+
+What reads a job gets its definition as before: `coalesce(spec, …)` takes the row's own if it has one, the stored one otherwise.
+
+## Upgrading without a rewrite
+
+`ci_builds` is the busiest table of the CI: every new job, log update and status change writes to it. The upgrade rewrites none of its rows. The constraints that tie a job to its definition are added `NOT VALID`, which skips checking the rows already there, and the new indexes are built `CONCURRENTLY`, which does not hold writes while they build.
+
+The jobs made before keep their definition in their row, and read as before, until the sweep moves it: 5,000 a minute at most, skipping the rows other transactions hold rather than waiting for them. The live logs of jobs running during the upgrade carry on too: their chunks become rows at their chunk's index times 128 KiB. Only logs not archived yet are in that table, so rewriting it is quick.
+
+## What it adds up to
+
+<Shrinkage />
+
+The two logs measured already differ, 13.8 and 8.3 times smaller, and how much definitions repeat depends on how often a CI config changes. These figures come from Forgust's own builds and a development database: they are a guide, not a promise.
+
+## What it does not do, yet
+
+- Logs archived before **Forgust 0.5** stay as they were: read as before, never compressed.
+- Definitions are shared **within a project**, not across projects. Two projects with the same CI config store it twice, and a project's definitions go with it.
+
+The code is in [`ci/trace.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-server/src/ci/trace.rs) and [`ci/seekable.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-server/src/ci/seekable.rs), and a log's size cap is `max_trace_bytes`, in the [`[ci]` section](/docs/configuration/options#ci) of `forgust.toml`.

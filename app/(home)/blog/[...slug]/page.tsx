@@ -4,7 +4,17 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { AuthorList } from '@/components/blog/authors';
+import { ChunkRewrite } from '@/components/blog/chunk-rewrite';
 import { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline } from '@/components/blog/diagrams';
+import { FrameWindow } from '@/components/blog/frame-window';
+import {
+  CompressionBars,
+  DefinitionGrid,
+  LogLifecycle,
+  RowSplit,
+  SeekTable,
+  Shrinkage,
+} from '@/components/blog/job-logs';
 import { PostCover } from '@/components/blog/post-cover';
 import { PostToc } from '@/components/blog/post-toc';
 import { TrigramWindow } from '@/components/blog/trigram-window';
@@ -13,7 +23,21 @@ import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinute
 import { appName, blogRoute } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
-const blogComponents = { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline, TrigramWindow };
+const blogComponents = {
+  ChunkRewrite,
+  CompressionBars,
+  DefinitionGrid,
+  FrameWindow,
+  IncrementalIndex,
+  LatencyBars,
+  LogLifecycle,
+  PostingLists,
+  RowSplit,
+  SearchPipeline,
+  SeekTable,
+  Shrinkage,
+  TrigramWindow,
+};
 
 function getPost(slug: string[]): BlogPost {
   const post = findPost(slug);
