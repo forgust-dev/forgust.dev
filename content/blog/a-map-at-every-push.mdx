@@ -1,0 +1,63 @@
+---
+title: A map at every push
+description: The Smart View inside Forgust. A job maps each new commit of the default branch and of every open merge request, and the map comes where the work is. What a merge request changes to it, what a change reaches, and which block's CI broke.
+date: 2026-12-17
+authors: [BlaalV8, d3vyce]
+tags: [Smart View]
+cover: [CI, MR, map, push]
+---
+
+A map nobody updates is a map nobody trusts, and one nobody opens helps no one. So the Smart View is drawn again at every push, and it goes where the work is: the merge request under review, the file being read, the pipeline that broke. After [the pieces](/blog/how-the-smart-view-maps-a-repository), [the people](/blog/people-to-ask-not-a-ranking) and [the history](/blog/the-map-that-remembers), this post is about the Smart View inside Forgust.
+
+## A job at every push
+
+A Maintainer turns the Smart View on, under Settings > Automation. From then on, Forgust runs a pipeline of its own at each new commit of the default branch and of each open merge request, on the instance's runners, as a bot that is a Reporter of the project. Its one job clones the whole repository, since the history says who knows what, runs `assay report` in assay's image, released with the server under the same version, and uploads what it writes as its report: the map, which of its paths are files, and who opted out. The server reads it, checks that it is the report of the commit it asked for, and keeps what it read. Nothing leaves the instance, and the job's artifact is gone the next day.
+
+The server keeps one map for the default branch and one for each open merge request: the latest. A push over a commit still being mapped gives that run up, since only the head is worth a map. Until the new map is there, the page shows the one before, and says so:
+
+<PushTimeline />
+
+A run that fails leaves the last map in place, with the error and a link to its pipeline. The map of a merge request merged or closed goes within a minute, and so does that of a branch which is no longer the default one. An administrator picks the image and the runners' tags under Admin > Smart View, or in [`[smart_view]`](/docs/configuration/options#smart_view), and can turn the Smart View off for the whole instance.
+
+## What a merge request changes
+
+A merge request lists the blocks it changes, the most changed first, with how many of their files it changes and who to ask about each. The [people to ask](/blog/people-to-ask-not-a-ranking) about those blocks come with it, as suggested reviewers. Under the blocks, it says what it changes to the map: a block that comes or goes, a block that changes kind or role, a link that comes or goes. When only the files inside blocks change, it says nothing.
+
+Here is #144, the pull request that gave Forgust its runner:
+
+<MrFacts />
+
+Of its 143 files, 83 are in ten blocks; most of the others are sqlx's query cache, in no block. Merged, it keeps its map changes: its own map is gone, but [the history](/blog/the-map-that-remembers) has them.
+
+Those changes come from two maps the server has already, the merge request's head and the default branch's: two sets of ids and two of links, nothing to run again. Compared as they are, though, they would also tell what the default branch changed since the merge request left it, the wrong way round. So a change is the merge request's only when one of the files it changes says so: the manifest of the block, the file a link is read in, or `assay.toml`.
+
+<MapDiff />
+
+Until its head is mapped, a merge request's blocks are read in the default branch's map, and it tells no change yet. Forgust's demo seeds one that does: a storefront that reads the stock straight from the database, through a new package. Its diff is a few lines; its map change is the line a reviewer may well want to discuss.
+
+## What a change reaches
+
+A block's panel says what a change to it reaches: every block that depends on it, directly or through others, with who knows them and their jobs. **Light them up** lights that chain on the map. In a merge request's Smart View, the blocks it changes are lit, and what depends on them on demand.
+
+<ImpactTree />
+
+## CI, block by block
+
+Forgust reads the CI a repository has, without a key of its own in it. A job goes to the blocks its `rules: changes` name, those it gets through `extends:` included, or that a workflow's `paths` filter names; `assay.toml` names the others. Each block then shows how its jobs went in the commit's latest pipeline, with each job's stage, duration and log. A failed job lights its block, and what depends on that block waits on it, marked by an hourglass:
+
+<CiOnMap />
+
+## On the file being read
+
+The page of a file, or of a folder, says which block it is in and who to ask, with a link to the block's panel. It is read in the default branch's map, whatever commit is browsed: a map for each commit read would cost more than it tells.
+
+And whoever can commit corrects the map where it is wrong, from the panel: **Rename or describe**, **Merge into…**, **Not a block**, **I know it**, and **Leave me out** on one's own line. Each opens `assay.toml` in the editor with the correction written in, only the lines it concerns changed, to check before it is committed, here or in a merge request.
+
+## What it does not do, yet
+
+- What a change reaches stops at the repository: another repository that uses a block is not on its map.
+- A merge request tells its map changes once its head is mapped, not before.
+- A file read at an older commit is placed by the default branch's map.
+- A compose service has no people to ask: it has no files of its own.
+
+The Smart View comes with Forgust, off until a Maintainer turns it on. Its engine runs anywhere: in a clone of any repository, `assay view --open` draws the map the first post of this series started with.

@@ -10,6 +10,7 @@ import { FrameWindow } from '@/components/blog/frame-window';
 import { BlockStory, ForgustStrip, SameBlock } from '@/components/blog/history';
 import { HistoryReplay } from '@/components/blog/history-replay';
 import { IdentityMerge } from '@/components/blog/identity-merge';
+import { CiOnMap, ImpactTree, MapDiff, MrFacts } from '@/components/blog/in-forgust';
 import {
   CompressionBars,
   DefinitionGrid,
@@ -22,6 +23,7 @@ import { MapLayout } from '@/components/blog/map-layout';
 import { BusFactor, LeaveMeOut, PeoplePanel, ToShare } from '@/components/blog/people';
 import { PostCover } from '@/components/blog/post-cover';
 import { PostToc } from '@/components/blog/post-toc';
+import { PushTimeline } from '@/components/blog/push-timeline';
 import { ReviewerFunnel } from '@/components/blog/reviewer-funnel';
 import { RootWalk } from '@/components/blog/root-walk';
 import { ComposeGuess, LiveMap, ManifestLinks, RepoFiles } from '@/components/blog/smart-view';
@@ -35,6 +37,7 @@ const blogComponents = {
   BlockStory,
   BusFactor,
   ChunkRewrite,
+  CiOnMap,
   ComposeGuess,
   CompressionBars,
   DefinitionGrid,
@@ -42,15 +45,19 @@ const blogComponents = {
   FrameWindow,
   HistoryReplay,
   IdentityMerge,
+  ImpactTree,
   IncrementalIndex,
   LatencyBars,
   LeaveMeOut,
   LiveMap,
   LogLifecycle,
   ManifestLinks,
+  MapDiff,
   MapLayout,
+  MrFacts,
   PeoplePanel,
   PostingLists,
+  PushTimeline,
   RepoFiles,
   ReviewerFunnel,
   RootWalk,
