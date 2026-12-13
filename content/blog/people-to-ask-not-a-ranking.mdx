@@ -1,0 +1,83 @@
+---
+title: People to ask, not a ranking
+description: Who changed each block within the year, who reviewed it, who is named for it. How the Smart View finds the people to ask, suggests reviewers and points at what only one person knows, without scoring anyone.
+date: 2026-12-15
+authors: [BlaalV8, d3vyce]
+tags: [Smart View]
+cover: ['1/5', share, review, ask]
+---
+
+In a repository you do not know, a second question comes right after the pieces: **who do I ask?** [The last post](/blog/how-the-smart-view-maps-a-repository) was about the pieces. This one is about the people: how the Smart View finds who knows each block, who could review a change to it, and which blocks only one person knows.
+
+Numbers about people become a score as soon as they are shown in order. A list of who made the most commits, on a page the whole team reads, is a leaderboard whatever it was meant for. So the Smart View counts only what answers a question, and shows a count only to say where a name comes from. The code that finds them opens on it: _people to ask, by how much they changed it: never a score to show._
+
+## Who changed it
+
+Git knows who changed what. For each block, assay reads the commits of the last year, merges left out, and gives each path they change to its block, as it gives files: to the deepest root holding it. A commit that changes three blocks counts once in each.
+
+The authors git prints are identities, not people. Someone commits from two addresses, at work and at home, or under a name a tool spelled out in full, and bots commit too. So before counting anything, assay turns identities into people:
+
+<IdentityMerge />
+
+Three rules, in that order. Git applies the repository's `.mailmap`, so the identities it maps come out as one. Bots are left out: `[bot]` anywhere in a name or an address, or a bot's name as a whole word, `dependabot`, `renovate` or `github-actions`. A whole word, because someone named Renovatelli, or working at renovatebot.com, is a person. Then the identities that share a name, or an address, are one person.
+
+Two identities with nothing in common stay two people, since nothing says they are one. Forgust has such a pair: one of us commits under two names, from two addresses, and the first map of Forgust counted two people. A line of `.mailmap` says they are one, and its comment says why it was worth writing: _shortlog, blame and the Smart View count one._
+
+Each block keeps five people, by how many of its commits they made, then by who changed it last.
+
+## Who reviewed it, who is named
+
+Git has no reviews: Forgust adds them. Someone who approved, reviewed or commented on a merge request counts a review for each block its changes touch. Only merge requests merged within the same year count, the latest 300 of them, and not what their author or a bot did in them.
+
+Commits come with a name and an address, reviews with an account. A committer is linked to their account by an address the account has verified, and the addresses themselves never leave the server.
+
+Then there are the people a team names. A CODEOWNERS file names owners, counted for a block when they own half of its files or more, and `assay.toml` names referents: people to ask about a block, whatever its history says. The Smart View lists them all under **People to ask**:
+
+<PeoplePanel />
+
+Who is named comes first, with their commits or reviews when they made some, then who changed the block, then who only reviewed it. Each line says how they know it, and when they last did. Those numbers only say where a name comes from; ordering the list is all they do.
+
+## One person, or two
+
+One number is worth reading off the history: how many people know a block well. The **bus factor** of a block counts the people who made at least a fifth of its commits in the year. At 1, one person knows it.
+
+<BusFactor />
+
+A fifth is a line, and the work moves across it. When the `.mailmap` came in, `forgust-server`, `forgust-web` and `forgust-db` all went to two. At 0.12.0, `forgust-server` is back to one: of the 91 commits that changed it, one of us made 71 and the other 18, and a fifth of 91 is 18.2. One more commit from the second and it is two again. It is no verdict on either of us: it says where the knowledge sits today.
+
+A bus factor of 1 does not always deserve a word, either. Of the 21 blocks of Forgust's map with commits in the year, 14 have a bus factor of 1, but 10 of those changed four times or less. A crate one person wrote, and no one had to touch since, is quiet rather than at risk. So the Smart View only calls a block known by one person from five commits up. At 0.12.0, that leaves four.
+
+## Who could review it
+
+A merge request lists the blocks it changes, the most changed first, and who knows each. From the same lists, the Smart View suggests who could review it:
+
+<ReviewerFunnel />
+
+Block after block, it goes through who is named for it, then who reviewed it, then who changed it, and suggests the first two who could be asked: five in all, at most. A group is not someone to ask, and neither is the author, someone asked already, a bot, an account no longer active or anyone below Reporter on the project. A name weighed once is not weighed again for the next block. Whoever can edit the merge request asks them all with one button.
+
+## To share
+
+The bus factor shows on each block. **To share** gathers the blocks worth doing something about: those with five commits or more that one person knows, and that no one else is named for. A CODEOWNERS line naming that same person leaves what they know in one head all the same. What depends on a block, directly or through others, orders the list: the crate eight blocks need comes before the CI.
+
+<ToShare />
+
+Each line offers two things to do. **I know it** names you a referent of the block in `assay.toml`, through the same editor as any correction of the map. **Open an issue** drafts _Share what we know of forgust-server_, which says who made a fifth or more of its recent changes and asks for a walk through it, a README, or a second person to review it.
+
+Forgust's own list holds four blocks, all four known by the same person. First comes the protocol between Forgust and its runner, with five commits only: four crates use it, the runner, its agent, the server and the workflows, and through them two images and two compose services.
+
+## Leaving oneself out
+
+Being listed is not for everyone. On your own line, under People to ask, the Smart View offers **Leave me out**. It opens `assay.toml` in the editor with the line written in, and the commit message:
+
+<LeaveMeOut />
+
+Like any change, it is committed on the branch, or on a new one with a merge request. From the next map on, you are out of every block's people, under every name and address of yours, and when one of those addresses is your account's, your reviews leave with them. What the team declared stays: a CODEOWNERS line, or a referent in `assay.toml`, is the team's to change. Ada remains a referent of Front until that line goes too.
+
+## What it does not do, yet
+
+- A **commit counts the same** whatever it changed: one line or a whole module. The lines someone wrote that are still there are not weighed; `git blame` is a later step.
+- Two identities with **nothing in common** are joined by `.mailmap` only.
+- **Reviews** come from merged merge requests: one still open says nothing yet.
+- A committer is linked to their account by the **address of their latest commit** to the block: an address their account has not verified leaves them a name without a link.
+
+The people come from assay, in [`people.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-assay/src/people.rs): `assay map` lists them for any repository with its history, `--days` changes the year and `--no-people` leaves them out. The reviews, the suggestions and To share are Forgust's. The next post is about what the map remembers: how it keeps, commit after commit, what changed.
