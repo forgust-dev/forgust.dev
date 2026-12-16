@@ -90,7 +90,18 @@ function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
     } else if (!current) intro.push(line);
   }
 
-  return { intro, sections: sections.filter((section) => section.items.length > 0) };
+  // `**breaking:** …`, in Features or Bug Fixes: a category of its own, first, without the word
+  const breaking: ReleaseSection = { title: 'Breaking changes', items: [] };
+  for (const section of sections) {
+    section.items = section.items.filter((item) => {
+      const rest = /^\*\*breaking:?\*\*:?\s*(.*)$/i.exec(item)?.[1];
+      if (rest === undefined) return true;
+      breaking.items.push(rest.charAt(0).toUpperCase() + rest.slice(1));
+      return false;
+    });
+  }
+
+  return { intro, sections: [breaking, ...sections].filter((section) => section.items.length > 0) };
 }
 
 /** `feat: `, `fix(web)!: `: the type a commit subject starts with. */
