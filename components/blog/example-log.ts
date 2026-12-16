@@ -3,16 +3,16 @@
 export const MiB = 1024 * 1024;
 
 /**
- * What each frame holds of the log and what it compressed to: illustrative sizes, 13.8 times smaller in all,
+ * What each frame holds of the log and what it compressed to: illustrative sizes, 14.1 times smaller in all,
  * as a verbose `cargo build` was measured.
  */
 const sizes = [
-  { len: MiB, compressed: 74_113 },
-  { len: MiB, compressed: 79_402 },
-  { len: MiB, compressed: 72_655 },
-  { len: MiB, compressed: 77_904 },
-  { len: MiB, compressed: 74_318 },
-  { len: MiB / 2, compressed: 39_519 },
+  { len: MiB, compressed: 72_535 },
+  { len: MiB, compressed: 77_711 },
+  { len: MiB, compressed: 71_108 },
+  { len: MiB, compressed: 76_245 },
+  { len: MiB, compressed: 72_734 },
+  { len: MiB / 2, compressed: 38_677 },
 ];
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);

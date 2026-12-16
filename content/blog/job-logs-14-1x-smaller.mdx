@@ -1,5 +1,5 @@
 ---
-title: Job logs 13.8× smaller
+title: Job logs 14.1× smaller
 description: Finished logs in zstd's seekable format, live logs that are only ever appended to, and job definitions stored once. What a CI job leaves on disk, and how each part of it got smaller.
 date: 2026-12-16
 authors: [BlaalV8, d3vyce]
@@ -8,7 +8,7 @@ cover: ['28', 'b5', '2f', 'fd']
 header: log-frames
 ---
 
-The log of a verbose `cargo build` of Forgust's server, 1.3 MiB of text, is stored in **about 96 KiB**: 13.8 times smaller, where gzip makes it 10.2 times smaller. Any part of it still reads without the rest. And the definition of a job, which made **84%** of its row, is now stored once for every job that shares it.
+The log of a verbose `cargo build` of Forgust's server, 2.2 MiB of text, is stored in **about 163 KiB**: 14.1 times smaller, where gzip makes it 7.7 times smaller. Any part of it still reads without the rest. And the definition of a job, which made **84%** of its row, is now stored once for every job that shares it.
 
 A CI writes a lot and deletes little: logs never expire and old jobs are never pruned, so what a job leaves behind stays for as long as its project does. A job leaves three things: its log while it runs, its log once it ends, and its row.
 
@@ -30,15 +30,15 @@ The index now holds the job's status alone, all that the search for silent runne
 
 ## When it ends, zstd
 
-Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was, though few texts repeat themselves as a build log does: the same paths, the same compiler messages, a timestamp on every line. It is now compressed, and how was settled by measuring real job logs, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
+Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was, though few texts repeat themselves as a build log does: the same paths, the same compiler messages, a timestamp on every line. It is now compressed, and how was settled by measuring real job logs as the Forgust runner writes them, timestamps included: a verbose `cargo build` of Forgust's server, 2.2 MiB, and a `vite build` of its web UI, 49 KiB.
 
 <CompressionBars />
 
 Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends: at 80 to 110 MB/s, that costs little. It decompresses at over 2 GB/s.
 
-Compressing a log is easy. Compressing it and still reading a piece from its middle is the part that matters, so the best number above is not the one stored. In one piece, the cargo log is 14.9 times smaller, but a zstd stream, like a gzip file, is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
+Compressing a log is easy. Compressing it and still reading a piece from its middle is the part that matters, so the best number above is not the one stored. In one piece, the cargo log is 16.9 times smaller, but a zstd stream, like a gzip file, is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
 
-So the log is cut in frames of 1 MiB, each compressed on its own. They keep most of the gain, 13.8 against 14.9. Each frame starts from nothing, so the smaller they are, the less each can reuse of what came before it: frames of 256 KiB would keep less, 11.9, to make reads that are cheap already a little cheaper.
+So the log is cut in frames of 1 MiB, each compressed on its own. They keep most of the gain, 14.1 against 16.9. Each frame starts from nothing, so the smaller they are, the less each can reuse of what came before it: frames of 256 KiB would keep less, 10.6, to make reads that are cheap already a little cheaper.
 
 ## A table at the end
 
@@ -88,7 +88,7 @@ The jobs made before keep their definition in their row, and read as before, unt
 
 <Shrinkage />
 
-The two logs measured already differ, 13.8 and 8.3 times smaller, and how much definitions repeat depends on how often a CI config changes. These figures come from Forgust's own builds and a development database: they are a guide, not a promise.
+The two logs measured already differ, 14.1 and 5.6 times smaller, and how much definitions repeat depends on how often a CI config changes. These figures come from Forgust's own builds and a development database: they are a guide, not a promise.
 
 ## What it does not do, yet
 

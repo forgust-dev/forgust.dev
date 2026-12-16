@@ -18,7 +18,7 @@ const lines = [
 ];
 
 /**
- * The header of "Job logs 13.8× smaller": a build log, and the zstd frames the post's example log is
+ * The header of "Job logs 14.1× smaller": a build log, and the zstd frames the post's example log is
  * stored in, each a short block in the track of the log it holds, the table of their sizes at the end.
  * Tilted like the trigram covers. Still: nothing moves.
  */
@@ -78,7 +78,7 @@ export function LogFramesHeader({ className }: { className?: string }) {
 
         {/* sized by the header, not the window: whole on a card too */}
         <p className="hidden shrink-0 pr-6 font-display text-5xl font-bold tracking-tight text-brand @lg:block @4xl:text-7xl">
-          13.8×
+          14.1×
         </p>
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-fd-background/30 to-transparent" />

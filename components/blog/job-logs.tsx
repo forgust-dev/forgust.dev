@@ -69,9 +69,9 @@ const methods = [
 /** What Forgust stores a log with: the last of `methods`. */
 const stored = methods.length - 1;
 /** The longest bar: the best ratio measured, a little under. */
-const ratioScale = 15;
+const ratioScale = 17;
 
-/** The two logs of seekable.rs, as their size over their stored size, in the order of `methods`. */
+/** The two logs measured, as the Forgust runner wrote them: their size over their stored size, in the order of `methods`. */
 const measured: { log: ReactNode; size: string; ratios: number[] }[] = [
   {
     log: (
@@ -79,8 +79,8 @@ const measured: { log: ReactNode; size: string; ratios: number[] }[] = [
         A verbose <code>cargo build</code> of forgust-server
       </>
     ),
-    size: '1.3 MiB',
-    ratios: [10.2, 12.3, 14.9, 11.9, 13.8],
+    size: '2.2 MiB',
+    ratios: [7.7, 13.3, 16.9, 10.6, 14.1],
   },
   {
     log: (
@@ -88,8 +88,8 @@ const measured: { log: ReactNode; size: string; ratios: number[] }[] = [
         A <code>vite build</code> of the web UI
       </>
     ),
-    size: '63 KiB',
-    ratios: [7.7, 7.7, 8.4, 8.3, 8.3],
+    size: '49 KiB',
+    ratios: [5.3, 5.3, 5.6, 5.6, 5.6],
   },
 ];
 
@@ -103,8 +103,8 @@ export function CompressionBars() {
             <span className="size-2.5 rounded-sm bg-brand" /> how Forgust stores them
           </span>
           <span>
-            Each log&apos;s size over its stored size: the longer the bar, the smaller the file. Real job logs,
-            timestamps included.
+            Each log&apos;s size over its stored size: the longer the bar, the smaller the file. Real job logs from the
+            Forgust runner, timestamps included.
           </span>
         </span>
       }
@@ -435,13 +435,13 @@ export function DefinitionGrid() {
 
 const outcomes: { factor: string; what: string; bars: [string, number][]; note: string }[] = [
   {
-    factor: '13.8×',
+    factor: '14.1×',
     what: 'smaller, a finished log',
     bars: [
-      ['1.3 MiB of text', 1],
-      ['≈ 96 KiB stored', 1 / 13.8],
+      ['2.2 MiB of text', 1],
+      ['≈ 163 KiB stored', 1 / 14.1],
     ],
-    note: 'with gzip -6: 10.2×',
+    note: 'with gzip -6: 7.7×',
   },
   {
     factor: '16.5×',
