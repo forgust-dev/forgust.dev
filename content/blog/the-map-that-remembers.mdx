@@ -56,8 +56,8 @@ An API that loses an operation, or a table that loses a column, changes no block
   - forgust-ci-config (rust, library)
   + runner runs image-forgust-runner
   - forgust-server uses forgust-ci-config
-  ~ the API web/openapi.json: removes schema ManagerDto, schema PipelineLink, … (read by forgust-web)
-  ~ the migrations crates/forgust-db/migrations: drops the column ci_pipelines.auto_cancel; … (run by forgust-db)
+  ~ the API web/openapi.json: removes schema ManagerDto, … (read by forgust-web)
+  ~ the migrations crates/forgust-db/migrations: drops … (run by forgust-db)
 ```
 
 A commit that changes only those is left out of the timeline, which shows the map. The merge request that brought it tells them, even once merged.
