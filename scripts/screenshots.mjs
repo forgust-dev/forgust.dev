@@ -44,7 +44,36 @@ async function mergeRequest() {
   return subject;
 }
 
-// name, path (or what finds it), signed out: the landing page's (app/(home)/page.tsx) and the docs'
+/** The project's id, looked for once. */
+let projectId;
+async function project() {
+  projectId ??= api(`/resolve?path=${encodeURIComponent(P)}`).then((p) => p.id);
+  return projectId;
+}
+
+/** The pipeline of the CI shots: of the latest pipelines of main (not a child), the one with the widest graph. */
+let ciSubject;
+async function pipeline() {
+  ciSubject ??= (async () => {
+    const id = await project();
+    const main = (await api(`/projects/${id}/pipelines`)).filter(
+      (p) => p.ref === 'main' && p.parent_iid == null && p.status !== 'canceled',
+    );
+    if (!main.length) throw new Error(`no pipeline of main in ${P}: is the instance seeded?`);
+    const widest = main.slice(0, 10).reduce((a, b) => (b.columns.length > a.columns.length ? b : a));
+    return api(`/projects/${id}/pipelines/${widest.iid}`);
+  })();
+  return ciSubject;
+}
+
+/** Its longest successful job: the most phases on the job page. */
+async function job() {
+  const jobs = (await pipeline()).jobs.filter((j) => !j.retried && j.status === 'success');
+  if (!jobs.length) throw new Error('no successful job in the pipeline of the CI shots');
+  return jobs.reduce((a, b) => ((b.duration ?? 0) > (a.duration ?? 0) ? b : a)).id;
+}
+
+// name, path (or what finds it), signed out, the folded part to open: the landing page's (app/(home)/page.tsx) and the docs'
 // (<Screenshot name=...> in content/docs)
 const SHOTS = [
   ['code', P],
@@ -59,12 +88,16 @@ const SHOTS = [
   ['setup', 'setup?token=q8Jx2Vf0LmR4tYp7NcKs1wHd', { signedOut: true }],
   // content/docs/getting-started/first-steps.mdx
   ['new-project', 'new/project'],
+  // content/docs/ci-cd
+  ['pipelines', `${P}/-/pipelines`],
+  ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
+  ['job', async () => `${P}/-/jobs/${await job()}`, { open: 'Timings' }],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
 if (unknown.length) throw new Error(`no such shot: ${unknown.join(', ')}`);
 
-for (const [name, where, { signedOut = false } = {}] of SHOTS) {
+for (const [name, where, { signedOut = false, open } = {}] of SHOTS) {
   if (only.length && !only.includes(name)) continue;
   const path = typeof where === 'function' ? await where() : where;
   for (const scheme of ['light', 'dark']) {
@@ -72,6 +105,8 @@ for (const [name, where, { signedOut = false } = {}] of SHOTS) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`/${path}`);
     await page.waitForLoadState('networkidle');
+    // a folded part of the page the shot is for
+    if (open) await page.locator('summary', { hasText: open }).first().click();
     await page.evaluate(() => document.fonts.ready);
     const png = await page.screenshot({ animations: 'disabled' });
     await page.close();
