@@ -254,8 +254,11 @@ export const roadmap: RoadmapSection[] = [
         description: 'The repository as blocks, what each one needs and who to ask about it.',
         tasks: [
           done('Blocks and their links found from the manifests, people from the Git history'),
-          done('Each new commit of the default branch and of open merge requests mapped on the runners'),
+          done('Each new commit of the default branch and of open merge requests mapped by the server'),
           done('History: what each commit changed to the map'),
+          done("Each block's CI: its jobs, coverage, tests and open findings, from the reports jobs already upload"),
+          done('What a merge request changes to OpenAPI, protobuf and GraphQL contracts and to SQL migrations'),
+          done('A merge request drawn on the map: what it changes, what it may break, and who to ask'),
         ],
       },
       {
@@ -336,20 +339,6 @@ export const roadmap: RoadmapSection[] = [
         tasks: [todo('Generic packages'), todo('npm, PyPI, Maven and Cargo'), todo('Dependency proxy')],
       },
       {
-        title: 'GitLab CI compatibility',
-        description: 'Keywords that migrated pipelines rely on.',
-        tasks: [
-          done('Environments and deployments, with protected environments'),
-          done('Child and multi-project pipelines, needs across pipelines'),
-          done('CI/CD components and inputs'),
-          done('resource_group, delayed jobs, release, coverage, rules:needs'),
-          done('id_tokens, with JWKS and OIDC discovery'),
-          done('JUnit results in pipelines and merge requests, against the target branch'),
-          done('Artifact browsing, dotenv variables, interruptible auto-cancel'),
-          done('Pages'),
-        ],
-      },
-      {
         title: 'Container registry',
         tasks: [
           done('OCI distribution API, Docker and OCI manifests'),
@@ -385,7 +374,7 @@ export const roadmap: RoadmapSection[] = [
     id: 'runner',
     title: 'Forgust runner and workflows',
     description:
-      "Forgust's own CI format and the runner built for it, released with Forgust. Workflows in .forgust/workflows run on the Forgust runner; .gitlab-ci.yml keeps running on GitLab Runner.",
+      "Forgust's own CI format and the runner built for it, released with Forgust. Since Forgust 0.13, pipelines run from .forgust/workflows on the Forgust runner only.",
     topics: [
       {
         title: 'Workflows',
@@ -396,12 +385,15 @@ export const roadmap: RoadmapSection[] = [
           ),
           done('Jobs ordered by needs, run: steps, and services with health checks'),
           done('Matrix and expressions'),
+          done(
+            'What .gitlab-ci.yml had: environments, Pages, releases, coverage, outputs, concurrency, id-tokens, delayed jobs',
+          ),
           wip(
             'A pipeline per workflow, grouped on commit and merge request pages, pipeline lists, badges and commit statuses',
           ),
-          todo('Merge checks that wait for every pipeline of the merge request'),
-          todo('Scheduled runs, and workflows started by other workflows'),
-          todo('One CI source per commit: .forgust/workflows when it exists, .gitlab-ci.yml otherwise'),
+          done('Merge checks that wait for every pipeline of the merge request'),
+          done('Scheduled runs'),
+          todo('Workflows started by other workflows'),
           todo('Converter from .gitlab-ci.yml, as a merge request or a command'),
           todo('JSON schema for editors, a lint page, and jobs run locally'),
           todo('Guides for moving from .gitlab-ci.yml and from GitHub Actions'),
@@ -421,7 +413,8 @@ export const roadmap: RoadmapSection[] = [
           todo('Drain a runner from its page before host maintenance'),
           todo('Secrets encrypted for the one runner that runs the job'),
           todo('Prometheus metrics of the runner itself, optional'),
-          wip('Signed binaries and images for amd64 and arm64, under the version of Forgust'),
+          done('Signed images for amd64 and arm64, under the version of Forgust'),
+          todo('Signed binaries for amd64 and arm64'),
           todo('Install guide, and a guide for moving from GitLab Runner'),
         ],
       },
@@ -429,10 +422,11 @@ export const roadmap: RoadmapSection[] = [
         title: 'Actions',
         description: 'Reusable steps, pinned when the pipeline is created so a rerun runs the same thing.',
         tasks: [
-          todo('Actions with uses:, from any OCI registry'),
-          todo('GitLab CI functions (func.yml)'),
-          todo('GitHub Marketplace actions'),
-          todo("Checkout, cache and artifact actions run as Forgust's own steps"),
+          done('Actions with uses:, from any OCI registry'),
+          done('GitLab CI functions (func.yml)'),
+          done('GitHub composite actions, fetched by the server'),
+          todo('GitHub container and JavaScript actions'),
+          done("Checkout, cache and artifact actions run as Forgust's own steps"),
           todo('Allowed action sources per instance, and an admin page listing the actions in use'),
           todo('A table of the 20 most used Marketplace actions and what works'),
         ],
