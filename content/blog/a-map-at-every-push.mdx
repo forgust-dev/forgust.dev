@@ -1,7 +1,7 @@
 ---
 title: A map at every push
-description: The Smart View inside Forgust. A job maps each new commit of the default branch and of every open merge request, and the map comes where the work is. What a merge request changes to it, what a change reaches, and which block's CI broke.
-date: 2026-12-17
+description: The Smart View inside Forgust. A job maps each new commit of the default branch and of every open merge request, and the map comes where the work is. What a merge request changes to it and takes from others, what a change reaches, and which block's CI broke.
+date: 2026-12-20
 authors: [BlaalV8, d3vyce]
 tags: [Smart View]
 cover: [CI, MR, map, push]
@@ -21,7 +21,7 @@ A run that fails leaves the last map in place, with the error and a link to its 
 
 ## What a merge request changes
 
-A merge request lists the blocks it changes, the most changed first, with how many of their files it changes and who to ask about each. The [people to ask](/blog/people-to-ask-not-a-ranking) about those blocks come with it, as suggested reviewers. Under the blocks, it says what it changes to the map: a block that comes or goes, a block that changes kind or role, a link that comes or goes. When only the files inside blocks change, it says nothing.
+A merge request lists the blocks it changes, the most changed first, with how many of their files it changes and who to ask about each. The [people to ask](/blog/people-to-ask-not-a-ranking) about those blocks come with it, as suggested reviewers. Under the blocks, it says what it changes to the map: a block that comes or goes, a block that changes kind or role, a link that comes or goes. When only files inside blocks change, the map stays as it was, and it says nothing of it.
 
 Here is #144, the pull request that gave Forgust its runner:
 
@@ -35,6 +35,14 @@ Those changes come from two maps the server has already, the merge request's hea
 
 Until its head is mapped, a merge request's blocks are read in the default branch's map, and it tells no change yet. Forgust's demo seeds one that does: a storefront that reads the stock straight from the database, through a new package. Its diff is a few lines; its map change is the line a reviewer may well want to discuss.
 
+## What it takes from others
+
+A merge request can leave the map as it was, and still break a block it does not touch: one written against an API it takes an operation from. The next release reads [those files](/blog/how-the-smart-view-maps-a-repository) too, an API's description, a `.proto`, a GraphQL schema, SQL migrations. Under the changes to the map, it says what goes from each, then what comes, and who reads it. The comparison is with the commit its branch left, so what the default branch changed since is not told.
+
+When something goes that another block reads, the page also has a card for it, above the discussion: the block, what the file loses, who knows the block, and a button to ask them to review. The merge box has a line for it. It is a warning, not a verdict: the block may read the file and never use what went.
+
+In Forgust's demo, a merge request makes an order cancelled rather than deleted, so `DELETE /orders/{id}` leaves the API's description. It changes one file, in one block. Its page names another block, the package that generates a client from that description, and who to ask about it.
+
 ## What a change reaches
 
 A block's panel says what a change to it reaches: every block that depends on it, directly or through others, with who knows them and their jobs. **Light them up** lights that chain on the map. In a merge request's Smart View, the blocks it changes are lit, and what depends on them on demand.
@@ -43,9 +51,13 @@ A block's panel says what a change to it reaches: every block that depends on it
 
 ## CI, block by block
 
-Forgust reads the CI a repository has, without a key of its own in it. A job goes to the blocks its `rules: changes` name, those it gets through `extends:` included, or that a workflow's `paths` filter names; `assay.toml` names the others. Each block then shows how its jobs went in the commit's latest pipeline, with each job's stage, duration and log. A failed job lights its block, and what depends on that block waits on it, marked by an hourglass:
+Forgust reads the CI a repository has, without a key of its own in it. A job goes to the blocks its `rules: changes` name, those it gets through `extends:` included, or that a workflow's `paths` filter names; `assay.toml` names the others. In 0.12.0, each block then shows how its jobs went in the commit's latest pipeline, with each job's duration and log. A failed job lights its block, and what depends on that block waits on it, marked by an hourglass:
 
 <CiOnMap />
+
+The next release runs the workflows of `.forgust/workflows` only, no longer a `.gitlab-ci.yml`. The Smart View is to read them the same way, by the `paths` of their jobs.
+
+It also reads what the jobs leave behind. A coverage report names files, a test report says where each test is written, a scan says where each finding is, and a file is in a block. So a block's panel says how much of it the tests cover, how many of its tests fail, with the first failures a click from their output, and, for a Developer, its open findings, the worst first. Nothing is declared for it: the reports are those the tools write already. A block whose tests run only when it changes keeps the figures of their last run, with a link to its pipeline.
 
 ## On the file being read
 
@@ -59,5 +71,7 @@ And whoever can commit corrects the map where it is wrong, from the panel: **Ren
 - A merge request tells its map changes once its head is mapped, not before.
 - A file read at an older commit is placed by the default branch's map.
 - A compose service has no people to ask: it has no files of its own.
+- A block that reads an API through a script, a `Makefile` or a shell file, is not known as its reader: only manifests and generators' configurations are read.
+- A vulnerable dependency is in the block of its lockfile: in a workspace, that is the top of the repository, in no block.
 
 The Smart View comes with Forgust, off until a Maintainer turns it on. Its engine runs anywhere: in a clone of any repository, `assay view --open` draws the map the first post of this series started with.

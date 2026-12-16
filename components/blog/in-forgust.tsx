@@ -63,7 +63,7 @@ export function MrFacts() {
   ];
 
   return (
-    <Figure caption="Pull request #144, which gave Forgust its runner, as its merge request's page tells it once imported: the blocks it changes, the most changed first, and what it changes to the map. Eight lines at most, then a count. Who knows each block is left out here.">
+    <Figure caption="Pull request #144, which gave Forgust its runner, as its merge request's page tells it in 0.12.0, once imported: the blocks it changes, the most changed first, and what it changes to the map. Eight lines at most, then a count. Who knows each block is left out here.">
       <div className="overflow-hidden rounded-lg border border-fd-border bg-fd-background">
         <p className="border-b border-fd-border bg-fd-muted/50 px-4 py-2 text-xs">
           <span className="font-mono font-semibold">!144</span> feat: forgust runner, its docker executor and the runner
