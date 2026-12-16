@@ -3,8 +3,8 @@
   "icon": "Workflow",
   "pages": [
     "index",
+    "workflows",
     "runners",
-    "gitlab-ci-compatibility",
     "coverage",
     "variables-and-secrets",
     "environments",
