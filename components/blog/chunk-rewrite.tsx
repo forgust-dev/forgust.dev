@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
-/** KiB in each update of the example: GitLab Runner sends one every 3 seconds. */
+/** KiB in each update of the example. */
 const UPDATE = 4;
 /** The updates that fill a chunk of 128 KiB. */
 const UPDATES = 32;
@@ -152,8 +152,7 @@ export function ChunkRewrite({ interval = 150 }: { interval?: number }) {
             <span className="size-2.5 rounded-sm bg-fd-muted-foreground/25" /> a version it replaced, dead
           </span>
           <span>
-            A live log in updates of 4 KiB, one every 3 seconds, as bytes written to Postgres. The two sides are drawn
-            to the same scale.
+            A live log in updates of 4 KiB, as bytes written to Postgres. The two sides are drawn to the same scale.
           </span>
         </span>
       </figcaption>

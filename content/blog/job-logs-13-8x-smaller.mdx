@@ -16,13 +16,13 @@ A CI writes a lot and deletes little: logs never expire and old jobs are never p
 
 ## While it runs, a row per update
 
-GitLab Runner sends its job's log every 3 seconds, whatever was printed since the last time. Until Forgust 0.5, it went into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
+A job's runner sends its log a piece at a time, whatever was printed since the last update. Until Forgust 0.5, it went into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
 
 That reads like an append, but Postgres never changes a value in place. An update writes a new version of the row, and the old one stays on disk, dead, until vacuum takes it away. A chunk filled by 32 updates of 4 KiB was written 32 times, a little longer each time: 2 MiB through [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) and the write-ahead log for 128 KiB of log.
 
 <ChunkRewrite />
 
-A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone. Forgust's own runner came later and sends what was printed up to five times a second, which works because an update now costs its own bytes and no more.
+A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone. The Forgust runner sends what was printed up to five times a second, which only works because an update now costs its own bytes and no more.
 
 Each update also set `contacted_at` on the job's row in `ci_builds`, the time its runner was last heard from. That column was in one of the table's indexes, so no log update could be [HOT](https://www.postgresql.org/docs/current/storage-hot.html), a _heap-only tuple_ update, the kind that stays on its page and leaves the indexes alone: each one wrote a new version of the row and an entry in every index of the table. In a development database, 16 of the table's 107 updates were HOT.
 
@@ -30,7 +30,7 @@ The index now holds the job's status alone, all that the search for silent runne
 
 ## When it ends, zstd
 
-Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was, though few texts repeat themselves as a build log does: the same paths, the same compiler messages, a timestamp on every line. It is now compressed, and how was settled by measuring real job logs in GitLab Runner's format, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
+Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was, though few texts repeat themselves as a build log does: the same paths, the same compiler messages, a timestamp on every line. It is now compressed, and how was settled by measuring real job logs, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
 
 <CompressionBars />
 
@@ -62,7 +62,7 @@ A log that compression would not shrink, a few bytes, is stored as it is, and it
 
 ## 84% of a row
 
-A job's row in `ci_builds` held its whole definition: its scripts, its variables and the global ones it inherits, its rules, its cache. A definition is the same in every pipeline until the CI config changes, and `ci_builds` is never pruned. In a development database, the definition made **84% of a row**.
+A job's row in `ci_builds` held its whole definition: its steps, its variables and those it inherits from its workflow, its image, its cache. A definition is the same in every pipeline until the CI config changes, and `ci_builds` is never pruned. In a development database, the definition made **84% of a row**.
 
 <RowSplit />
 

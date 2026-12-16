@@ -1,7 +1,7 @@
 import { frames, MiB } from '@/components/blog/example-log';
 import { cn } from '@/lib/cn';
 
-/** A few lines of a build log in GitLab Runner's format: a timestamp, a stream, the text. */
+/** A few lines of a build log as the runner writes it: a timestamp, a stream, the text. */
 const lines = [
   '20:41:07.312Z 00O    Compiling serde v1.0.228',
   '20:41:07.348Z 00O    Compiling tokio v1.48.0',

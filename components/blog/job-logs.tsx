@@ -103,8 +103,8 @@ export function CompressionBars() {
             <span className="size-2.5 rounded-sm bg-brand" /> how Forgust stores them
           </span>
           <span>
-            Each log&apos;s size over its stored size: the longer the bar, the smaller the file. Real job logs in GitLab
-            Runner&apos;s format, timestamps included.
+            Each log&apos;s size over its stored size: the longer the bar, the smaller the file. Real job logs,
+            timestamps included.
           </span>
         </span>
       }
@@ -309,7 +309,7 @@ export function RowSplit() {
             </span>
             <span className="flex flex-1 items-center justify-center gap-3 border-l border-brand/40 bg-brand-soft text-brand-ink">
               <span className="font-semibold">spec</span>
-              <span className="hidden opacity-80 sm:inline">scripts, variables, rules, cache</span>
+              <span className="hidden opacity-80 sm:inline">steps, variables, image, cache</span>
               <span className="font-semibold">84%</span>
             </span>
           </div>
@@ -356,7 +356,15 @@ const pipelines: { iid: number; definitions: string[]; change?: ReactNode }[] = 
   },
   { iid: 122, definitions: ['3f9a', '91ac', 'c02d', '7e41'] },
   { iid: 123, definitions: ['3f9a', '91ac', 'c02d', '7e41'] },
-  { iid: 124, definitions: ['d4f0', '2b6e', 'a7c3', '58e9'], change: 'a global variable changes' },
+  {
+    iid: 124,
+    definitions: ['d4f0', '2b6e', 'a7c3', '58e9'],
+    change: (
+      <>
+        its <code>env:</code> changes
+      </>
+    ),
+  },
   { iid: 125, definitions: ['d4f0', '2b6e', 'a7c3', '58e9'] },
 ];
 
@@ -376,7 +384,7 @@ export function DefinitionGrid() {
   const row = 'grid grid-cols-[3.5rem_repeat(4,minmax(0,1fr))] items-center gap-1.5';
 
   return (
-    <Figure caption="Each cell is a job, named by the start of its definition's checksum. Lit, a definition stored the first time it is seen; grey, a job pointing to one stored before. Global variables are part of every job's definition: changing one gives every job a new one.">
+    <Figure caption="Each cell is a job, named by the start of its definition's checksum. Lit, a definition stored the first time it is seen; grey, a job pointing to one stored before. The variables of a workflow's env are part of every job's definition: changing one gives every job a new one.">
       <div className="space-y-1.5 font-mono text-xs">
         <div className={cn(row, 'text-[10px] text-fd-muted-foreground')}>
           <span>pipeline</span>
@@ -392,7 +400,7 @@ export function DefinitionGrid() {
               <p className="flex items-center gap-2 pt-1.5 pb-0.5 font-sans text-[11px] text-brand-ink">
                 <span aria-hidden className="h-px w-3 bg-brand/50" />
                 <span className="shrink-0">
-                  <code className="font-mono">.gitlab-ci.yml</code> · {change}
+                  <code className="font-mono">.forgust/workflows/ci.yml</code> · {change}
                 </span>
                 <span aria-hidden className="h-px flex-1 bg-brand/50" />
               </p>
