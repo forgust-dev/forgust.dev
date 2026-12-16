@@ -94,5 +94,6 @@ The two logs measured already differ, 13.8 and 8.3 times smaller, and how much d
 
 - Logs archived before **Forgust 0.5** stay as they were: read as before, never compressed.
 - Definitions are shared **within a project**, not across projects. Two projects with the same CI config store it twice, and a project's definitions go with it.
+- A job whose `env:` or script reads the commit or its branch when the pipeline is created, as `${{ github.sha }}` or `${{ github.ref_name }}` do, gets **a definition per commit**. `$GITHUB_SHA` and `$GITHUB_REF_NAME`, set when the job is sent to its runner, leave it shared.
 
 The code is in [`ci/trace.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-server/src/ci/trace.rs) and [`ci/seekable.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-server/src/ci/seekable.rs), and a log's size cap is `max_trace_bytes`, in the [`[ci]` section](/docs/configuration/options#ci) of `forgust.toml`.
