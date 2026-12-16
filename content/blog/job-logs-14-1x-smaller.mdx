@@ -34,7 +34,7 @@ Once the job ends, its log moves from Postgres to the blob store, a directory or
 
 <CompressionBars />
 
-Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends: at 80 to 110 MB/s, that costs little. It decompresses at over 2 GB/s.
+Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends, so it costs little. Reading it back is what repeats, and zstd decompresses many times faster than it compresses, whatever the level.
 
 Compressing a log is easy. Compressing it and still reading a piece from its middle is the part that matters, so the best number above is not the one stored. In one piece, the cargo log is 16.9 times smaller, but a zstd stream, like a gzip file, is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
 
