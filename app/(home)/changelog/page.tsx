@@ -105,9 +105,13 @@ function ReleaseNotes({ release }: { release: Release }) {
   );
 }
 
-/** The little Markdown of a line of notes: `code`, **bold**, and `(#89)`, a link to the pull request. */
+/**
+ * The little Markdown of a line of notes: `code`, **bold**, `(#89)`, a link to the pull request,
+ * `(e171895)`, a link to the commit of a line with no pull request, and `by @someone`, a link to who
+ * wrote it when it is not the maintainers.
+ */
 function inline(text: string): ReactNode[] {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\(#\d+\))/).map((part, index) => {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\(#\d+\)|\([0-9a-f]{7,40}\)|by @[\w-]+$)/).map((part, index) => {
     // biome-ignore-start lint/suspicious/noArrayIndexKey: the parts of one line, in order
     if (/^`[^`]+`$/.test(part)) {
       return (
@@ -133,6 +137,30 @@ function inline(text: string): ReactNode[] {
         >
           #{pull}
         </a>
+      );
+    }
+
+    const commit = /^\(([0-9a-f]{7,40})\)$/.exec(part)?.[1];
+    if (commit) {
+      return (
+        <a
+          key={index}
+          href={`${productRepoUrl}/commit/${commit}`}
+          className="font-mono text-xs text-fd-muted-foreground hover:text-brand-ink hover:underline"
+        >
+          {commit.slice(0, 7)}
+        </a>
+      );
+    }
+    const author = /^by @([\w-]+)$/.exec(part)?.[1];
+    if (author) {
+      return (
+        <span key={index} className="font-mono text-xs text-fd-muted-foreground">
+          by{' '}
+          <a href={`https://github.com/${author}`} className="hover:text-brand-ink hover:underline">
+            @{author}
+          </a>
+        </span>
       );
     }
 
