@@ -68,9 +68,6 @@ function Footer() {
           </div>
         ))}
       </div>
-      <div className="mx-auto w-full max-w-(--fd-layout-width) border-t border-fd-border px-4 py-6 text-xs text-fd-muted-foreground">
-        GitLab is a trademark of GitLab Inc.; Forgust is not affiliated with GitLab.
-      </div>
     </footer>
   );
 }

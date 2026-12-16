@@ -40,37 +40,36 @@ To bring projects from GitLab, GitHub, Gitea or Forgejo with their issues, merge
 
 ## Register a runner
 
-Pipelines run `.gitlab-ci.yml` on GitLab Runner (17.x to 19.x), which runs jobs on a machine of yours and asks Forgust for work. Start one with Docker, on a machine that can reach `https://git.example.com`:
+Pipelines run on the Forgust runner, which runs jobs in Docker (or rootless Podman) on a machine of yours. It opens its own connection to Forgust, so it needs no inbound port; the machine only has to reach `https://git.example.com`.
+
+In **Admin > Runners**, **Add a runner**: a runner without tags takes every untagged job. Forgust shows its token once, with the commands that register and start it; pin the image to your server's version, as below. On the machine that runs the jobs, register it once (the token is spent: from then on the runner proves itself with a key of its own), then start it:
 
 ```bash
-docker run -d --name gitlab-runner --restart always \
-  -v /srv/gitlab-runner/config:/etc/gitlab-runner \
+docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13 \
+  register --url https://git.example.com --token <the runner's token>
+
+docker run -d --name forgust-runner --restart unless-stopped --stop-timeout 3600 \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  gitlab/gitlab-runner:v19.6.2
+  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13
 ```
 
-Then in **Admin > Runners**, **Add a runner**: a runner without tags takes every untagged job. Forgust shows its token once, with the command that registers it; run that command in the container:
-
-```bash
-docker exec gitlab-runner gitlab-runner register --non-interactive \
-  --url https://git.example.com \
-  --token <the runner's token> \
-  --executor docker --docker-image alpine:3.20
-```
-
-The runner then shows as online in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings.
+Mounting the Docker socket gives root on that machine: use one meant for CI, or rootless Podman. The runner then shows as connected in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings. See [Runners](/docs/ci-cd/runners).
 
 ## Run a first pipeline
 
-Commit a `.gitlab-ci.yml` at the root of the project:
+Commit a workflow in `.forgust/workflows/` of the project:
 
-```yaml title=".gitlab-ci.yml"
-hello:
-  script:
-    - echo "Hello from Forgust"
+```yaml title=".forgust/workflows/hello.yml"
+on: push
+jobs:
+  hello:
+    image: alpine:3.20
+    checkout: false # alpine has no git to clone with
+    steps:
+      - run: echo "Hello from Forgust"
 ```
 
-Push it: the pipeline starts, and its job's log follows live under the project's **Pipelines**.
+Push it: the pipeline starts, and its job's log follows live under the project's **Pipelines**. See [Workflows](/docs/ci-cd/workflows) for the format.
 
 ## Bring your team
 

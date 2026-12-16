@@ -54,8 +54,8 @@ const skipped = new Set(['dependencies', 'internal', 'install']);
 
 /**
  * The notes of a release, as release-please writes them: `###` titles and one line per change, with
- * its pull request and its commit. The commit is dropped, the lines about images and the link to the
- * comparison too: the page links to the release.
+ * its pull request and its commit. The commit is dropped when there is a pull request, the lines about
+ * images and the link to the comparison too: the page links to the release.
  */
 function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
   const intro: string[] = [];
@@ -76,8 +76,11 @@ function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
     if (skipping) continue;
     const item = /^[*-]\s+(.*)$/.exec(line)?.[1];
     if (item) {
-      // `… (#89) (e171895)`: without the commit, and without the emoji some lists start with
-      const text = item.replace(/\s*\([0-9a-f]{7,40}\)$/, '').replace(/^[^\p{L}\p{N}*`[(]+/u, '');
+      // `… (#89) (e171895)` or `… (#89) (e171895), by @someone`: the commit only for a line with no pull
+      // request, `by @someone` kept without its comma, and without the emoji some lists start with
+      const text = (/\(#\d+\)/.test(item) ? item.replace(/\s*\([0-9a-f]{7,40}\)(?=,|$)/, '') : item)
+        .replace(/,\s*(by @[\w-]+)$/, ' $1')
+        .replace(/^[^\p{L}\p{N}*`[(]+/u, '');
       if (!current) {
         current = { title: '', items: [] };
         sections.push(current);
@@ -87,7 +90,36 @@ function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
     } else if (!current) intro.push(line);
   }
 
-  return { intro, sections: sections.filter((section) => section.items.length > 0) };
+  // `**breaking:** …`, in Features or Bug Fixes: a category of its own, first, without the word
+  const breaking: ReleaseSection = { title: 'Breaking changes', items: [] };
+  for (const section of sections) {
+    section.items = section.items.filter((item) => {
+      const rest = /^\*\*breaking:?\*\*:?\s*(.*)$/i.exec(item)?.[1];
+      if (rest === undefined) return true;
+      breaking.items.push(rest.charAt(0).toUpperCase() + rest.slice(1));
+      return false;
+    });
+  }
+
+  return { intro, sections: [breaking, ...sections].filter((section) => section.items.length > 0) };
+}
+
+/** `feat: `, `fix(web)!: `: the type a commit subject starts with. */
+const commitType = /^\w+(\([^)]*\))?!?:\s*/;
+
+/**
+ * A line GitHub cut with `…`, as it cuts a squashed pull request's long title, made whole again from the
+ * pull request's commit that starts the same way. Kept as it is without an answer from GitHub.
+ */
+async function whole(item: string): Promise<string> {
+  const cut = /^(.*?)\s*…\s*(\(#(\d+)\).*)$/.exec(item);
+  if (!cut) return item;
+  const [, start, rest, pull] = cut;
+  const commits = await github<{ commit: { message: string } }[]>(`/pulls/${pull}/commits?per_page=100`);
+  const subject = commits
+    ?.map(({ commit }) => commit.message.split('\n')[0].replace(commitType, '').trim())
+    .find((text) => text.toLowerCase().startsWith(start.toLowerCase()) && text.length > start.length);
+  return subject ? `${subject.charAt(0).toUpperCase()}${subject.slice(1)} ${rest}` : item;
 }
 
 /** The published releases, the latest first. */
@@ -101,12 +133,20 @@ export async function getReleases(): Promise<Release[] | null> {
     if (some.length < 100) break;
   }
 
-  return releases
-    .filter((release) => !release.draft && !release.prerelease)
-    .map((release) => ({
-      version: release.tag_name.replace(/^v/, ''),
-      date: (release.published_at ?? '').slice(0, 10),
-      url: release.html_url,
-      ...parseNotes(release.body ?? ''),
-    }));
+  return Promise.all(
+    releases
+      .filter((release) => !release.draft && !release.prerelease)
+      .map(async (release) => {
+        const { intro, sections } = parseNotes(release.body ?? '');
+        return {
+          version: release.tag_name.replace(/^v/, ''),
+          date: (release.published_at ?? '').slice(0, 10),
+          url: release.html_url,
+          intro,
+          sections: await Promise.all(
+            sections.map(async (section) => ({ ...section, items: await Promise.all(section.items.map(whole)) })),
+          ),
+        };
+      }),
+  );
 }

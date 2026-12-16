@@ -1,35 +1,94 @@
 ---
 title: Runners
-description: Register GitLab Runners with Forgust.
+description: Register Forgust runners, which run the jobs of .forgust/workflows.
 icon: Server
+published: true
 ---
 
-A runner picks up jobs and runs them. Forgust speaks the GitLab Runner protocol.
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+A runner runs jobs on a machine of yours, in Docker or rootless Podman. It opens one connection to Forgust (a WebSocket), so it needs no inbound port: jobs reach it at once, logs stream back live, and a cancel arrives within milliseconds. It ships as one image, `ghcr.io/forgust-dev/forgust-runner`, released with Forgust under the same version.
 
 ## Instance, group and project runners
 
-Who can use which runner.
+- **Instance runners**, in **Admin > Runners**, take the jobs of every project that allows them (**Settings > CI/CD** of the project). Forgust's own pipelines (dependency updates, security scans, SBOMs, AI reviews) run on them only.
+- **Group runners** take the jobs of the group's projects and those of its subgroups.
+- **Project runners** take the jobs of their project only.
+
+A project's **Settings > CI/CD** lists the runners it can use.
 
 ## Registering a runner
 
-Creating a runner in Forgust and `gitlab-runner register`.
+**Add a runner** in the runners page of the instance, a group or a project. Forgust shows its token once, with the commands that register and start it; pin the image to your server's version, as below. On the machine that runs the jobs, register it once: the token is spent, and the runner proves itself from then on with a key of its own, checked on every connection.
 
-## The Docker executor
+```bash
+docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13 \
+  register --url https://git.example.com --token <the runner's token>
 
-The tested setup.
+docker run -d --name forgust-runner --restart unless-stopped --stop-timeout 3600 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13
+```
+
+Outside a container, put `forgust-runner` and `forgust-runner-agent` in the same directory, then run `forgust-runner register …` and `forgust-runner run`.
+
+<Callout type="warn" title="The Docker socket">
+  Mounting the engine's socket gives root on that machine. Run the runner on a machine meant for CI, or use rootless Podman.
+</Callout>
+
+## Stopping a runner
+
+The first `SIGTERM` drains the runner: it takes no more jobs, lets the running ones finish, reports them, and exits. A second one cancels them, waits for their cleanup and exits. `docker stop` kills a container 10 seconds after `SIGTERM` unless told otherwise, hence `--stop-timeout` above, an hour, the default job timeout; under systemd, set `TimeoutStopSec` the same way.
+
+## Rootless Podman
+
+Start the user's socket and point the runner at it:
+
+```bash
+systemctl --user enable --now podman.socket
+FORGUST_RUNNER_DOCKER__HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock forgust-runner run
+```
+
+## Configuration
+
+`register` writes `/etc/forgust-runner/config.toml`. Any key can be overridden by an environment variable, `FORGUST_RUNNER_<KEY>` with `__` between levels, e.g. `FORGUST_RUNNER_DOCKER__SLOTS=8`.
+
+```toml title="/etc/forgust-runner/config.toml"
+url = "https://git.example.com" # written by register
+runner_id = 12 # written by register
+key_file = "runner.key" # next to the config
+name = "ci-1"
+
+[docker]
+slots = 4 # jobs at once
+pull_policy = "if-not-present" # or "always", "never"
+# host = "unix:///run/user/1000/podman/podman.sock"
+# network_mode = "host"
+# cpus = "2" # per job container
+# memory_mb = 4096 # per job container
+
+[cache]
+# dir = "cache" # next to the config
+# max_size_mb = 20480 # with functions and actions; past it, the least recently used go
+# max_age_days = 14
+# shared = true # also on the server, when another runner could take the project's jobs
+```
+
+## What a job gets
+
+- **Images**: the job's and its services', pulled by the policy above. Images of Forgust's registry are pulled with the job's token; for another private registry, add a CI variable `DOCKER_AUTH_CONFIG` holding Docker's `config.json`.
+- **Network**: jobs without services share one network per runner, with traffic between their containers turned off: they reach the outside, not each other. A job with services gets a network of its own, where they answer to their names. On Podman, every job gets its own.
+- **Workspace**: a volume at `/workspace`, the steps' working directory. The checkout uses the image's `git`: use an image with git, or `checkout: false`.
+- **User**: steps run as the image's user, who owns the workspace.
+- **Variables**: given to the steps only, never in the container's config, so `docker inspect` doesn't show them. Masked values and the job token read `[MASKED]` before the log leaves the container.
+- **Artifacts and caches**: packed in the container, sent to the server over HTTP, or straight to object storage when the server uses S3.
 
 ## Reaching Forgust from jobs
 
-Why jobs need the machine's address, not `localhost`.
+A runner connects to `server.external_url`, and jobs clone from it: that address must be reachable from the runner's machine and from the job containers, so not `localhost`. A runner can use another address, such as `http://forgust:8080` inside a Docker network, once it is listed in [`ci.runner_urls`](/docs/configuration/options#ci).
 
 ## Tags
 
-Routing jobs to runners.
+A job's `runs-on:` names tags: it goes to a runner that has them all. A runner without tags takes untagged jobs; one with tags takes them too when **Run untagged jobs** is on. A runner can also take the jobs of protected branches and tags only, and cap the timeout of its jobs.
 
 ## Monitoring runners
 
-Admin > Runners.
+A runner's page shows whether it is connected, its machine, and its latest jobs. **CI analytics** show how long jobs waited for a runner, by tags, and how caches did. A runner that goes silent for three heartbeats is disconnected; its jobs wait for it [`ci.runner_grace_secs`](/docs/configuration/options#ci) before they fail.

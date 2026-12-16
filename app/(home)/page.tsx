@@ -241,8 +241,8 @@ function Hero({ stars }: { stars: number | null }) {
         </h1>
         <p className="rise mx-auto mt-6 max-w-2xl [--rise-delay:160ms] text-lg text-fd-muted-foreground text-pretty sm:text-xl">
           Git hosting, code review, issues, CI/CD, a container registry and Pages, written in Rust and running next to
-          Postgres. Bring your pipelines and runners, import your projects, and keep your team&apos;s workflow on your
-          own servers.
+          Postgres. Import your projects, run their pipelines on machines of yours, and keep your team&apos;s workflow
+          on your own servers.
         </p>
 
         {/* both as wide as the wider one; one under the other on a phone */}
@@ -285,7 +285,7 @@ function GitHubIcon() {
 /** What sets Forgust apart, in three numbers; its timings next to other forges are further down. */
 const stats = [
   { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
-  { value: '0', unit: 'rewrites', label: 'your .gitlab-ci.yml and your GitLab runners, kept as they are' },
+  { value: '0', unit: 'inbound ports', label: 'on your runners: they connect to Forgust, and jobs come at once' },
   { value: '4', unit: 'importers', label: 'from GitLab, GitHub, Gitea and Forgejo' },
 ];
 
@@ -404,7 +404,7 @@ function SmartView() {
               'Packages, images, services, database schemas',
               'Helm charts, Kubernetes, Ansible, Terraform, the CI',
               'Read from the manifests and the Git history: nothing to set up',
-              'Mapped again on each commit, on your runners',
+              'Mapped again on each commit, by the server',
             ]}
           />
         </div>
@@ -432,23 +432,23 @@ function Runners() {
         <div className="lg:col-span-2">
           <Tag>Runners</Tag>
           <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            Keep your pipelines. Keep your runners.
+            Workflows you already know how to write.
           </h3>
         </div>
         <div className="lg:col-span-3">
           <p className="text-fd-muted-foreground text-pretty">
-            Forgust speaks the GitLab Runner protocol. Register the stock{' '}
-            <code className="font-mono text-sm">gitlab-runner</code> with a token from Admin &gt; Runners, and your{' '}
-            <code className="font-mono text-sm">.gitlab-ci.yml</code> files run unchanged within a documented subset.
-            Anything outside it fails with a clear error, never silently.
+            Pipelines live in <code className="font-mono text-sm">.forgust/workflows</code>, in a format that borrows
+            from GitLab CI and GitHub Actions, and run on the Forgust runner: one image, registered with one command,
+            with no inbound port. Anything Forgust doesn&apos;t support fails with an error that says what to write
+            instead, never silently.
           </p>
           <CheckList
             className={twoColumns}
             items={[
-              'Any executor; Docker is the tested one',
-              'Schedules, manual and delayed jobs, child pipelines',
-              'resource_group, id_tokens, environments, Pages',
-              '24–40 ms from pipeline created to job picked up',
+              'Docker or rootless Podman, services with health checks',
+              'GitHub composite actions and GitLab CI functions, pinned',
+              'Environments, Pages, releases, schedules, manual jobs',
+              'Each phase of a job timed: image pull, services, steps',
             ]}
           />
         </div>
@@ -567,8 +567,8 @@ const features = [
     icon: Workflow,
     title: 'CI/CD',
     items: [
-      'Your .gitlab-ci.yml on GitLab Runner, unchanged',
-      'Stages, needs graphs, live logs, JUnit reports',
+      'Workflows in .forgust/workflows, on the Forgust runner',
+      'Needs graphs, live logs, JUnit and coverage reports',
       'Environments, Pages and a container registry',
       'Built-in Renovate, no bot account to set up',
     ],

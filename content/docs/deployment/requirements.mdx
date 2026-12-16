@@ -29,4 +29,4 @@ Both can change: see [Docker](/docs/deployment/docker#settings).
 
 ## For CI
 
-Pipelines run on GitLab Runner, registered with Forgust. Its job containers clone from `server.external_url`: that address must be reachable from where the jobs run, so not `localhost`.
+Pipelines run on the Forgust runner, registered with Forgust. It connects to `server.external_url`, and its job containers clone from it: that address must be reachable from where the jobs run, so not `localhost`. A runner in the same Docker network can use another address listed in [`ci.runner_urls`](/docs/configuration/options#ci).

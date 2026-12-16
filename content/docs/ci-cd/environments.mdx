@@ -1,23 +1,89 @@
 ---
 title: Environments and deployments
-description: Track what runs where.
+description: Where jobs deploy, what runs in each, and who may deploy there.
 icon: Rocket
+published: true
 ---
 
-Environments record which commit is deployed where.
+An environment is a place a job deploys to: production, staging, a review app. Forgust records each deployment there, so you see what runs in each environment, since when, and who put it there.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="environments" alt="A project's environments, with their latest deployment" className="rounded-xl border" />
 
-## Defining environments
+## Deploying to an environment
 
-`environment:` in a job.
+Name the environment on the job, with `environment:`:
 
-## Deployments
+```yaml title=".forgust/workflows/deploy.yml"
+on:
+  push:
+    branches: [main]
+jobs:
+  production:
+    image: alpine:3.20
+    when: manual
+    environment:
+      name: production
+      url: https://shop.example.com
+    steps:
+      - run: ./deploy.sh production
+```
 
-History and rollbacks.
+| Key | |
+| --- | --- |
+| `name` | The environment, made the first time a job names it. `${{ }}` is evaluated when the pipeline is created, so a name can follow the branch: `review/${{ github.ref_name }}`. |
+| `url` | Where it answers (http or https): the environment's **Open** button. |
+| `action` | `start` (default): the job deploys. `prepare` creates the environment without deploying, `verify` and `access` use it, `stop` stops it. |
+| `on-stop` | The job, in the same workflow, that stops the environment: it has `environment: { name: <the same>, action: stop }`. |
+| `auto-stop-in` | Stop the environment by itself this long after the deployment, e.g. `1 week`. |
+| `deployment-tier` | `production`, `staging`, `testing`, `development` or `other`. Guessed from the name when left out: `prod` or `live` is production, `stag` staging, `test` or `qa` testing, `dev` or `review` development. |
+
+A plain `environment: production` is a name, with `action: start`.
+
+Only `start` makes a deployment, numbered in the project. It follows its job: running, then success, failed or canceled; blocked while the job waits for someone. Once it passed, it is the environment's live deployment.
+
+The job gets `CI_ENVIRONMENT_NAME`, `CI_ENVIRONMENT_SLUG` (DNS-safe, at most 24 characters), `CI_ENVIRONMENT_ACTION`, `CI_ENVIRONMENT_TIER` and, with a `url`, `CI_ENVIRONMENT_URL`. The OIDC tokens of [`id-tokens`](/docs/ci-cd/workflows#jobs) name the environment, its tier and whether it is protected.
+
+## Review apps
+
+An environment per merge request, stopped when it's no longer needed:
+
+```yaml title=".forgust/workflows/review.yml"
+on: merge_request
+jobs:
+  review:
+    image: alpine:3.20
+    environment:
+      name: review/${{ github.head_ref }}
+      on-stop: stop-review
+      auto-stop-in: 3 days
+    steps:
+      - run: ./deploy-review.sh
+  stop-review:
+    image: alpine:3.20
+    when: manual
+    environment:
+      name: review/${{ github.head_ref }}
+      action: stop
+    steps:
+      - run: ./teardown-review.sh
+```
+
+The environments list groups names that share a folder, `review/…`.
+
+## The Environments page
+
+**Deploy > Environments** lists a project's environments, production first, under **Available** and **Stopped**. Each shows its tier, its latest deployment (its number, status, ref and commit, who and when), **Open** and **Stop**.
+
+An environment's page lists its last 100 deployments, the live one marked, each with its pipeline, its merge request and its job. A deploy job waiting for someone shows there with **Start**, and a failed one with **Run again**.
+
+## Stopping an environment
+
+**Stop** runs the environment's `on-stop` job (played if it is manual, retried if it already ran): the environment is **Stopping** until that job passes, then **Stopped**. Without a stop job, it is stopped at once. `auto-stop-in` stops it the same way, by itself.
+
+A stopped environment can be deleted, by the project's Maintainers. A new deployment brings it back.
 
 ## Protected environments
 
-Who may deploy.
+**Settings > CI/CD > Protected environments** limits who may deploy to, or stop, an environment: **Protect an environment** with its name or a pattern (`production`, `review/*`), and who is **Allowed to deploy**: **Developers + Maintainers**, **Maintainers** (default) or **Owners**.
+
+A deploy job run by someone who isn't allowed fails before it starts. When several rules match, all of them apply. Administrators may always deploy.

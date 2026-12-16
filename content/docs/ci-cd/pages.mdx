@@ -1,23 +1,63 @@
 ---
 title: Pages
-description: Publish static sites from a pipeline.
+description: Publish a static site from a job of the default branch.
 icon: Globe
+published: true
 ---
 
-Pages serves a static site built by a CI job.
+Pages serves a static site that a job built: once the job passes on the default branch, a folder of its artifacts is the project's site.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+## Turning Pages on
+
+An administrator gives Pages a domain of its own, [`pages.domain`](/docs/configuration/options#pages), with a wildcard DNS record `*.<domain>` pointing at Forgust. Serve it over HTTPS with a wildcard certificate for `*.<domain>`, at your reverse proxy. Until `domain` is set, Forgust serves no sites and deploys none.
+
+The domain can't be Forgust's own host, nor one above or under it: take one apart, as `github.io` is for `github.com`.
 
 ## Publishing a site
 
-The `pages` job and its `public` artifact.
+Set `pages:` on the job that builds the site. `true` publishes its `public/` folder, `{ publish: dir }` another one; the folder is added to the job's artifacts.
 
-## Domains
+```yaml title=".forgust/workflows/pages.yml"
+on:
+  push:
+    branches: [main]
+jobs:
+  site:
+    image: node:24
+    steps:
+      - run: npm ci && npm run build
+    pages: { publish: dist }
+```
 
-Where sites are served.
+- Only a job of the default branch publishes: those of other branches, tags and merge requests don't.
+- The site is the job's artifacts: it stays while it is the site, whatever their expiry, and the size limits of artifacts apply ([`ci.max_artifact_bytes`](/docs/configuration/options#ci)).
+- A project has one site. A new one replaces it, unless it comes from an older job that finished later.
+- A site that can't be published (no artifacts, or no such folder) leaves the job passed, and the site as it was.
 
-## Access control
+Jobs get `CI_PAGES_DOMAIN` and `CI_PAGES_URL`, the site's address without a trailing slash.
 
-Who can see a site.
+## Addresses
+
+| Project | Site |
+| --- | --- |
+| `acme/shop` | `https://acme.<domain>/shop/` |
+| `acme/platform/shop` | `https://acme.<domain>/platform/shop/` |
+| `alice/blog` | `https://alice.<domain>/blog/` |
+| `acme/acme.<domain>` | `https://acme.<domain>/` |
+
+A project named after its top-level group's address, `<group>.<domain>`, is served at the root. Custom domains aren't supported.
+
+## Who can see a site
+
+Only the sites of **public** projects are served: a private or internal project's site answers 404, signed in or not. Sites get no cookies.
+
+## In the project
+
+**Settings > CI/CD > Pages** shows the site's address, the job and pipeline that published it and when, and **Remove the site**: the next job with `pages:` publishes it again. The project's overview links to the site.
+
+## How files are served
+
+- A path ending in `/` serves its `index.html`; a folder asked without its `/` is redirected to it.
+- `/about` serves `about`, else `about.html`.
+- A path that matches nothing serves the site's `404.html` with a 404, when it has one.
+- Responses are cached for 60 seconds. `_redirects` and `_headers` files are not read.
