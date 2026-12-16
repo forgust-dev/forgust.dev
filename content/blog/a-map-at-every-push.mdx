@@ -41,7 +41,7 @@ A merge request can leave the map as it was, and still break a block it does not
 
 When something goes that another block reads, the page also has a card for it, above the discussion: the block, what the file loses, who knows the block, and a button to ask them to review. The merge box has a line for it. It is a warning, not a verdict: the block may read the file and never use what went.
 
-In Forgust's demo, a merge request makes an order cancelled rather than deleted, so `DELETE /orders/{id}` leaves the API's description. It changes one file, in one block. Its page names another block, the package that generates a client from that description, and who to ask about it.
+Take a shop where an order is now cancelled rather than deleted, so `DELETE /orders/{id}` leaves the API's description. The merge request changes one file, in one block. Its page names another block, the package that generates a client from that description, and who to ask about it.
 
 ## What a change reaches
 
@@ -55,7 +55,7 @@ Forgust reads the CI a repository has, without a key of its own in it. A job goe
 
 <CiOnMap />
 
-The next release runs the workflows of `.forgust/workflows` only, no longer a `.gitlab-ci.yml`. The Smart View is to read them the same way, by the `paths` of their jobs.
+The next release runs the workflows of `.forgust/workflows` only, no longer a `.gitlab-ci.yml`. The Smart View is to read them the same way, by the `paths` of a job or of its workflow.
 
 It also reads what the jobs leave behind. A coverage report names files, a test report says where each test is written, a scan says where each finding is, and a file is in a block. So a block's panel says how much of it the tests cover, how many of its tests fail, with the first failures a click from their output, and, for a Developer, its open findings, the worst first. Nothing is declared for it: the reports are those the tools write already. A block whose tests run only when it changes keeps the figures of their last run, with a link to its pipeline.
 
