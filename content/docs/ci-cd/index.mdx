@@ -7,10 +7,6 @@ published: true
 
 Forgust runs pipelines from workflow files in `.forgust/workflows/`, on [Forgust runners](/docs/ci-cd/runners) registered on machines of yours. The format borrows from GitLab CI and GitHub Actions: `needs:` graphs, services with health checks, matrices and expressions, GitLab's environments, Pages and releases, and `uses:` steps that call GitLab CI functions or GitHub composite actions. [Workflows](/docs/ci-cd/workflows) is its reference.
 
-<Callout title="Since Forgust 0.13">
-  Forgust no longer runs `.gitlab-ci.yml`, nor GitLab Runner: a commit without a workflow file has no CI, and a `.gitlab-ci.yml` is an ordinary file. Write each pipeline as a workflow ([coming from GitLab CI](/docs/ci-cd/workflows#coming-from-gitlab-ci)), and register Forgust runners in place of GitLab Runners.
-</Callout>
-
 ## Pipelines
 
 Every workflow an event triggers becomes a pipeline of its own, named after the workflow. There are no stages: a job starts once the jobs in its `needs:` are done, and jobs without `needs:` start at once.
