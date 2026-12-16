@@ -60,7 +60,12 @@ jobs:
       # under the names the demo stack runs
       - name: Pull the released images
         run: |
-          for image in forgust forgust-assay; do
+          images="forgust forgust-assay"
+          # Forgust's runner, in place of gitlab-runner from 0.13
+          if grep -q 'image: forgust-runner:local' forgust/deploy/compose.demo.yml 2>/dev/null; then
+            images="$images forgust-runner"
+          fi
+          for image in $images; do
             docker pull -q "ghcr.io/forgust-dev/$image:$VERSION"
             docker tag "ghcr.io/forgust-dev/$image:$VERSION" "$image:local"
           done
