@@ -267,4 +267,4 @@ Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`
 | `runs-on: ubuntu-latest` | Kept: the instance maps the label to an image |
 | `uses:` | Composite actions, and `actions/checkout`, `cache`, `upload-artifact`, `download-artifact` |
 
-Reusable workflows, workflows started by other workflows, `permissions` and `run-name` come later.
+Reusable workflows (`uses:` on a job) and workflows started by other workflows come later. `permissions` and `run-name` are refused: the job token's rights are fixed, and pipelines are named after their workflow.

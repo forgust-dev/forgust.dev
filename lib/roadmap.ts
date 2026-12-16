@@ -388,6 +388,7 @@ export const roadmap: RoadmapSection[] = [
           done(
             'What .gitlab-ci.yml had: environments, Pages, releases, coverage, outputs, concurrency, id-tokens, delayed jobs',
           ),
+          done('JUnit results in pipelines and merge requests, artifact browsing, dotenv variables'),
           wip(
             'A pipeline per workflow, grouped on commit and merge request pages, pipeline lists, badges and commit statuses',
           ),

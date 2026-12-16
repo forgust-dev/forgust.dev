@@ -17,7 +17,7 @@ A project's **Settings > CI/CD** lists the runners it can use.
 
 ## Registering a runner
 
-**Add a runner** in the runners page of the instance, a group or a project. Forgust shows its token once, with the commands that register and start it. On the machine that runs the jobs, register it once: the token is spent, and the runner proves itself from then on with a key of its own, checked on every connection.
+**Add a runner** in the runners page of the instance, a group or a project. Forgust shows its token once, with the commands that register and start it; pin the image to your server's version, as below. On the machine that runs the jobs, register it once: the token is spent, and the runner proves itself from then on with a key of its own, checked on every connection.
 
 ```bash
 docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13 \

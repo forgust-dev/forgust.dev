@@ -17,7 +17,7 @@ Every workflow an event triggers becomes a pipeline of its own, named after the 
 
 <Screenshot name="pipeline" alt="A pipeline's jobs, in columns by their needs" className="rounded-xl border" />
 
-A commit's CI is its pipelines together, the newest of each workflow: failed when one failed, running while one runs, passed once all passed. Commit lists, merge requests and the **Pipelines must succeed** merge check read it so.
+A commit's CI is its pipelines together, the newest of each workflow: failed when one failed, running while one runs, passed once all passed. Commit lists and merge requests show it so, and the merge check **Merge requests can only be merged when the pipeline succeeds** (**Settings > Merge requests**) waits for every workflow's pipeline.
 
 <Screenshot name="pipelines" alt="A project's pipelines: status, duration, commit and jobs" className="rounded-xl border" />
 
