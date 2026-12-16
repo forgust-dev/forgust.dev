@@ -829,7 +829,7 @@
         "tags": [
           "smart_view"
         ],
-        "summary": "Change the Smart View on this instance: whether projects may use it, image, runner tags, timeout (administrators only).",
+        "summary": "Change the Smart View on this instance: whether projects may use it, and the time and memory one commit's map may take (administrators only).",
         "operationId": "admin_set",
         "requestBody": {
           "content": {
@@ -3455,7 +3455,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "A project's CI over a period: pipeline durations (median, 95th percentile) and outcomes per week, the jobs that run most with their failures and durations, stage durations, how long jobs wait for a runner by tags, artifact bytes per week. Forgust's own pipelines and child pipelines are left out; a job counts by its latest attempt.",
+        "summary": "A project's CI over a period: pipeline durations (median, 95th percentile) and outcomes per week, the jobs that run most with their failures and durations, how long jobs wait for a runner by tags, artifact bytes per week. Forgust's own pipelines and child pipelines are left out; a job counts by its latest attempt.",
         "operationId": "project_ci",
         "parameters": [
           {
@@ -3965,7 +3965,7 @@
         "tags": [
           "ci"
         ],
-        "summary": "Change the project's CI/CD settings: config path, timeout, git depth, merge checks, job token scope (Maintainers).",
+        "summary": "Change the project's CI/CD settings: instance runners, older pipelines, merge checks, job token scope (Maintainers).",
         "operationId": "update_ci_settings",
         "requestBody": {
           "content": {
@@ -6489,7 +6489,7 @@
         "tags": [
           "ci"
         ],
-        "summary": "A pipeline with its stages, jobs, coverage and upstream pipeline (anyone who can read the code).",
+        "summary": "A pipeline with its jobs and coverage (anyone who can read the code).",
         "operationId": "show_pipeline",
         "responses": {
           "200": {
@@ -6509,7 +6509,7 @@
         "tags": [
           "ci"
         ],
-        "summary": "Cancel a pipeline's unfinished jobs and downstream pipelines (Developers; on protected branches, who may push or merge).",
+        "summary": "Cancel a pipeline's unfinished jobs (Developers; on protected branches, who may push or merge).",
         "operationId": "cancel_pipeline",
         "responses": {
           "200": {
@@ -7620,7 +7620,7 @@
         "tags": [
           "repository"
         ],
-        "summary": "The Smart View of the default branch, or of a merge request's head: the latest map a job\nof Forgust's made of it.",
+        "summary": "The Smart View of the default branch, or of a merge request's head: the latest map the\nserver made of it.",
         "operationId": "map",
         "parameters": [
           {
@@ -7671,6 +7671,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PathBlock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/repository/map/ci": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "What the CI says of each block of the Smart View's map (the default branch's, or a merge request's): how each of its jobs last went, the coverage and the tests of the newest pipeline whose reports name its files, and, for Developers and above, the default branch's open findings in them.",
+        "operationId": "map_ci",
+        "parameters": [
+          {
+            "name": "merge_request",
+            "in": "query",
+            "description": "A merge request's iid: its head's map, when it has one",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapCi"
                 }
               }
             }
@@ -8594,7 +8626,7 @@
         "tags": [
           "ci"
         ],
-        "summary": "A runner with its managers (its project's Maintainers, its group's Owners, or administrators).",
+        "summary": "A runner with its machine (its project's Maintainers, its group's Owners, or administrators).",
         "operationId": "show_runner",
         "responses": {
           "200": {
@@ -8687,7 +8719,7 @@
         "tags": [
           "ci"
         ],
-        "summary": "Replace a runner's token; the new one is shown only in the answer (who may manage it; browser session only).\nA Forgust runner loses its key and machine: the new token registers a new one, of either kind.",
+        "summary": "Replace a runner's token; the new one is shown only in the answer (who may manage it; browser session only).\nThe runner loses its key and machine: the new token registers a new one.",
         "operationId": "reset_runner_token",
         "responses": {
           "200": {
@@ -9626,7 +9658,7 @@
         "tags": [
           "user"
         ],
-        "summary": "Your personal access tokens, newest first, revoked ones included (never the secrets).",
+        "summary": "Your personal access tokens, newest first (never the secrets), archived ones included. Revoked\nones move to the archive 7 days after revocation, expired ones 45 days after expiry: each call\nreports the archive deadline as `archived_at` once it has passed. Owners can delete inactive tokens.",
         "operationId": "list_tokens",
         "responses": {
           "200": {
@@ -9672,6 +9704,47 @@
         }
       }
     },
+    "/api/v1/user/tokens/self": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "The personal access token this request is made with: its name, scopes,\nexpiry and last use before this request (GitLab's `personal_access_tokens/self`). Any scope\nmay ask, so a CI script with a `read_repository` token can warn before it\nexpires; a browser session has no token to describe.",
+        "operationId": "token_self",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was made without a personal access token"
+          },
+          "401": {
+            "description": "Authentication required. A revoked or expired personal access token returns invalid_token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Bearer challenge for a revoked or expired token"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/user/tokens/{id}": {
       "delete": {
         "tags": [
@@ -9679,6 +9752,18 @@
         ],
         "summary": "Revoke one of your personal access tokens (needs a signed-in browser session of the account).",
         "operationId": "revoke_token",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/api/v1/user/tokens/{id}/remove": {
+      "post": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Delete one of your revoked or expired personal access tokens, archived or not (needs a signed-in\nbrowser session of the account); the audit log keeps its name and prefix. Live tokens and\nexpired tokens with an unexpired OAuth refresh token return 404 until revoked.",
+        "operationId": "remove_token",
         "responses": {
           "200": {}
         }
@@ -10212,13 +10297,35 @@
           "user_id",
           "name",
           "scopes",
+          "expired",
+          "has_unexpired_refresh_token",
           "revoked",
           "created_at"
         ],
         "properties": {
+          "archived_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it moved to the archive of its owner's list."
+          },
+          "archives_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it moves there: [`REVOKED_ARCHIVE_DAYS`] after revocation or\n[`EXPIRED_ARCHIVE_DAYS`] after expiry, whichever is first. None once\narchived, and for a live token without an expiry date."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Whether `expires_at` has passed, by the server's clock (not the browser's)."
           },
           "expires_at": {
             "type": [
@@ -10226,6 +10333,10 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "has_unexpired_refresh_token": {
+            "type": "boolean",
+            "description": "In token lists, whether an unused, unexpired OAuth refresh token is associated with this unrevoked token."
           },
           "id": {
             "type": "integer",
@@ -10252,11 +10363,25 @@
           "revoked": {
             "type": "boolean"
           },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "scopes": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "token_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The secret's first characters (`fgpat-` and 8 more), to tell tokens\napart; None for tokens made before it was kept."
           },
           "user_id": {
             "type": "integer",
@@ -10322,6 +10447,41 @@
           "delete",
           "move"
         ]
+      },
+      "ActionPin": {
+        "type": "object",
+        "description": "A function from a registry, or an action from a git repository, pinned to\nwhat runs.",
+        "required": [
+          "reference",
+          "digest",
+          "kind",
+          "nested"
+        ],
+        "properties": {
+          "digest": {
+            "type": "string",
+            "description": "What runs: a function's `sha256:…`, an action's commit."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`function` (`func.yml`, from a registry) or `action` (`action.yml`,\nfrom a git repository)."
+          },
+          "nested": {
+            "type": "boolean",
+            "description": "Called by another function or action, and pinned as the job ran;\nelse pinned with the pipeline (a retry runs the same)."
+          },
+          "reference": {
+            "type": "string",
+            "description": "As written, e.g. `registry.example.com/functions/ruff:1` or `actions/setup-node@v4`."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An action's repository, where its commit was pinned."
+          }
+        }
       },
       "ActiveSession": {
         "type": "object",
@@ -10932,29 +11092,24 @@
         "type": "object",
         "required": [
           "enabled",
-          "image",
-          "tags",
-          "timeout_secs"
+          "timeout_secs",
+          "memory_mb"
         ],
         "properties": {
           "enabled": {
             "type": "boolean",
             "description": "Whether projects may turn the Smart View on."
           },
-          "image": {
-            "type": "string",
-            "description": "The assay image the job runs; empty: the one released with this server."
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Runner tags the job asks for (instance runners only)."
+          "memory_mb": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The most memory that process may take, in MiB.",
+            "minimum": 0
           },
           "timeout_secs": {
             "type": "integer",
             "format": "int64",
+            "description": "How long one commit's map may take before its process is stopped.",
             "minimum": 0
           }
         }
@@ -10963,14 +11118,9 @@
         "type": "object",
         "required": [
           "settings",
-          "default_image",
           "enabled_projects"
         ],
         "properties": {
-          "default_image": {
-            "type": "string",
-            "description": "The image used when none is set: the config file's, by default this version's."
-          },
           "enabled_projects": {
             "type": "integer",
             "format": "int64"
@@ -11956,6 +12106,162 @@
           }
         }
       },
+      "BlockCoverage": {
+        "type": "object",
+        "required": [
+          "block",
+          "pipeline_iid",
+          "commit",
+          "files",
+          "lines",
+          "covered"
+        ],
+        "properties": {
+          "block": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "The pipeline's commit: the map's, or an earlier one of its branch."
+          },
+          "covered": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "files": {
+            "type": "integer",
+            "description": "Its files that pipeline's reports name.",
+            "minimum": 0
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The lines of those files the reports tell (those its tests can run), and those they ran."
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pipeline its coverage is read from."
+          }
+        }
+      },
+      "BlockFailure": {
+        "type": "object",
+        "required": [
+          "job",
+          "classname",
+          "name",
+          "status",
+          "message",
+          "output",
+          "path"
+        ],
+        "properties": {
+          "classname": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string",
+            "description": "The job that ran it."
+          },
+          "message": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Its file, or its Go package's or crate's folder."
+          },
+          "status": {
+            "type": "string",
+            "description": "`failed` or `error`."
+          }
+        }
+      },
+      "BlockFindings": {
+        "type": "object",
+        "required": [
+          "block",
+          "severities",
+          "first"
+        ],
+        "properties": {
+          "block": {
+            "type": "string"
+          },
+          "first": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapFinding"
+            },
+            "description": "The most severe, three at most."
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeverityCount"
+            },
+            "description": "How many of each severity, the most severe first; none of those it has none of."
+          }
+        }
+      },
+      "BlockTests": {
+        "type": "object",
+        "required": [
+          "block",
+          "pipeline_iid",
+          "commit",
+          "total",
+          "failed",
+          "skipped",
+          "jobs",
+          "failures"
+        ],
+        "properties": {
+          "block": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "The pipeline's commit: the map's, or an earlier one of its branch."
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockFailure"
+            },
+            "description": "The first failing ones, five at most, in the pipeline's order of jobs."
+          },
+          "jobs": {
+            "type": "integer",
+            "description": "The jobs that ran them.",
+            "minimum": 0
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pipeline its tests are read from."
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its tests that pipeline's jobs ran (a test two jobs run counts twice, as in the pipeline's\ntests), those failing (failed or errored) and those skipped."
+          }
+        }
+      },
       "BotCommand": {
         "type": "object",
         "required": [
@@ -12659,7 +12965,6 @@
           "weeks",
           "failing",
           "slowest",
-          "stages",
           "phases",
           "queue"
         ],
@@ -12720,12 +13025,6 @@
             },
             "description": "The jobs with the longest median duration, at most 10."
           },
-          "stages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StageStats"
-            }
-          },
           "weeks": {
             "type": "array",
             "items": {
@@ -12738,10 +13037,7 @@
       "CiSettingsBody": {
         "type": "object",
         "required": [
-          "ci_config_path",
           "instance_runners_enabled",
-          "default_timeout_secs",
-          "default_git_depth",
           "only_merge_if_pipeline_succeeds",
           "job_token_scope_enabled"
         ],
@@ -12753,17 +13049,6 @@
           "block_new_security_findings": {
             "type": "boolean",
             "description": "No new critical or high security finding left undismissed (a merge check)."
-          },
-          "ci_config_path": {
-            "type": "string"
-          },
-          "default_git_depth": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "default_timeout_secs": {
-            "type": "integer",
-            "format": "int32"
           },
           "instance_runners_enabled": {
             "type": "boolean"
@@ -13662,6 +13947,25 @@
             }
           }
         ]
+      },
+      "CoverageElsewhere": {
+        "type": "object",
+        "required": [
+          "pipeline_iid",
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "integer",
+            "description": "How many it names.",
+            "minimum": 0
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The newest pipeline whose reports name files in no block."
+          }
+        }
       },
       "CoverageHistory": {
         "type": "object",
@@ -15062,6 +15366,21 @@
             }
           }
         ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
       },
       "EventType": {
         "type": "object",
@@ -17256,9 +17575,19 @@
               "artifacts",
               "attempts",
               "can_run",
-              "phases"
+              "workflow_file",
+              "builtin",
+              "phases",
+              "actions"
             ],
             "properties": {
+              "actions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ActionPin"
+                },
+                "description": "The functions (`uses:`) it runs from registries, as they were pinned."
+              },
               "artifacts": {
                 "type": "array",
                 "items": {
@@ -17272,6 +17601,10 @@
                   "format": "int64"
                 },
                 "description": "Attempts of this job, newest first (ids)."
+              },
+              "builtin": {
+                "type": "boolean",
+                "description": "A job of Forgust's own (built-in Renovate, scanners, AI review,\nSBOMs): the instance's Forgust runners take it."
               },
               "can_run": {
                 "type": "boolean"
@@ -17298,7 +17631,7 @@
                 "items": {
                   "$ref": "#/components/schemas/PhaseDto"
                 },
-                "description": "Where its time went, as its Forgust runner reported; empty otherwise."
+                "description": "Where its time went, as its runner reported (empty before it ran)."
               },
               "pipeline_iid": {
                 "type": "integer",
@@ -17317,11 +17650,8 @@
                 "type": "string"
               },
               "workflow_file": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "The `.forgust/workflows` file the job comes from: only a Forgust runner\ntakes it. None: a `.gitlab-ci.yml` job, for gitlab-runner."
+                "type": "string",
+                "description": "The `.forgust/workflows` file the job comes from (empty for Forgust's\nown, `builtin`)."
               }
             }
           }
@@ -17333,17 +17663,16 @@
           "id",
           "pipeline_id",
           "name",
-          "stage",
-          "stage_idx",
+          "depth",
           "status",
           "when",
           "allow_failure",
+          "needs",
           "attempt",
           "retried",
           "tags",
           "created_at",
-          "trace_size",
-          "bridge"
+          "trace_size"
         ],
         "properties": {
           "allow_failure": {
@@ -17352,10 +17681,6 @@
           "attempt": {
             "type": "integer",
             "format": "int32"
-          },
-          "bridge": {
-            "type": "boolean",
-            "description": "A `trigger` job: it starts a downstream pipeline instead of running."
           },
           "coverage": {
             "type": [
@@ -17369,16 +17694,10 @@
             "type": "string",
             "format": "date-time"
           },
-          "downstream": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PipelineLink",
-                "description": "The pipeline a bridge started (when the viewer may see it)."
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "depth": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Its column in the pipeline's graph: its depth in `needs`."
           },
           "duration": {
             "type": [
@@ -17433,10 +17752,7 @@
             "type": "string"
           },
           "needs": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
             }
@@ -17477,13 +17793,6 @@
             ],
             "format": "date-time",
             "description": "A delayed job (`scheduled`) starts then."
-          },
-          "stage": {
-            "type": "string"
-          },
-          "stage_idx": {
-            "type": "integer",
-            "format": "int32"
           },
           "started_at": {
             "type": [
@@ -17545,7 +17854,6 @@
         "description": "A job, by name, over the period.",
         "required": [
           "name",
-          "stage",
           "runs",
           "failed",
           "allowed_failures",
@@ -17571,9 +17879,6 @@
             "type": "integer",
             "format": "int64",
             "description": "Latest attempts that passed or failed."
-          },
-          "stage": {
-            "type": "string"
           }
         }
       },
@@ -18076,10 +18381,10 @@
           }
         }
       },
-      "ManagerDto": {
+      "MachineDto": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/RunnerManager"
+            "$ref": "#/components/schemas/RunnerMachine"
           },
           {
             "type": "object",
@@ -18089,7 +18394,7 @@
             "properties": {
               "connected": {
                 "type": "boolean",
-                "description": "Forgust runners: connected now."
+                "description": "Connected now."
               }
             }
           }
@@ -18118,7 +18423,7 @@
               "integer",
               "null"
             ],
-            "description": "How many people made at least a fifth of its recent commits: 1, only one knows it.",
+            "description": "How many people made at least a fifth of its recent commits: 1, only one knows it; 0, none\ndid, so six or more share it.",
             "minimum": 0
           },
           "configured": {
@@ -18152,7 +18457,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The CI jobs that build or test it."
+            "description": "The CI jobs that build or test it: a workflow's is `ci/test`, its file's name then its key."
           },
           "kind": {
             "$ref": "#/components/schemas/MapKind"
@@ -18224,14 +18529,16 @@
       },
       "MapChanges": {
         "type": "object",
-        "description": "What a merge request changes to the map: its head's against the default branch's, only what\nthe files it changes tell (a manifest, the file a link is read in, assay.toml). What the\ndefault branch changed since the merge request left it is not the merge request's.",
+        "description": "What a merge request changes to the map: its head's against the default branch's, only what\nthe files it changes tell (a manifest, the file a link is read in, assay.toml). What the\ndefault branch changed since the merge request left it is not the merge request's. And what\nit changes to the contracts and the databases, against its base.",
         "required": [
           "blocks_added",
           "blocks_removed",
           "blocks_changed",
           "blocks_renamed",
           "links_added",
-          "links_removed"
+          "links_removed",
+          "contracts",
+          "migrations"
         ],
         "properties": {
           "blocks_added": {
@@ -18260,6 +18567,13 @@
             },
             "description": "A block found again under another id: once merged, as the history tells it."
           },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapContractChange"
+            },
+            "description": "The contracts it adds, removes or changes (an API's OpenAPI description): since its base,\nas its diff is read; once merged, as the history tells it."
+          },
           "links_added": {
             "type": "array",
             "items": {
@@ -18271,6 +18585,13 @@
             "items": {
               "$ref": "#/components/schemas/MapLink"
             }
+          },
+          "migrations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapMigrationsChange"
+            },
+            "description": "What it does to the databases, by the SQL migrations of each migrations folder: since its\nbase, as its diff is read; once merged, as the history tells it."
           }
         }
       },
@@ -18324,6 +18645,296 @@
           }
         }
       },
+      "MapCi": {
+        "type": "object",
+        "description": "What the CI says of each block of a map: how its jobs went, and by the files the reports name,\nhow much of its code the tests run and what the security scans found in it.",
+        "required": [
+          "commit",
+          "pipelines"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string",
+            "description": "The commit of the map the blocks are read from (empty without a map)."
+          },
+          "coverage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapCoverage",
+                "description": "Each block's from the newest pipeline whose coverage reports name its files (of that\ncommit first, else of its branch before it); none without such a pipeline."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapFindings",
+                "description": "The default branch's open findings; none for who may not see findings (below Developer)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pipelines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapPipeline"
+            },
+            "description": "The pipelines that last ran the blocks' jobs, the newest first. A job is in one of them:\nthe newest of the map's commit that has it, else the newest of its branch before it where\nit went through. One that is in none has not run on the branch."
+          },
+          "tests": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapTests",
+                "description": "Each block's tests from the newest pipeline whose test reports have tests in its files\n(of that commit first, else of its branch before it); none without such a pipeline."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MapContractChange": {
+        "type": "object",
+        "description": "What a merge request changes to a contract the repository keeps in a file, which blocks other\nthan the one serving it are written against: an API's OpenAPI description, a `.proto`, a\nGraphQL schema.",
+        "required": [
+          "path",
+          "kind",
+          "how",
+          "readers",
+          "removed",
+          "added",
+          "more_removed",
+          "more_added"
+        ],
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapContractElement"
+            }
+          },
+          "how": {
+            "$ref": "#/components/schemas/MapContractHow"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MapContractKind"
+          },
+          "more_added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "more_removed": {
+            "type": "integer",
+            "description": "How many more it removes than listed.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "description": "Its file."
+          },
+          "readers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The blocks that read it: whose manifest names its file (a package.json script that\ngenerates a client from it), or a generator's configuration (a build.rs, a codegen.yml).\nFor one removed, those that read it before."
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapContractElement"
+            },
+            "description": "Of one changed, the elements it removes, by kind (operations first): at most 100 of each."
+          }
+        }
+      },
+      "MapContractElement": {
+        "type": "object",
+        "description": "A part of a contract its readers may count on.",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MapContractElementKind"
+          },
+          "name": {
+            "type": "string",
+            "description": "An operation's method and path (`GET /pets/{id}`), or its kind and name (`rpc\nPayments.Charge`, `query orders`); a schema's name (a type's: `Order.Line`, nested in\n`Order`), a field's, a value's; a `.proto`'s fields and values with their number (`amount =\n2`)."
+          },
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The schema (the type) of a field or a value."
+          }
+        }
+      },
+      "MapContractElementKind": {
+        "type": "string",
+        "enum": [
+          "operation",
+          "schema",
+          "field",
+          "value"
+        ]
+      },
+      "MapContractHow": {
+        "type": "string",
+        "description": "Added or removed whole (its file), or changed.",
+        "enum": [
+          "added",
+          "removed",
+          "changed"
+        ]
+      },
+      "MapContractKind": {
+        "type": "string",
+        "enum": [
+          "openapi",
+          "proto",
+          "graphql"
+        ]
+      },
+      "MapCoverage": {
+        "type": "object",
+        "description": "What coverage reports say of each block, each from the newest pipeline whose reports name its\nfiles: so a block whose tests run only when its files change keeps the coverage they gave.",
+        "required": [
+          "blocks"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockCoverage"
+            },
+            "description": "The blocks reports name files of, in the map's order."
+          },
+          "elsewhere": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CoverageElsewhere",
+                "description": "The files reports name in no block, the same way; none when they name none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MapDbChange": {
+        "type": "object",
+        "description": "One thing migrations do to a database.",
+        "required": [
+          "what",
+          "name",
+          "takes_away"
+        ],
+        "properties": {
+          "column": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The column; the value of a type renamed."
+          },
+          "name": {
+            "type": "string",
+            "description": "The table or the view; the type of a value."
+          },
+          "takes_away": {
+            "type": "boolean",
+            "description": "Whether code reading the database as it was may break: what goes, is renamed or changes."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A table's or a column's new name, a column's new type, a type's value added or its new\nname."
+          },
+          "what": {
+            "$ref": "#/components/schemas/MapDbWhat"
+          }
+        }
+      },
+      "MapDbWhat": {
+        "type": "string",
+        "enum": [
+          "create_table",
+          "drop_table",
+          "recreate_table",
+          "rename_table",
+          "create_view",
+          "drop_view",
+          "change_view",
+          "add_column",
+          "drop_column",
+          "rename_column",
+          "change_column",
+          "require_column",
+          "add_value",
+          "rename_value",
+          "delete_rows",
+          "update_rows",
+          "insert_rows"
+        ]
+      },
+      "MapFinding": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "MapFindings": {
+        "type": "object",
+        "description": "The default branch's open findings, by the block of the file each names.",
+        "required": [
+          "blocks",
+          "elsewhere"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockFindings"
+            },
+            "description": "The blocks with some, in the map's order."
+          },
+          "elsewhere": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many are in no block: in a file out of them, or in an image."
+          }
+        }
+      },
       "MapHistory": {
         "type": "object",
         "description": "What the commits of the default branch changed to the map, as the map jobs read it. Empty\nuntil one has (the Smart View off, or no job of the default branch since it came).",
@@ -18355,6 +18966,44 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "MapJob": {
+        "type": "object",
+        "required": [
+          "job",
+          "id",
+          "name",
+          "status",
+          "allow_failure"
+        ],
+        "properties": {
+          "allow_failure": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Seconds spent running (so far, while running)."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "job": {
+            "type": "string",
+            "description": "As the blocks name it (one of a block's `jobs`): a `matrix` makes several jobs of one."
+          },
+          "name": {
+            "type": "string",
+            "description": "As its pipeline names it."
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -18442,6 +19091,86 @@
           "calls"
         ]
       },
+      "MapMigrationsChange": {
+        "type": "object",
+        "description": "What a merge request does to a database by a folder's SQL migrations: what the migrations it\nadds do, net (a table it creates and then changes is created so), and those already there it\nchanges or removes, which a database that ran them does not run again.",
+        "required": [
+          "path",
+          "how",
+          "readers",
+          "done",
+          "more",
+          "unread",
+          "added",
+          "edited",
+          "removed",
+          "more_edited",
+          "more_removed"
+        ],
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The migrations it adds, in the order they run."
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapDbChange"
+            },
+            "description": "What its new migrations do, in their order: at most 100, what takes something away kept\nfirst when cut."
+          },
+          "edited": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The migrations already there it changes, beyond spaces, comments and capitals."
+          },
+          "how": {
+            "$ref": "#/components/schemas/MapContractHow",
+            "description": "Added: the folder is new. Never removed: a folder gone is its block gone."
+          },
+          "more": {
+            "type": "integer",
+            "description": "How many more than listed.",
+            "minimum": 0
+          },
+          "more_edited": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "more_removed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "description": "The migrations' folder."
+          },
+          "readers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The block that runs them: the package their folder is in."
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The migrations already there it removes."
+          },
+          "unread": {
+            "type": "integer",
+            "description": "How many of their statements assay does not read (a `DO` block, a procedure called): what\nthose do is not told.",
+            "minimum": 0
+          }
+        }
+      },
       "MapPath": {
         "type": "object",
         "description": "A path of the repository: `.` is its top.",
@@ -18485,6 +19214,46 @@
               "null"
             ],
             "description": "Their account, by their verified email."
+          }
+        }
+      },
+      "MapPipeline": {
+        "type": "object",
+        "description": "A pipeline that last ran some of the blocks' jobs. Each workflow has its own, and a job runs\nonly when its `paths` change: so a block's jobs may have last run in several.",
+        "required": [
+          "iid",
+          "workflow",
+          "commit",
+          "status",
+          "created_at",
+          "jobs"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string",
+            "description": "Its commit: the map's, or an earlier one of its branch."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapJob"
+            },
+            "description": "The blocks' jobs it was the last to run, in its order."
+          },
+          "status": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string",
+            "description": "Its workflow's name."
           }
         }
       },
@@ -18547,14 +19316,6 @@
             ],
             "description": "Why it could not be mapped."
           },
-          "pipeline_iid": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The pipeline that maps it."
-          },
           "state": {
             "$ref": "#/components/schemas/MapRunState"
           }
@@ -18566,6 +19327,33 @@
           "pending",
           "failed"
         ]
+      },
+      "MapTests": {
+        "type": "object",
+        "description": "What test reports say of each block, each from the newest pipeline whose reports have tests\nin its files: so a block whose tests run only when its files change keeps their results. A\ntest is in the block of the file it is written in, as its report tells it.",
+        "required": [
+          "blocks"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockTests"
+            },
+            "description": "The blocks reports have tests in, in the map's order."
+          },
+          "elsewhere": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TestsElsewhere",
+                "description": "The newest pipeline's tests in no block: in a file out of them, or whose report does not\ntell their file; none when there are none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "MappedPosition": {
         "type": "object",
@@ -19362,7 +20150,8 @@
           "commit",
           "blocks",
           "unassigned",
-          "suggested_reviewers"
+          "suggested_reviewers",
+          "readers"
         ],
         "properties": {
           "blocks": {
@@ -19386,6 +20175,13 @@
           "commit": {
             "type": "string",
             "description": "The commit of the map they are read from: its head once a job mapped it, else the\ndefault branch's (empty without a map: the Smart View is off, or no job has run yet)."
+          },
+          "readers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MrReader"
+            },
+            "description": "While it is open, the blocks that read a contract's file it takes something from (an\noperation, a type, the file itself), as `changes` names them, each once, the first\ncontract's readers first: eight at most."
           },
           "suggested_reviewers": {
             "type": "array",
@@ -19681,6 +20477,26 @@
           }
         ]
       },
+      "MrReader": {
+        "type": "object",
+        "description": "A block that reads a contract's file a merge request takes something from.",
+        "required": [
+          "block",
+          "suggested_reviewers"
+        ],
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/MapBlock"
+          },
+          "suggested_reviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserBrief"
+            },
+            "description": "Who knows it and could review the merge request for it: its owners, then its reviewers,\nthen who changed it; not the merge request's author nor a reviewer yet."
+          }
+        }
+      },
       "MrRef": {
         "type": "object",
         "description": "A merge request as a link names it: `!12 Fix the login`, with its state.",
@@ -19754,6 +20570,8 @@
       "MrTests": {
         "type": "object",
         "required": [
+          "head_pipeline_iids",
+          "base_pipeline_iids",
           "new_failures",
           "existing_failures",
           "resolved"
@@ -19769,13 +20587,13 @@
               }
             ]
           },
-          "base_pipeline_iid": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The target branch's latest finished pipeline with test reports."
+          "base_pipeline_iids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The target branch's latest finished pipelines with test reports, one\nper workflow, newest first."
           },
           "existing_failures": {
             "type": "array",
@@ -19787,20 +20605,21 @@
           "head": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/Totals"
+                "$ref": "#/components/schemas/Totals",
+                "description": "Every head pipeline's tests together."
               },
               {
                 "type": "null"
               }
             ]
           },
-          "head_pipeline_iid": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "The merge request's head pipeline with test reports."
+          "head_pipeline_iids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The merge request's head pipelines with test reports, one per workflow\n(the newest of each), newest first."
           },
           "new_failures": {
             "type": "array",
@@ -20043,7 +20862,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Shown once: `gitlab-runner register --url <url> --token <token>`."
+            "description": "Shown once: `forgust-runner register --url <url> --token <token>`."
           }
         }
       },
@@ -20782,7 +21601,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "`prepare`, `image_pull`, `services`, `step`, `cleanup`, or a transfer\nstep: `cache_restore`, `cache_save`, `artifacts_download`, `artifacts_upload`."
+            "description": "`prepare`, `image_pull`, `services`, `container_start`, `step`, or a\ntransfer step: `cache_restore`, `cache_save`, `artifacts_download`, `artifacts_upload`;\n`cleanup` from runners before 0.13 (later ones remove a job's environment after it)."
           },
           "started_at": {
             "type": "string",
@@ -20799,7 +21618,7 @@
       },
       "PhaseStats": {
         "type": "object",
-        "description": "A phase of Forgust runners' jobs (`prepare`, `image_pull`, `services`,\n`cache_restore`, `artifacts_download`, `step`: all of a job's script\nsteps together, `cache_save`, `artifacts_upload`, `cleanup`), per job.",
+        "description": "A phase of Forgust runners' jobs (`prepare`, `image_pull`, `services`, `container_start`,\n`cache_restore`, `artifacts_download`, `step`: all of a job's script\nsteps together, `cache_save`, `artifacts_upload`; `cleanup` from runners\nbefore 0.13), per job.",
         "required": [
           "phase",
           "duration"
@@ -20827,7 +21646,9 @@
           "status",
           "protected",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "workflow",
+          "workflow_file"
         ],
         "properties": {
           "before_sha": {
@@ -20921,18 +21742,12 @@
             ]
           },
           "workflow": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The `name:` of the `.forgust/workflows` file the pipeline was made from;\nnone for a `.gitlab-ci.yml` pipeline (which only gitlab-runner runs)."
+            "type": "string",
+            "description": "The `name:` of the `.forgust/workflows` file the pipeline was made from."
           },
           "workflow_file": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "That workflow's file, e.g. `.forgust/workflows/ci.yml`."
+            "type": "string",
+            "description": "That workflow's file, e.g. `.forgust/workflows/ci.yml`; empty for\nForgust's own (built-in Renovate, scanners), which it writes itself."
           },
           "yaml_errors": {
             "type": [
@@ -20978,13 +21793,21 @@
           {
             "type": "object",
             "required": [
-              "stages",
+              "columns",
               "jobs",
               "can_run"
             ],
             "properties": {
               "can_run": {
                 "type": "boolean"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "description": "The graph's columns in order: the `depth`s its jobs have."
               },
               "coverage": {
                 "type": [
@@ -21000,13 +21823,6 @@
                   "null"
                 ],
                 "format": "double"
-              },
-              "ignored_config": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "A workflow's pipeline: the project's `.gitlab-ci.yml` (or its CI config\npath) when the commit has one too, which the workflows replace."
               },
               "jobs": {
                 "type": "array",
@@ -21025,62 +21841,10 @@
                     "type": "null"
                   }
                 ]
-              },
-              "stages": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/StageDto"
-                },
-                "description": "Stages in order (only stages that have jobs); jobs belong to the stage\nwith their `stage_idx`."
-              },
-              "upstream": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/PipelineLink",
-                    "description": "The pipeline whose `trigger` job started this one (when the viewer may see it)."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
               }
             }
           }
         ]
-      },
-      "PipelineLink": {
-        "type": "object",
-        "required": [
-          "id",
-          "iid",
-          "project_id",
-          "project_path",
-          "status",
-          "source"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "iid": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "project_id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "project_path": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          }
-        }
       },
       "PipelineSummary": {
         "allOf": [
@@ -21090,39 +21854,22 @@
           {
             "type": "object",
             "required": [
-              "stages"
+              "columns"
             ],
             "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Each column's status, in order, for the mini graph."
+              },
               "duration": {
                 "type": [
                   "number",
                   "null"
                 ],
                 "format": "double"
-              },
-              "parent_iid": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "A child pipeline: the iid of the pipeline of this project that started it."
-              },
-              "stages": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": false,
-                  "prefixItems": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "description": "`[stage, status]` for the mini graph."
               }
             }
           }
@@ -21364,10 +22111,7 @@
         "type": "object",
         "required": [
           "project_id",
-          "ci_config_path",
           "instance_runners_enabled",
-          "default_timeout_secs",
-          "default_git_depth",
           "only_merge_if_pipeline_succeeds",
           "job_token_scope_enabled",
           "auto_cancel_redundant",
@@ -21382,17 +22126,6 @@
           "block_new_security_findings": {
             "type": "boolean",
             "description": "Merge check: no new critical or high security finding left\nundismissed."
-          },
-          "ci_config_path": {
-            "type": "string"
-          },
-          "default_git_depth": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "default_timeout_secs": {
-            "type": "integer",
-            "format": "int32"
           },
           "instance_runners_enabled": {
             "type": "boolean"
@@ -23237,7 +23970,7 @@
           "protected_only",
           "paused",
           "created_at",
-          "runner_type"
+          "registered"
         ],
         "properties": {
           "contacted_at": {
@@ -23289,11 +24022,12 @@
           "protected_only": {
             "type": "boolean"
           },
+          "registered": {
+            "type": "boolean",
+            "description": "A forgust-runner registered with the token (its key proves it on\nevery connection); until then the token is waiting to be used."
+          },
           "run_untagged": {
             "type": "boolean"
-          },
-          "runner_type": {
-            "$ref": "#/components/schemas/RunnerType"
           },
           "tags": {
             "type": "array",
@@ -23349,7 +24083,6 @@
           {
             "type": "object",
             "required": [
-              "managers",
               "can_manage",
               "status",
               "running_jobs"
@@ -23359,12 +24092,16 @@
                 "type": "boolean",
                 "description": "Whether the viewer may edit or delete it."
               },
-              "managers": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ManagerDto"
-                },
-                "description": "The machines that run it, last heard from first."
+              "machine": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MachineDto",
+                    "description": "The machine that runs it, once registered."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "running_jobs": {
                 "type": "integer",
@@ -23373,7 +24110,7 @@
               },
               "status": {
                 "type": "string",
-                "description": "`online`, `offline`, `never_contacted` or `paused`. A gitlab-runner is\nonline when it asked for jobs in the last 2 minutes; a Forgust runner\nwhile one of its machines is connected."
+                "description": "`online`, `offline`, `never_contacted` or `paused`: online while its\nmachine is connected."
               }
             }
           }
@@ -23448,14 +24185,12 @@
           }
         }
       },
-      "RunnerManager": {
+      "RunnerMachine": {
         "type": "object",
+        "description": "A runner's machine: what the forgust-runner there said of itself.",
         "required": [
-          "id",
           "runner_id",
-          "system_id",
           "version",
-          "revision",
           "platform",
           "architecture",
           "executor",
@@ -23472,7 +24207,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/HostCache",
-                "description": "Forgust runners: the caches its host keeps for jobs, as it last said."
+                "description": "The caches its host keeps for jobs, as it last said."
               },
               {
                 "type": "null"
@@ -23485,7 +24220,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "Forgust runners: when its current (or last) connection started and ended."
+            "description": "When its current (or last) connection started and ended."
           },
           "contacted_at": {
             "type": "string",
@@ -23513,44 +24248,26 @@
             "items": {
               "$ref": "#/components/schemas/ExecutorSlots"
             },
-            "description": "Forgust runners: its executors and their slots, as it last said."
-          },
-          "id": {
-            "type": "integer",
-            "format": "int64"
+            "description": "Its executors and their slots, as it last said."
           },
           "ip_address": {
             "type": "string"
           },
           "name": {
             "type": "string",
-            "description": "Forgust runners: the name in its config (the host's by default)."
+            "description": "The name in its config (the host's by default)."
           },
           "platform": {
-            "type": "string"
-          },
-          "revision": {
             "type": "string"
           },
           "runner_id": {
             "type": "integer",
             "format": "int64"
           },
-          "system_id": {
-            "type": "string"
-          },
           "version": {
             "type": "string"
           }
         }
-      },
-      "RunnerType": {
-        "type": "string",
-        "description": "Which runner software a runner is, and so which pipelines it takes.",
-        "enum": [
-          "gitlab",
-          "forgust"
-        ]
       },
       "ScanningBody": {
         "type": "object",
@@ -23715,6 +24432,13 @@
           },
           "ref": {
             "type": "string"
+          },
+          "workflow_file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The workflow file that declares it (`on: schedule` on the default\nbranch), kept in step with it; None for one made here."
           }
         }
       },
@@ -24060,6 +24784,67 @@
           }
         }
       },
+      "SelfToken": {
+        "type": "object",
+        "description": "A personal access token describing itself: what its holder may want to\ncheck (the owner's list says more: archive dates, OAuth refresh).",
+        "required": [
+          "id",
+          "user_id",
+          "name",
+          "scopes",
+          "created_at",
+          "revoked"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The last use before this request."
+          },
+          "name": {
+            "type": "string"
+          },
+          "revoked": {
+            "type": "boolean",
+            "description": "Always false: a revoked token gets a 401 here (kept for GitLab's shape)."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "token_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The secret's first characters (`fgpat-` and 8 more); None for tokens made before it was kept."
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ServerVersion": {
         "type": "object",
         "required": [
@@ -24168,6 +24953,23 @@
           "webauthn": {
             "type": "boolean",
             "description": "Security keys and passkeys work here (served over https): the sign-in\npage offers passkeys."
+          }
+        }
+      },
+      "SeverityCount": {
+        "type": "object",
+        "required": [
+          "severity",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severity": {
+            "type": "string",
+            "description": "`critical`, `high`, `medium`, `low`, `info` or `unknown`."
           }
         }
       },
@@ -24641,40 +25443,6 @@
           }
         }
       },
-      "StageDto": {
-        "type": "object",
-        "description": "A column of a pipeline's graph.",
-        "required": [
-          "idx",
-          "name"
-        ],
-        "properties": {
-          "idx": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "name": {
-            "type": "string",
-            "description": "Empty for a workflow's columns: workflows have no stages, only `needs`."
-          }
-        }
-      },
-      "StageStats": {
-        "type": "object",
-        "description": "A stage, by name: from its first job's start to its last job's end, per pipeline.",
-        "required": [
-          "stage",
-          "duration"
-        ],
-        "properties": {
-          "duration": {
-            "$ref": "#/components/schemas/Spread"
-          },
-          "stage": {
-            "type": "string"
-          }
-        }
-      },
       "StarDto": {
         "type": "object",
         "required": [
@@ -25060,7 +25828,6 @@
         "required": [
           "build_id",
           "job_name",
-          "stage",
           "total",
           "failed",
           "errored",
@@ -25102,12 +25869,28 @@
             "type": "integer",
             "format": "int32"
           },
-          "stage": {
-            "type": "string"
-          },
           "total": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "TestsElsewhere": {
+        "type": "object",
+        "required": [
+          "pipeline_iid",
+          "tests"
+        ],
+        "properties": {
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The newest pipeline with tests."
+          },
+          "tests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many of its tests are in no block."
           }
         }
       },
@@ -26042,12 +26825,6 @@
             ],
             "description": "Omit to keep the current setting (false for a new variable)."
           },
-          "raw": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
           "value": {
             "type": [
               "string",
@@ -26067,7 +26844,6 @@
           "variable_type",
           "protected",
           "masked",
-          "raw",
           "description"
         ],
         "properties": {
@@ -26081,9 +26857,6 @@
             "type": "boolean"
           },
           "protected": {
-            "type": "boolean"
-          },
-          "raw": {
             "type": "boolean"
           },
           "value": {
