@@ -2,7 +2,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
-/** KiB in each update of the example: a runner sends one every 3 seconds. */
+/** KiB in each update of the example: GitLab Runner sends one every 3 seconds. */
 const UPDATE = 4;
 /** The updates that fill a chunk of 128 KiB. */
 const UPDATES = 32;

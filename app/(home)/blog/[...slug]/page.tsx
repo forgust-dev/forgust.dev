@@ -15,7 +15,7 @@ import {
   SeekTable,
   Shrinkage,
 } from '@/components/blog/job-logs';
-import { PostCover } from '@/components/blog/post-cover';
+import { PostHeader } from '@/components/blog/post-header';
 import { PostToc } from '@/components/blog/post-toc';
 import { TrigramWindow } from '@/components/blog/trigram-window';
 import { getMDXComponents } from '@/components/mdx';
@@ -82,12 +82,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) 
         )}
       </header>
 
-      <PostCover
-        title={post.data.title}
-        tokens={post.data.cover}
-        cells={80}
-        className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56"
-      />
+      <PostHeader post={post} cells={80} className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56" />
 
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <article className="prose max-w-none min-w-0">

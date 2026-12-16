@@ -1,27 +1,28 @@
 ---
 title: Job logs 13.8× smaller
 description: Finished logs in zstd's seekable format, live logs that are only ever appended to, and job definitions stored once. What a CI job leaves on disk, and how each part of it got smaller.
-date: 2026-12-13
+date: 2026-12-16
 authors: [BlaalV8, d3vyce]
-tags: [CI/CD, Storage]
+tags: [CI/CD, Storage, Performance]
 cover: ['28', 'b5', '2f', 'fd']
+header: log-frames
 ---
 
 The log of a verbose `cargo build` of Forgust's server, 1.3 MiB of text, is stored in **about 96 KiB**: 13.8 times smaller, where gzip makes it 10.2 times smaller. Any part of it still reads without the rest. And the definition of a job, which made **84%** of its row, is now stored once for every job that shares it.
 
-Logs never expire and old jobs are never pruned, so what a job leaves behind stays for as long as its project does. A job leaves three things: its log while it runs, its log once it ends, and its row.
+A CI writes a lot and deletes little: logs never expire and old jobs are never pruned, so what a job leaves behind stays for as long as its project does. A job leaves three things: its log while it runs, its log once it ends, and its row.
 
 <LogLifecycle />
 
 ## While it runs, a row per update
 
-A runner sends its job's log every 3 seconds, whatever was printed since the last time. It used to go into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
+GitLab Runner sends its job's log every 3 seconds, whatever was printed since the last time. Until Forgust 0.5, it went into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
 
 That reads like an append, but Postgres never changes a value in place. An update writes a new version of the row, and the old one stays on disk, dead, until vacuum takes it away. A chunk filled by 32 updates of 4 KiB was written 32 times, a little longer each time: 2 MiB through [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) and the write-ahead log for 128 KiB of log.
 
 <ChunkRewrite />
 
-A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone.
+A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone. Forgust's own runner came later and sends what was printed up to five times a second, which works because an update now costs its own bytes and no more.
 
 Each update also set `contacted_at` on the job's row in `ci_builds`, the time its runner was last heard from. That column was in one of the table's indexes, so no log update could be [HOT](https://www.postgresql.org/docs/current/storage-hot.html), a _heap-only tuple_ update, the kind that stays on its page and leaves the indexes alone: each one wrote a new version of the row and an entry in every index of the table. In a development database, 16 of the table's 107 updates were HOT.
 
@@ -29,15 +30,15 @@ The index now holds the job's status alone, all that the search for silent runne
 
 ## When it ends, zstd
 
-Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was. It is now compressed, and how was settled by measuring real job logs in GitLab Runner's format, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
+Once the job ends, its log moves from Postgres to the blob store, a directory or an S3 bucket, where it stays. It used to go there as it was, though few texts repeat themselves as a build log does: the same paths, the same compiler messages, a timestamp on every line. It is now compressed, and how was settled by measuring real job logs in GitLab Runner's format, timestamps included: a verbose `cargo build` of Forgust's server, 1.3 MiB, and a `vite build` of its web UI, 63 KiB.
 
 <CompressionBars />
 
 Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends: at 80 to 110 MB/s, that costs little. It decompresses at over 2 GB/s.
 
-The best number above is not the one stored. In one piece, the cargo log is 14.9 times smaller, but a zstd stream is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
+Compressing a log is easy. Compressing it and still reading a piece from its middle is the part that matters, so the best number above is not the one stored. In one piece, the cargo log is 14.9 times smaller, but a zstd stream, like a gzip file, is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
 
-So the log is cut in frames of 1 MiB, each compressed on its own. They keep most of the gain, 13.8 against 14.9. Frames of 256 KiB would keep less, 11.9, to make reads that are cheap already a little cheaper.
+So the log is cut in frames of 1 MiB, each compressed on its own. They keep most of the gain, 13.8 against 14.9. Each frame starts from nothing, so the smaller they are, the less each can reuse of what came before it: frames of 256 KiB would keep less, 11.9, to make reads that are cheap already a little cheaper.
 
 ## A table at the end
 
@@ -65,7 +66,7 @@ A job's row in `ci_builds` held its whole definition: its scripts, its variables
 
 <RowSplit />
 
-Postgres would not compress it for us. [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) only steps in when a row is wider than about 2 KB. In that database, 149 jobs held 158 KB of definitions, about 1 KB each: rows that size are stored as written. And they held only 33 distinct ones, which take 36 KB stored once each.
+Postgres would not compress it for us. [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) only steps in when a row is wider than about 2 KB. In that database, 149 jobs held 158 KB of definitions, about 1 KB each: rows that size are stored as written. And they held only 33 distinct ones, which take 36 KB stored once each: **77% less**, and more with every pipeline whose CI config did not change.
 
 ## Stored once
 
