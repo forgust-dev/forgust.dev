@@ -162,12 +162,14 @@ export const apiSections: ApiSection[] = [
       {
         name: 'smart-view',
         title: 'Smart View',
-        description: "The map of a repository's blocks, its history, and the setting that turns it on for a project.",
+        description:
+          "The map of a repository's blocks, what the CI says of each, its history, and the setting that turns it on for a project.",
         icon: 'Boxes',
         operations: {
           'GET /projects/{id}/repository/map': 'Get the Smart View map',
           'GET /projects/{id}/repository/map/block': 'Get the block of a path',
           'GET /projects/{id}/repository/map/history': "Get the map's history",
+          'GET /projects/{id}/repository/map/ci': "Get the CI of the map's blocks",
           'GET /projects/{id}/merge_requests/{iid}/blocks': 'List the blocks a merge request changes',
           'GET /projects/{id}/smart_view': "Get a project's Smart View settings",
           'PUT /projects/{id}/smart_view': "Update a project's Smart View settings",
@@ -564,6 +566,7 @@ export const apiSections: ApiSection[] = [
           'GET /user/gpg_keys': 'List your GPG keys',
           'POST /user/gpg_keys': 'Add a GPG key',
           'GET /user/tokens': 'List your access tokens',
+          'GET /user/tokens/self': 'Get the token of this request',
           'GET /user/identities': 'List your sign-in providers',
           'GET /user/work': 'Get your work',
           'GET /user/todos': 'List your to-dos',
@@ -586,6 +589,7 @@ export const apiSections: ApiSection[] = [
           'DELETE /user/gpg_keys/{id}': 'Remove a GPG key',
           'POST /user/tokens': 'Create an access token',
           'DELETE /user/tokens/{id}': 'Revoke an access token',
+          'POST /user/tokens/{id}/remove': 'Delete a revoked or expired access token',
           'POST /user/identities/{name}/link': 'Link a sign-in provider',
           'POST /user/identities/{name}/unlink': 'Unlink a sign-in provider',
           'POST /user/two_factor/setup': 'Set up two-factor authentication',
