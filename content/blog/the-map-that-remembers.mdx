@@ -1,7 +1,7 @@
 ---
 title: The map that remembers
 description: Each commit of the default branch read once, without a working copy, and what it changed to the map kept as a chapter. Renames followed, merges told by the commits that made them, reverts left out. How the Smart View knows since when each link is there, and who made it.
-date: 2026-12-16
+date: 2026-12-19
 authors: [BlaalV8, d3vyce]
 tags: [Smart View]
 cover: ['~', '»', '-', '+']
@@ -46,6 +46,21 @@ A chapter comes to its merge request by the merge's SHA. A squashed merge reques
 ## A change that came and went
 
 A revert puts things back, and a change that came and went tells nothing of the map. assay checks whether a chapter puts back exactly what an earlier one changed. The Smart View then leaves out a commit named `Revert "…"` together with the chapter it undid, the web app of the test history. The revert of a revert stays: it is what made the change for good.
+
+## What the map does not draw
+
+An API that loses an operation, or a table that loses a column, changes no block and no link. The next release reads them all the same, commit after commit, as [the first post](/blog/how-the-smart-view-maps-a-repository) says, and `assay history` tells them under a `~`. Here is what it says of the pull request that took GitLab Runner out of Forgust, its longest lines cut:
+
+```
+2026-12-15  63f610be65  feat!: remove gitlab-runner support (#196)
+  - forgust-ci-config (rust, library)
+  + runner runs image-forgust-runner
+  - forgust-server uses forgust-ci-config
+  ~ the API web/openapi.json: removes schema ManagerDto, schema PipelineLink, … (read by forgust-web)
+  ~ the migrations crates/forgust-db/migrations: drops the column ci_pipelines.auto_cancel; … (run by forgust-db)
+```
+
+A commit that changes only those is left out of the timeline, which shows the map. The merge request that brought it tells them, even once merged.
 
 ## Read once, kept by Forgust
 
