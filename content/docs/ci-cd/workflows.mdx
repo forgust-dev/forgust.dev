@@ -232,7 +232,7 @@ Lines a step prints are read as commands: `::add-mask::VALUE` masks a value for 
 
 ## Variables
 
-Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`...), then the workflow's and the job's `env`, then the project's CI variables, then the pipeline's; a step's `env` comes last and wins. A file variable is written to a file only the steps' user can read, and the variable holds its path.
+Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`...), then the workflow's and the job's `env`, then the [CI variables](/docs/ci-cd/variables-and-secrets) of the project's groups and of the project, then the pipeline's; a step's `env` comes last and wins. A file variable is written to a file only the steps' user can read, and the variable holds its path.
 
 ## Coming from GitLab CI
 

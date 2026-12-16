@@ -1,31 +1,55 @@
 ---
 title: Dependency updates
-description: Built-in Renovate, no bot account or token to set up.
+description: Built-in Renovate, no bot account, token or pipeline to set up.
 icon: RefreshCw
+published: true
 ---
 
-Projects turn on *Dependency updates* and Forgust runs [Renovate](https://docs.renovatebot.com/) as a CI job, with a bot of the project.
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+A project that turns on **Dependency updates** gets merge requests that update its dependencies: Forgust runs [Renovate](https://docs.renovatebot.com/) for it, as a bot member of the project, on the instance's runners.
 
 ## Turning it on for a project
 
+**Settings > Automation > Dependency updates**, by a Maintainer:
 
+- **Open merge requests that update dependencies**: the switch.
+- **Runs**: every hour, 6 hours, 12 hours, day (default) or week.
+- **Configuration**: **First, a merge request that adds renovate.json** (default), which Renovate's updates wait for, or **Renovate's defaults, no config file needed**.
+
+The first run starts within a minute. The section then shows the bot, the Renovate image, the last run and its pipeline, the next run, and **Run now**.
+
+Runs also come earlier: within 10 minutes of a push to the default branch, and within a minute of a box ticked in the bot's **Dependency Dashboard** issue or in one of its merge requests. A project has one run at a time.
+
+Turned off, a run in progress is canceled and the bot leaves the project; its merge requests stay.
+
+### For a whole group
+
+A group's **Settings > Dependency updates** turns it on for the group's projects that never chose, and for its new projects: daily, with the onboarding merge request. Each project can still turn it off.
+
+## How it runs
+
+Each run is a pipeline named **Renovate**, on the default branch, that the pipeline list marks as dependency updates.
+
+- **The bot**: `@renovate-bot-<id>`, named Renovate, a Developer of the project. It opens the merge requests and the Dependency Dashboard issue.
+- **Its token**: made for the run, scoped to the one project, and revoked when the pipeline ends.
+- **Runners**: the instance's runners only, even when the project doesn't use them; none of the project's CI variables are passed.
+- **Security**: Renovate opens the merge requests that fix vulnerable dependencies first, outside the schedule. A dependency finding of security scanning links to the Renovate merge request that fixes it.
+
+## Private registries
+
+Renovate reaches the instance's container registry on its own. For another private registry, **Add a registry** under **Private registries**, in the project's section: its **Host**, **Type** (docker, npm, maven, pypi... or any), **Username** and **Password or token**, stored encrypted and never shown again. An administrator adds the instance's own, for every project; a project's rule wins for the same host. Up to 50 of each.
 
 ## Instance settings
 
-The `[renovate]` section: `image`, `tags`, `max_concurrent`, `timeout_secs`.
+**Admin > Dependency updates**, over the [`[renovate]`](/docs/configuration/options#renovate) section of the configuration:
 
-## Onboarding configuration
-
-`onboarding_config`.
-
-## Changelogs from github.com
-
-`github_com_token`, a token with no scopes.
-
-## Extra environment
-
-`[renovate.extra_env]`: shown in the job, no secrets.
+| Setting | |
+| --- | --- |
+| **Offer dependency updates to projects** | `enabled` |
+| **Renovate image** | `image`: the version Forgust is tested with by default |
+| **Runner tags** | `tags`: empty, any instance runner taking untagged jobs |
+| **Runs at once** | `max_concurrent`, across the instance: projects that are due wait their turn |
+| **Timeout** | `timeout_secs`, also the run token's lifetime |
+| **Image pull credentials** | For a Renovate image in a private registry |
+| **Onboarding config** | `onboarding_config`: the `renovate.json` the onboarding merge request adds |
+| **More variables** | `extra_env`: shown in the job, so no secrets |
+| **github.com token** | `github_com_token`, for changelogs from github.com: a token with no scopes |

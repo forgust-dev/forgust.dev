@@ -1,27 +1,83 @@
 ---
 title: Container registry
-description: A built-in OCI registry at /v2/.
+description: A container registry for each project, served at /v2/ on Forgust's own host.
 icon: Container
+published: true
 ---
 
-Each project has a container registry, served at `/v2/` on the host of `external_url`.
+Each project has a container registry, served at `/v2/` on the host of [`server.external_url`](/docs/configuration/options#server). It speaks the OCI distribution API: Docker and OCI manifests, multi-arch indexes, and referrers.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+## Image names
+
+An image is named after its project, lowercase: `git.example.com/acme/shop`, or under it, up to four more levels: `git.example.com/acme/shop/api`, `git.example.com/acme/shop/api/worker`. Tags follow Docker's rules: letters, digits, `_`, `.` and `-`, up to 128 characters.
 
 ## Pushing and pulling images
 
-`docker login`, tags, CI usage.
+**Deploy > Container registry** gives the commands:
 
-## Configuration
+```bash
+docker login git.example.com
+docker build -t git.example.com/acme/shop:1.0 .
+docker push git.example.com/acme/shop:1.0
+```
 
-The `[registry]` section: `enabled`, `max_blob_bytes`, `token_ttl_secs`.
+Sign in with:
 
-## TLS
+- **Your username and a personal access token**: one with `read_repository` (or `read_api`, `api`) pulls, one with `write_repository` (or `api`) pushes. Project and group access tokens work the same way.
+- **Your password**, only while two-factor authentication is off.
+- **A deploy token**, with its own username: `read_registry` pulls, `write_registry` pushes.
 
-Docker speaks plain HTTP only to `localhost`: serve Forgust over TLS.
+Pulling takes the right to read the project's code (Reporter, or anyone for a public project); pushing and deleting tags take Developer. An archived project's registry is read-only.
+
+<Callout type="warn" title="HTTPS">
+  Docker talks plain HTTP only to `localhost`: serve Forgust over HTTPS (see [Reverse proxy](/docs/deployment/reverse-proxy)), or list its address in the Docker daemon's `insecure-registries`.
+</Callout>
+
+## From CI
+
+Jobs get the registry's address and credentials:
+
+| Variable | |
+| --- | --- |
+| `CI_REGISTRY` | The registry's host, `git.example.com` |
+| `CI_REGISTRY_IMAGE` | The project's image, `git.example.com/acme/shop` |
+| `CI_REGISTRY_USER` | `gitlab-ci-token` |
+| `CI_REGISTRY_PASSWORD` | The job's token, masked |
+
+The job's token pushes to its own project's registry, when the job's user is a Developer, and pulls from it and from the projects whose job token settings allow the project. A job's image, its services' and its functions' images in Forgust's registry are pulled with it: no credentials to set up. For another private registry, add a CI variable `DOCKER_AUTH_CONFIG` holding Docker's `config.json`.
+
+Jobs run unprivileged, with no Docker daemon inside: build and push images with a tool that needs none.
+
+## The registry page
+
+**Deploy > Container registry** lists the project's images with their tags and sizes. A tag shows its digest and age; anyone who may push can delete it, and Maintainers can delete a whole image with its tags.
 
 ## Cleaning up
 
-Deleting tags and storage.
+The **Cleanup policy**, set by Maintainers on the same page, runs every day and removes the tags you no longer need:
+
+| Setting | Default | |
+| --- | --- | --- |
+| **Clean up tags every day** | off | |
+| **Keep the newest** | `10` | Tags of each image always kept (empty: no minimum) |
+| **Remove tags older than, in days** | `90` | Empty: any age |
+| **Tags that may be removed** | `.*` | A regular expression over the whole tag |
+| **Tags always kept** | empty | E.g. `main\|stable\|v\d+\.\d+\.\d+` |
+
+`latest` is always kept. **Run now** applies the policy at once.
+
+Garbage collection needs no command: untagged manifests nothing refers to go after an hour, and layers nothing refers to after a day.
+
+## Storage
+
+Layers go to Forgust's [blob storage](/docs/configuration/options#blobs), on disk or in an S3 bucket, and count in the project's storage quota: a full quota refuses new pushes. [Backups](/docs/deployment/upgrading#before-you-upgrade) don't hold them.
+
+## Settings
+
+The [`[registry]`](/docs/configuration/options#registry) section:
+
+| Key | Default | |
+| --- | --- | --- |
+| `enabled` | `true` | Off, `/v2/` answers 404 |
+| `max_blob_bytes` | 10 GiB | Largest layer accepted |
+| `token_ttl_secs` | `900` | Lifetime of the tokens `docker login` gets |
