@@ -1,0 +1,131 @@
+---
+title: How the Smart View maps a repository
+description: Blocks found in manifests, each file given to the deepest root that holds it, links read where they are declared and guesses kept apart. What assay reads to draw the map of any repository, and what it leaves alone.
+date: 2026-12-17
+authors: [BlaalV8, d3vyce]
+tags: [Smart View]
+cover: [uses, builds, runs, calls]
+---
+
+Arriving in a repository, the first questions are the same everywhere: **what are the pieces, and who do I ask?** The Smart View answers both on one page. It draws the repository as blocks, the parts that are built, run or deployed apart, with the links between them and the people who know each one.
+
+This post is about the pieces: how the Smart View finds them, and what joins them. The people get a post of their own. Here is Forgust's own repository, as the Smart View draws it:
+
+<LiveMap />
+
+At 0.12.0, that map holds **28 blocks**, 13 Rust crates, 2 npm packages, 4 images, 7 compose services, a database schema and the CI, joined by **26 links**. To draw it, assay, the engine behind the Smart View, read the text of **32 files out of 1,705**: manifests, Dockerfiles, compose files and CI workflows. It did not open a single source file.
+
+## Manifests, not code
+
+Code says what a program does. Whether it is a piece of its own, what it is built from, what runs it: that is written in the files that build, run and deploy it. A `Cargo.toml` with a `[package]` is a crate, a `Dockerfile` is an image, a service in a compose file is something that runs. Those files are made to be read by tools, they are small, and they mean the same in every repository.
+
+So the map is drawn from manifests, and nothing else:
+
+| Block                                                  | Found from                                                                                                               |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `rust`, `node`, `python`, `go`                         | a `Cargo.toml` with a `[package]`, a `package.json` but a workspace's root, a `pyproject.toml` or `setup.py`, a `go.mod` |
+| `migrations`                                           | a `migrations` folder, or Rails' `db/migrate`                                                                            |
+| `docker`                                               | a `Dockerfile` or a `Containerfile`                                                                                      |
+| `service`                                              | a service of a compose file, but one of a test stack                                                                     |
+| `helm`, `kubernetes`, `ansible`, `terraform`, `pulumi` | a chart, a Kustomize folder or a folder of manifests, a role, a module, a project                                        |
+| `ci`, `docs`                                           | `.gitlab-ci.yml`, workflows and other CI configurations; the top-level `docs/` folder                                    |
+
+The rest of this post follows a small repository, the one assay's own tests write and map: a Cargo workspace, an npm one, a database schema, two images, three compose services, a GitLab CI and an `assay.toml`. Every block and link below is one its tests check.
+
+<RepoFiles />
+
+Fourteen of its 24 files are read to draw it. The others are only counted, by their path, for the block they fall in and its languages. One is left out altogether: a `Cargo.toml` under `tests/fixtures/` is test data that looks like a project. Examples are left out the same way, and so is others' code, under `vendor/` or `node_modules/`. In Forgust, that rule leaves out 934 files, almost all of them the query cache sqlx generates in `.sqlx`.
+
+And since only those few files matter, assay can map a repository without a working copy: from the list of its paths and the text of what it reads, which a forge holds already.
+
+## Which block a file is in
+
+A block has roots: the folders, or files, whose files are its own. A crate's root is its folder, an image's its Dockerfile. Roots nest: the schema's `crates/core/migrations` is inside the crate's `crates/core`. A file belongs to the block with the **deepest root** that holds it, so the migrations go to the schema, and the rest of the folder to the crate.
+
+Finding it takes a few lookups, not a search. The path is walked up, a folder at a time, and the first folder that is a root is the answer:
+
+<RootWalk />
+
+A block whose root is inside another's names it as its parent, and the Smart View shows the schema as part of its crate. A file under no root at all, a README, the workspace's own `Cargo.toml`, the compose file, is counted apart, in no block: in Forgust, 145 of them.
+
+## Links, where they are declared
+
+A link goes from the block that needs to the block it needs, and carries the file that says so. Most are written in the manifests already, in a form that leaves no doubt: a dependency on another package of the repository, by its path or through the workspace; what an image copies and builds; the image a service runs.
+
+<ManifestLinks />
+
+Two rules keep the links to what the code needs to run. Dev-dependencies are left out: `test-kit` is what `api` is tested with, not what it runs with. And an image built from a whole workspace is linked only to what its `cargo build -p` or `--bin` names. The Dockerfile copies three crates but builds one: the others are there for the workspace to resolve, and `api → core` already says that what it builds needs `core`.
+
+## Guesses, kept apart
+
+Some links are written nowhere. A web front end calls its API over HTTP, a service reaches its database at an address in its environment: calls made at run time cannot be read reliably from code. A compose file often names them anyway, in a URL.
+
+<ComposeGuess />
+
+When a service's environment names another service as a host, in an address or as the whole value of a host variable, assay adds a `connects` link, marked **inferred**. The rules are strict on purpose: `POSTGRES_USER=api` names a user who happens to share a service's name, and `https://web.example.com` is another host altogether. A guess is drawn dashed, and the same link declared takes its place. Forgust's map has one: its demo's compose file sets `FORGUST_EMAIL__SMTP_URL: smtp://mail:1025`, so the `forgust` service `connects` to `mail`.
+
+A block's role, what it is for, is a guess too, from its manifest. A crate that uses `axum` or `actix-web` serves an API, a package that uses React or Vite is a web front end, a package with a binary and no server is a CLI, and what others import is a library. A service's role comes from its image: `postgres` is a database, `redis` a cache, `minio` storage, `mailpit` mail.
+
+## Read for what changes
+
+The map needs nothing more. But other blocks are written against some files, and a change to one of those can break a block it does not touch. The next release of Forgust reads them too, found by their name and confirmed by their text, to say what a commit changes in them:
+
+| File                   | What is compared                                                     | Who reads it                                                               |
+| ---------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| an OpenAPI description | its operations, its schemas, their fields, the values of their enums | a block whose manifest, or whose generator's configuration, names the file |
+| a `.proto`             | its methods, its messages and enums, each field with its number      | the same: a `build.rs` that compiles it, for one                           |
+| a GraphQL schema       | its queries and mutations, its types, their fields                   | the same: a `codegen.yml` that names it, for one                           |
+| SQL migrations         | what they do to the database, taken together                         | the package that runs them                                                 |
+
+Nothing is declared here either. Forgust's web app generates its client from `openapi.json`, and the line of its `package.json` that does so makes `forgust-web` a reader of the API. The map does not draw the file: it is told when it changes.
+
+[Pull request #196](https://github.com/forgust-dev/forgust/pull/196), which took GitLab Runner out of Forgust, changes 273 files. Read this way, it takes 6 schemas and 18 fields away from the API `forgust-web` is written against, and its migrations drop 14 columns of the database and rename a table. What assay cannot read is counted rather than left out: here, one statement.
+
+## Correcting it: assay.toml
+
+Detection gets some repositories wrong in ways no rule can foresee: a helper with its own `package.json`, two crates that are one piece, a call no file mentions. An `assay.toml` at the top of the repository corrects the map, naming blocks by the ids `assay map` prints. The test repository has one:
+
+```toml
+version = 1
+
+[blocks.web]
+name = "Front"
+referents = ["@ada"]
+jobs = ["e2e-*", "web-release"]
+
+[blocks.gen]
+ignore = true
+
+[[links]]
+from = "web"
+to = "api"
+```
+
+It renames `web`, names someone to ask about it and the CI jobs that build it, says that `web/tools/gen` is no block, and declares the call no file tells: `web → api`, a `calls` link. Other keys merge a block into another, declare a block no manifest gives, take a wrong link away or confirm a guess. An unknown key is an error, not a setting silently ignored, and a correction that names a block no longer there says so.
+
+## Drawing it
+
+The map puts what needs on the left and what is needed on the right. The page `assay view` writes, the one at the top of this post, lays it out by itself, with nothing to load. Each block goes one column right of the furthest block that needs it, and a block nothing needs moves just left of what it needs rather than sitting with the first ones. Then each column is ordered by where its neighbours are, four sweeps each way, so that the links cross as little as they can. Here is the test repository's map, laid out the same way, top to bottom:
+
+<MapLayout />
+
+## In Forgust
+
+In Forgust, the Smart View page lays the same map out with ELK's layered algorithm, in the same direction, and draws a schema inside its crate. A project turns the Smart View on in its settings. From then on, each new commit of its default branch and of its open merge requests is mapped by a job of Forgust's own, on the instance's runners, running `assay report` in assay's image, and the server keeps the latest map of each. A file's page says which block it is in, a merge request lists the blocks it touches, and the Smart View says when the map it shows is behind the latest commit. What the map knows of people, and how it remembers its own history, are for the next posts.
+
+## What it does not do, yet
+
+- The **includes** of a `.gitlab-ci.yml` are not followed: their jobs come to blocks through `assay.toml`.
+- **Python and Go** packages are blocks, but their dependencies on each other are not read.
+- A chart's **templates** are not read, as they are YAML only once Helm renders them: its images come from its `values.yaml`.
+- An image deployed under **another name** than its folder's, its package's or its compose service's is not linked to what deploys it: `assay.toml` declares it.
+- A change to a field's **type** is not told yet, only a field that comes or goes. And no one is said to read a **table**: that is written in the code, which assay does not open.
+- Migrations written in **another language** than SQL, Django's, Rails' or Alembic's, are a block on the map, and not read.
+
+The engine is assay, in [`crates/forgust-assay`](https://github.com/forgust-dev/forgust/tree/v0.12.0/crates/forgust-assay), a library and a command that run on any repository, whatever its forge. In a clone of yours, its image prints the summary of the map:
+
+```sh
+docker run --rm -v "$PWD:/repo" ghcr.io/forgust-dev/forgust-assay:0.12.0
+```
+
+and from a clone of Forgust, `cargo run -p forgust-assay -- view ../your-repository --open` opens the page this post starts with, for your repository.

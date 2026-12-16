@@ -4,16 +4,58 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { AuthorList } from '@/components/blog/authors';
+import { ChunkRewrite } from '@/components/blog/chunk-rewrite';
 import { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline } from '@/components/blog/diagrams';
-import { PostCover } from '@/components/blog/post-cover';
+import { FrameWindow } from '@/components/blog/frame-window';
+import { IdentityMerge } from '@/components/blog/identity-merge';
+import {
+  CompressionBars,
+  DefinitionGrid,
+  LogLifecycle,
+  RowSplit,
+  SeekTable,
+  Shrinkage,
+} from '@/components/blog/job-logs';
+import { MapLayout } from '@/components/blog/map-layout';
+import { BusFactor, LeaveMeOut, PeoplePanel, ToShare } from '@/components/blog/people';
+import { PostHeader } from '@/components/blog/post-header';
 import { PostToc } from '@/components/blog/post-toc';
+import { ReviewerFunnel } from '@/components/blog/reviewer-funnel';
+import { RootWalk } from '@/components/blog/root-walk';
+import { ComposeGuess, LiveMap, ManifestLinks, RepoFiles } from '@/components/blog/smart-view';
 import { TrigramWindow } from '@/components/blog/trigram-window';
 import { getMDXComponents } from '@/components/mdx';
 import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
 import { appName, blogRoute } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
-const blogComponents = { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline, TrigramWindow };
+const blogComponents = {
+  BusFactor,
+  ChunkRewrite,
+  ComposeGuess,
+  CompressionBars,
+  DefinitionGrid,
+  FrameWindow,
+  IdentityMerge,
+  IncrementalIndex,
+  LatencyBars,
+  LeaveMeOut,
+  LiveMap,
+  LogLifecycle,
+  ManifestLinks,
+  MapLayout,
+  PeoplePanel,
+  PostingLists,
+  RepoFiles,
+  ReviewerFunnel,
+  RootWalk,
+  RowSplit,
+  SearchPipeline,
+  SeekTable,
+  Shrinkage,
+  ToShare,
+  TrigramWindow,
+};
 
 function getPost(slug: string[]): BlogPost {
   const post = findPost(slug);
@@ -58,12 +100,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) 
         )}
       </header>
 
-      <PostCover
-        title={post.data.title}
-        tokens={post.data.cover}
-        cells={80}
-        className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56"
-      />
+      <PostHeader post={post} cells={80} className="mt-10 h-40 rounded-2xl border border-fd-border sm:h-56" />
 
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <article className="prose max-w-none min-w-0">
