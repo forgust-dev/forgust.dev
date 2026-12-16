@@ -1,7 +1,7 @@
 ---
 title: People to ask, not a ranking
 description: Who changed each block within the year, who reviewed it, who is named for it. How the Smart View finds the people to ask, suggests reviewers and points at what only one person knows, without scoring anyone.
-date: 2026-12-15
+date: 2026-12-18
 authors: [BlaalV8, d3vyce]
 tags: [Smart View]
 cover: ['1/5', share, review, ask]
@@ -39,7 +39,7 @@ Who is named comes first, with their commits or reviews when they made some, the
 
 ## One person, or two
 
-One number is worth reading off the history: how many people know a block well. The **bus factor** of a block counts the people who made at least a fifth of its commits in the year. At 1, one person knows it.
+One number is worth reading off the history: how many people know a block well. The **bus factor** of a block counts the people who made at least a fifth of its commits in the year. At 1, one person knows it. At 0, it is the opposite: six people or more share it, and none of them made a fifth. 0.12.0 takes that for one person as well; the next release puts it right.
 
 <BusFactor />
 
@@ -54,6 +54,8 @@ A merge request lists the blocks it changes, the most changed first, and who kno
 <ReviewerFunnel />
 
 Block after block, it goes through who is named for it, then who reviewed it, then who changed it, and suggests the first two who could be asked: five in all, at most. A group is not someone to ask, and neither is the author, someone asked already, a bot, an account no longer active or anyone below Reporter on the project. A name weighed once is not weighed again for the next block. Whoever can edit the merge request asks them all with one button.
+
+The next release also looks past the blocks a merge request changes. When it takes something away from a file other blocks are written against, an operation of an API or a field of a type, its page names each block that reads that file, what it loses and who knows it, with a button to ask them to review. They did not change anything, and they are the ones who can say what would break.
 
 ## To share
 

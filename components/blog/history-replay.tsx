@@ -347,6 +347,7 @@ export function HistoryReplay() {
       <div className="space-y-5 p-5 sm:p-6">
         <div className="relative h-10" aria-hidden>
           <svg
+            aria-hidden="true"
             className="absolute inset-0 size-full overflow-visible text-fd-border"
             viewBox="0 0 100 40"
             preserveAspectRatio="none"
