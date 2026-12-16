@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 
 // a number and its unit on one line
 const lifecycle = [
-  { icon: Server, title: 'Runner', body: 'sends the log every 3 s' },
+  { icon: Server, title: 'Runner', body: 'sends the log as it runs' },
   { icon: Database, title: 'Postgres', body: 'a row per update' },
   { icon: Archive, title: 'zstd -9', body: 'once, when the job ends' },
   { icon: HardDrive, title: 'Blob store', body: 'frames of 1 MiB, a table' },

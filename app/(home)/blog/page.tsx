@@ -2,7 +2,7 @@ import { ArrowRight, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuthorLine } from '@/components/blog/authors';
-import { PostCover } from '@/components/blog/post-cover';
+import { PostHeader } from '@/components/blog/post-header';
 import { TagFilter } from '@/components/blog/tag-filter';
 import { type BlogPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
 
@@ -72,7 +72,7 @@ function Card({ post, latest }: { post: BlogPost; latest: boolean }) {
       href={post.url}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-fd-border bg-fd-card transition-colors hover:border-brand/50"
     >
-      <PostCover title={post.data.title} tokens={post.data.cover} className="h-48 border-b border-fd-border sm:h-56" />
+      <PostHeader post={post} className="h-48 border-b border-fd-border sm:h-56" />
       <div className="flex flex-1 flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center gap-2">
           {latest && (

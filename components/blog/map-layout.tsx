@@ -40,7 +40,7 @@ for (const id of graph) rows[used.indexOf(layer.get(id) ?? 0)].push(id);
 // each row ordered by where its neighbours are, a few sweeps each way
 const slot = new Map<string, number>();
 const settle = () => {
-  for (const row of rows) row.forEach((id, i) => slot.set(id, i - (row.length - 1) / 2));
+  for (const row of rows) for (const [i, id] of row.entries()) slot.set(id, i - (row.length - 1) / 2);
 };
 settle();
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
