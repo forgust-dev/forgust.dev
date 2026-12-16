@@ -92,6 +92,7 @@ const SHOTS = [
   ['pipelines', `${P}/-/pipelines`],
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`, { open: 'Timings' }],
+  ['environments', `${P}/-/environments`],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
