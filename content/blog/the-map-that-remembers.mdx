@@ -1,0 +1,87 @@
+---
+title: The map that remembers
+description: Each commit of the default branch read once, without a working copy, and what it changed to the map kept as a chapter. Renames followed, merges told by the commits that made them, reverts left out. How the Smart View knows since when each link is there, and who made it.
+date: 2026-12-19
+authors: [BlaalV8, d3vyce]
+tags: [Smart View]
+cover: ['~', '»', '-', '+']
+---
+
+A map tells what a repository is made of today. Ask since when one service calls another, who added it, or why, and it has no answer. Git has all of them, spread over thousands of commits. So the Smart View reads the history once, commit after commit, and remembers what each one changed to the map. This is the third post on the Smart View, after [the pieces](/blog/how-the-smart-view-maps-a-repository) and [the people](/blog/people-to-ask-not-a-ranking).
+
+Forgust's own map is a fair example. From 0.8.0 to 0.11.0, sixty commits went by and it stayed as it was: 22 blocks, 17 links. Then, on December 9, two pull requests gave Forgust its own runner and the workflows it runs, and the map took six blocks and nine links. In the Smart View, each of them says which commit made it, when, who, and through which merge request.
+
+## Replaying a branch
+
+assay rebuilds the history of the default branch from git alone, without a working copy. `git log --first-parent --raw` lists each commit with the files it changes, and `git cat-file --batch` gives the text of those assay reads: the manifests. The files are carried from one commit to the next, and each commit that could change the map is mapped, as a working copy of it would be. Each map is then compared with the one before: the blocks and links that came, those that went, a block renamed or turned into another kind.
+
+Here is the history assay's tests write, replayed a commit at a time:
+
+<HistoryReplay />
+
+## Most commits change nothing
+
+A commit that adds no file, removes none and changes no file assay reads cannot change the map, so it is not even mapped. One that does is mapped, and most of the time the map comes out as it was. Here is Forgust's main branch from 0.8.0 to 0.12.0:
+
+<ForgustStrip />
+
+Of these 76 commits, 55 were mapped: a dependency bump changes a `Cargo.toml` or a `package.json`, a feature adds files. Two changed the map, three days before the release that shipped them. On a public monorepo of seven years and 3,592 commits, 41 % are mapped, in about a minute, and 54 change the map: its biggest chapters are its real turning points.
+
+A long history is read back to its latest 2,000 commits that could change the map. What came before is not told: the history starts from the map as it was then, and says so.
+
+## The same block, another name
+
+Two maps compared by their ids alone would tell a rename as a block removed and another added, its links with them. So the blocks that went and those that came are matched first. Of the same kind, found in the same manifest or holding the same folders, two of them are one block, renamed, and its links follow it. A service shares its compose file with others: it is the same one when it runs the same image.
+
+<SameBlock />
+
+A block that keeps its id and changes kind is told as such: a crate rewritten in Go is still that block. Its role is another matter. A role is a guess from its manifest, and it comes and goes with the tooling: its changes are not told.
+
+## Merges, told by the commits that made them
+
+Along first parents, a merge brings all the work of its branch at once, and a release merged into the main branch would stand for a month of it. So when a merge changes the map, assay walks the commits of its branch, up to 300 maps of them, and gives each change to the first commit that made it. In the test history, the worker's two chapters are Bob's commits, dated by the merge: that is when they reached the branch. What none of them made, a conflict resolved in the merge itself, say, stays the merge's.
+
+A chapter comes to its merge request by the merge's SHA. A squashed merge request is the commit itself, a merged one is the merge that brought it. Never by the `(#123)` of a commit's message, which may be another repository's.
+
+## A change that came and went
+
+A revert puts things back, and a change that came and went tells nothing of the map. assay checks whether a chapter puts back exactly what an earlier one changed. The Smart View then leaves out a commit named `Revert "…"` together with the chapter it undid, the web app of the test history. The revert of a revert stays: it is what made the change for good.
+
+## What the map does not draw
+
+An API that loses an operation, or a table that loses a column, changes no block and no link. The next release reads them all the same, commit after commit, as [the first post](/blog/how-the-smart-view-maps-a-repository) says, and `assay history` tells them under a `~`. Here is what it says of the pull request that took GitLab Runner out of Forgust, its longest lines cut:
+
+```
+2026-12-15  63f610be65  d3vyce: feat!: remove gitlab-runner support: … (#196)
+  - forgust-ci-config (rust, library)
+  + runner runs image-forgust-runner
+  - forgust-server uses forgust-ci-config
+  ~ the API web/openapi.json: removes schema ManagerDto, … (read by forgust-web)
+  ~ the migrations crates/forgust-db/migrations: drops … (run by forgust-db)
+```
+
+A commit that changes only those is left out of the timeline, which shows the map. The merge request that brought it tells them, even once merged.
+
+## Read once, kept by Forgust
+
+When a project turns the Smart View on, the job that maps its default branch reads the history too: `assay report --history`, on a full clone. The server keeps it apart from the maps, a chapter a row. Each job after reads on from the last commit kept, with `--since`, and the server adds what it read to the rest. A branch rewritten, or another default branch, is read again from the start, and a project that turns the Smart View off forgets it.
+
+An import brings it as well. When a project comes from GitHub, GitLab or Gitea, **Map it in the Smart View** is checked by default: the first map reads the whole history, and each change comes with the merge request that made it, under the number it had there.
+
+## What the Smart View does with it
+
+The bar of the Smart View says how many changes the history holds, and since when. A click opens it on a timeline: a dot for each chapter, bigger as it changed more, the five biggest named and the releases marked. Every block that ever was keeps one place on the map. A chapter fades in what it brought, leaves faded what it took away, and says in words what it changed, with its merge request, the first paragraph of its description and how many comments it had. The history also plays, a chapter every 1.4 seconds.
+
+Each block has its own history, and each of its links says since when it is there:
+
+<BlockStory />
+
+The first time a browser opens a project's Smart View, it tells the story in a line: from how many blocks to how many, in how many changes, by how many people, with a button to watch the map grow. After that, it says what changed since the last visit. And a merged merge request keeps its map changes once its own map is gone: the history has them.
+
+## What it does not do, yet
+
+- A merge request merged by **fast-forward** is linked to its last commit only: the commits before it are told without it.
+- Only the **default branch** has a history. A merge request says what it changes to the map, not how it got there.
+- A **role** that changes is not told, and a history past **2,000 commits** that could change the map starts from the map as it was.
+
+The history is assay's too, in [`history.rs`](https://github.com/forgust-dev/forgust/blob/v0.12.0/crates/forgust-assay/src/history.rs). In a clone of any repository, `assay history` prints it, oldest first, `--since` a commit and up to `--max` maps, or as JSON with `--json`.
