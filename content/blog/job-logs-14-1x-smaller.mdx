@@ -58,7 +58,7 @@ Wherever a read of 1 MiB starts, it decompresses 2 MiB at most. The raw view, wh
 
 A log is archived 2 seconds after its job ends, which lets the runner's last update land, and the CI sweep, every minute, picks up any log that was missed. It is compressed and written to the blob store first. Then, in one transaction, the job's row is locked and the log's size compared with what was compressed. If bytes came in between, nothing is changed and the next sweep tries again. Otherwise the log's artifact is recorded, the job marked archived and its rows in Postgres deleted, all at once: a reader finds the log in one place or the other, never in neither.
 
-A log that compression would not shrink, a few bytes, is stored as it is, and its artifact says so. The artifact also counts the size stored, so the storage pages and quotas show what the blob store holds, not the text it stands for. Logs archived before Forgust 0.5 have no artifact: they stay where they were, raw, and read as before.
+A log that compression would not shrink, a few bytes, is stored as it is, and its artifact says so. The artifact also counts the size stored, so the storage pages and quotas show what the blob store holds, not the text it stands for.
 
 ## 84% of a row
 
@@ -92,7 +92,6 @@ The two logs measured already differ, 14.1 and 5.6 times smaller, and how much d
 
 ## What it does not do, yet
 
-- Logs archived before **Forgust 0.5** stay as they were: read as before, never compressed.
 - Definitions are shared **within a project**, not across projects. Two projects with the same CI config store it twice, and a project's definitions go with it.
 - A job whose `env:` or script reads the commit or its branch when the pipeline is created, as `${{ github.sha }}` or `${{ github.ref_name }}` do, gets **a definition per commit**. `$GITHUB_SHA` and `$GITHUB_REF_NAME`, set when the job is sent to its runner, leave it shared.
 
