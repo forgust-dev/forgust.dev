@@ -142,7 +142,7 @@ Switches for behaviours that are off by default for safety, or on for compatibil
 
 ## `[ci]`
 
-Pipelines: how runners are polled, and how much artifacts and job logs may take.
+Pipelines: where Forgust runners connect from, where `uses:` steps come from, and how much artifacts and job logs may take.
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -232,14 +232,14 @@ An administrator can change these in **Admin > Security scanning**: a key saved 
 
 ## `[smart_view]`
 
-The Smart View: a project that turns it on has each new commit of its default branch and of its open merge requests mapped by a job on the instance's runners. Nothing leaves the instance, and only the latest map of each is kept.
+The Smart View: a project that turns it on has each new commit of its default branch and of its open merge requests mapped by the server, in a process of its own. Nothing leaves the instance, and only the latest map of each is kept.
 
 An administrator can change these in **Admin > Smart View**, and it saves all of these at once: after a first save there, the file and the environment no longer apply to them, except `image` while none is set there.
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `enabled` | `true` | Whether projects may turn on the Smart View.<br/>`FORGUST_SMART_VIEW__ENABLED` |
-| `timeout_secs` | `600` | The mapping job's timeout.<br/>`FORGUST_SMART_VIEW__TIMEOUT_SECS` |
+| `timeout_secs` | `600` | How long one commit's map may take before its process is stopped.<br/>`FORGUST_SMART_VIEW__TIMEOUT_SECS` |
 | `memory_mb` | `2048` | The most memory that process may take, in MiB.<br/>`FORGUST_SMART_VIEW__MEMORY_MB` |
 
 ## `[install_card]`
