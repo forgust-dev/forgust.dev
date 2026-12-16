@@ -114,15 +114,16 @@
   }
 
   /* the lists of files of each trigram fill in row after row, then the files in all of them
-     (components/blog/diagrams.tsx) */
-  [data-reveal] .posting-cell {
+     (components/blog/diagrams.tsx); the cells of other figures of the blog the same way, each after
+     its `--cell-delay` (`.reveal-cell`) */
+  [data-reveal] :is(.posting-cell, .reveal-cell) {
     transition:
       opacity 0.4s ease,
       transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
     transition-delay: calc(300ms + var(--cell-delay, 0ms));
   }
 
-  [data-reveal="hidden"] .posting-cell {
+  [data-reveal="hidden"] :is(.posting-cell, .reveal-cell) {
     opacity: 0;
     transform: scale(0.6);
   }
@@ -132,7 +133,7 @@
 @media print {
   [data-reveal],
   [data-reveal] .bar-fill,
-  [data-reveal] .posting-cell {
+  [data-reveal] :is(.posting-cell, .reveal-cell) {
     opacity: 1;
     transform: none;
   }

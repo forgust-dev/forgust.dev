@@ -24,6 +24,8 @@ const posts = defineCollections({
     tags: z.array(z.string()).default([]),
     /** Words lit in the brand colour on the cover (components/blog/post-cover.tsx). */
     cover: z.array(z.string()).max(maxCoverWords).default([]),
+    /** A header of its own, by name (components/blog/post-header.tsx), in place of the cover. */
+    header: z.string().optional(),
   }),
 });
 
