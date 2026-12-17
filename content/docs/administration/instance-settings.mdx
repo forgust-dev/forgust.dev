@@ -16,7 +16,16 @@ A message to everyone.
 
 ## Sign-up and sign-in
 
+**Admin > Settings > Sign-in** turns off sign-in with a password or a passkey, for an instance that
+signs in through its [OIDC providers](/docs/configuration/authentication#oidc-providers) alone. A second
+factor still applies after the provider. Passwords stop working, on the web and over Git (access tokens
+keep working), and so do sign-up and reset links; whoever has no linked provider cannot sign in until an
+administrator links one.
 
+It turns off only while an administrator signs in through a provider (linked under **Your settings >
+Password & 2FA**), and Forgust then keeps the last such administrator from losing their rights, their
+access or their provider. Should the provider fail, `forgust admin local-sign-in on` on the server turns
+it back on (see the [command line](/docs/reference/cli#forgust-admin-local-sign-in)).
 
 ## Session policy
 

@@ -16,6 +16,7 @@ forgust [--config FILE] <COMMAND>
 | `forgust serve` | Run the server, with the roles in `server.roles`. |
 | `forgust migrate` | Apply database migrations and exit. |
 | `forgust admin create-user` | Create a user (the first administrator, typically). |
+| `forgust admin local-sign-in on\|off` | Turn password and passkey sign-in on or off (**Admin > Settings > Sign-in**): `on` lets administrators back in when their provider cannot. |
 | `forgust backup --output DIR` | Back up the database and all repositories into a new directory under `DIR`. |
 | `forgust restore --input DIR` | Restore a backup into an empty database and repositories directory. |
 | `forgust config` | Print the effective configuration. |
@@ -35,3 +36,13 @@ forgust admin create-user --username alice --email alice@example.com --admin
 | `--email` | The email address. |
 | `--password` | The password; or `FORGUST_ADMIN_PASSWORD`. |
 | `--admin` | Make the user an administrator. |
+
+## `forgust admin local-sign-in`
+
+```bash
+forgust admin local-sign-in on
+```
+
+Turns password and passkey sign-in back on, for when the sign-in provider fails while the instance
+signs in through it alone. `off` turns it off without the check **Admin > Settings** makes, that an
+administrator signs in through a provider.

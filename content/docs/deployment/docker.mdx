@@ -103,7 +103,7 @@ Every key, `s3_allow_http` for an endpoint without TLS included, is in [`[blobs]
 
 ## The first administrator
 
-While the instance has no user, each start prints a one-time setup link (`docker compose logs forgust | grep setup`) to the page that creates the first administrator. Or, without a browser:
+While the instance has no user, each start prints a one-time setup link (`docker compose logs forgust | grep setup`) to the page that creates the first administrator, with a password or through an [OIDC provider](/docs/configuration/authentication#oidc-providers). Or, without a browser:
 
 ```bash
 docker compose exec forgust forgust admin create-user --admin \
