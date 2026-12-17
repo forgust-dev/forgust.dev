@@ -74,7 +74,7 @@ Push it: the pipeline starts, and its job's log follows live under the project's
 ## Bring your team
 
 - **Create their accounts** in **Admin > Users**: username, email, and an initial password to give them (none for an account that only signs in through your company's sign-in).
-- **Or let them sign in with your company's account**: an OpenID Connect provider (Keycloak, Authentik, Okta, Google...) in [`[oidc.<name>]`](/docs/configuration/options#oidcname), with `auto_create = true` to make their account at their first sign-in.
+- **Or let them sign in with your company's account**: an OpenID Connect provider (Keycloak, Authentik, Okta, Google...) in [`[oidc.<name>]`](/docs/configuration/options#oidcname), with `auto_create = true` to make their account at their first sign-in. Once you sign in through it too, **Admin > Settings > Sign-in** can turn passwords off, for that provider alone.
 
 Then add them to the organization, under its **Members**, with a role: **Guest**, **Reporter**, **Developer**, **Maintainer** or **Owner**. A member of an organization is a member of all its projects.
 

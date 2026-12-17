@@ -29,6 +29,16 @@ Bound to the host of `server.external_url`, which must be https (or `localhost`)
 
 `allowed_groups`, `admin_groups`, `groups_claim`, `sync_profile`.
 
+While the instance has no account, a provider with `auto_create = true` and `admin_groups` is offered on
+the welcome page: the first person to sign in through it who is in one of those groups becomes the first
+administrator, without a password. The setup link from the server log offers every provider too, whatever
+their `auto_create` and `admin_groups`: the link's token is what lets that sign-in in.
+
+## Providers alone
+
+Password and passkey sign-in can be turned off, in **Admin > Settings > Sign-in**: see
+[instance settings](/docs/administration/instance-settings#sign-up-and-sign-in).
+
 ## The secret key
 
 `security.secret_key`, generated into `<data_dir>/secret.key`: back it up.

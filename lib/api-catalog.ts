@@ -57,6 +57,7 @@ export const apiSections: ApiSection[] = [
           'POST /auth/stop_impersonating': 'Stop impersonating',
           'GET /setup': 'Get the setup state',
           'POST /setup': 'Create the first administrator',
+          'POST /setup/oidc/{name}': 'Start creating the first administrator through a provider',
         },
       },
     ],

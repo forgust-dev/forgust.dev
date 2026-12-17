@@ -14,6 +14,11 @@ Everything about the code itself.
 
 HTTP and SSH, tokens and keys.
 
+The SSH server offers post-quantum key exchange: `mlkem768x25519-sha256` for OpenSSH 10, `sntrup761x25519-sha512` for OpenSSH 9.0 to 9.8. It refuses
+`ssh-rsa` signatures (SHA-1, off since OpenSSH 8.8): an RSA key signs in with `rsa-sha2-256` or `-512`,
+as any recent client does. DSA keys, RSA keys under 2048 bits and unknown key types are refused, both
+when added and at sign-in; use an Ed25519 key (`ssh-keygen -t ed25519`).
+
 ## Browsing code
 
 Tree, blame, history, compare, syntax highlighting, Markdown with Mermaid, math and alerts.
