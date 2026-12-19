@@ -14,7 +14,7 @@ Docker executor, 8 jobs at once, images pulled only when missing, its default ne
 | --------- | ---------------------- | ----------------------------------------------- |
 | Forgust   | forgust-runner 0.13.1  | `.forgust/workflows/bench.yml`                  |
 | GitLab CE | gitlab-runner 19.6.2   | `.gitlab-ci.yml`                                |
-| Gitea     | act_runner 0.6.1       | `.github/workflows/bench.yml`, GitHub's actions |
+| Gitea     | gitea-runner 6.2.1     | `.github/workflows/bench.yml`, GitHub's actions |
 | Forgejo   | forgejo-runner 12.13.3 | the same                                        |
 
 Every job runs in one image, `image.Dockerfile` (Node, which GitHub-style actions need, git and

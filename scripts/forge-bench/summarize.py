@@ -13,7 +13,7 @@ VIEWS = [("repository", "Repository home, with its README"), ("file", "A 2,000-l
          ("issue", "An issue"), ("search", "Code search in the project")]
 
 # CI: each forge's runner, and the pipelines in the order shown (ci/ci.py has them)
-RUNNERS = {"forgust": "forgust-runner 0.13.1", "gitea": "act_runner 0.6.1", "forgejo": "forgejo-runner 12.13.3",
+RUNNERS = {"forgust": "forgust-runner 0.13.1", "gitea": "gitea-runner 6.2.1", "forgejo": "forgejo-runner 12.13.3",
            "gitlab": "gitlab-runner 19.6.2"}
 SCENARIOS = [("echo", "A one-line job", "the time a runner adds around it"),
              ("checkout", "A job in a repository of 2,000 files", "its checkout"),

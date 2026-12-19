@@ -189,7 +189,7 @@ export const forgeBench = {
     slots: 8,
     runners: {
       forgust: 'forgust-runner 0.13.1',
-      gitea: 'act_runner 0.6.1',
+      gitea: 'gitea-runner 6.2.1',
       forgejo: 'forgejo-runner 12.13.3',
       gitlab: 'gitlab-runner 19.6.2',
     },
@@ -200,7 +200,7 @@ export const forgeBench = {
         note: 'the time a runner adds around it',
         done: {
           forgust: 1068,
-          gitea: 6220,
+          gitea: 6723,
           forgejo: 4553,
           gitlab: 9057,
         },
@@ -211,7 +211,7 @@ export const forgeBench = {
         note: 'its checkout',
         done: {
           forgust: 887,
-          gitea: 6701,
+          gitea: 7042,
           forgejo: 4968,
           gitlab: 8980,
         },
@@ -222,7 +222,7 @@ export const forgeBench = {
         note: 'restored, then saved',
         done: {
           forgust: 1319,
-          gitea: 18024,
+          gitea: 6074,
           forgejo: 16562,
           gitlab: 9888,
         },
@@ -233,7 +233,7 @@ export const forgeBench = {
         note: 'each passing 10 MB on to the next',
         done: {
           forgust: 3880,
-          gitea: 36142,
+          gitea: 29506,
           forgejo: 28590,
           gitlab: 39210,
         },
@@ -244,7 +244,7 @@ export const forgeBench = {
         note: 'each with its database, and a JUnit report',
         done: {
           forgust: 4763,
-          gitea: 11602,
+          gitea: 10128,
           forgejo: 9276,
           gitlab: 16763,
         },
@@ -255,7 +255,7 @@ export const forgeBench = {
         note: 'more than the runner takes at once',
         done: {
           forgust: 11690,
-          gitea: 23329,
+          gitea: 24528,
           forgejo: 24132,
           gitlab: 47827,
         },

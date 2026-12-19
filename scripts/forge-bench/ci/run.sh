@@ -10,7 +10,7 @@
 #   BENCH_HOST     this machine's address (default: its first one)
 #   SLOTS          jobs at once (default 8)
 #   FORGUST_IMAGE, FORGUST_RUNNER_IMAGE   the Forgust images measured
-#   GITLAB_RUNNER_IMAGE, ACT_RUNNER_IMAGE, FORGEJO_RUNNER_IMAGE
+#   GITLAB_RUNNER_IMAGE, GITEA_RUNNER_IMAGE, FORGEJO_RUNNER_IMAGE
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FORGE=$1; shift
@@ -18,7 +18,7 @@ export BENCH_HOST=${BENCH_HOST:-$(hostname -I | awk '{print $1}')}
 SLOTS=${SLOTS:-8}
 FORGUST_RUNNER_IMAGE=${FORGUST_RUNNER_IMAGE:-ghcr.io/forgust-dev/forgust-runner:0.13}
 GITLAB_RUNNER_IMAGE=${GITLAB_RUNNER_IMAGE:-gitlab/gitlab-runner:v19.6.2}
-ACT_RUNNER_IMAGE=${ACT_RUNNER_IMAGE:-gitea/act_runner:0.6.1}
+GITEA_RUNNER_IMAGE=${GITEA_RUNNER_IMAGE:-gitea/runner:6.2.1}
 FORGEJO_RUNNER_IMAGE=${FORGEJO_RUNNER_IMAGE:-data.forgejo.org/forgejo/runner:12.13.3}
 REG=127.0.0.1:5001
 IMAGE=$REG/bench/ci:1
@@ -99,7 +99,7 @@ YAML
   if [ "$FORGE" = gitea ]; then
     docker run -d --name "$RUNNER" -v /var/run/docker.sock:/var/run/docker.sock -v "$WORK/runner:/data" \
       -e CONFIG_FILE=/data/config.yaml -e GITEA_INSTANCE_URL="$URL" -e GITEA_RUNNER_REGISTRATION_TOKEN="$RTOKEN" \
-      -e GITEA_RUNNER_NAME=bench -e GITEA_RUNNER_LABELS="$LABELS" "$ACT_RUNNER_IMAGE" >/dev/null
+      -e GITEA_RUNNER_NAME=bench -e GITEA_RUNNER_LABELS="$LABELS" "$GITEA_RUNNER_IMAGE" >/dev/null
   else
     docker run --rm -u 0 -v "$WORK/runner:/data" -w /data "$FORGEJO_RUNNER_IMAGE" forgejo-runner register --no-interactive \
       --instance "$URL" --token "$RTOKEN" --name bench --labels "$LABELS" --config /data/config.yaml >/dev/null
