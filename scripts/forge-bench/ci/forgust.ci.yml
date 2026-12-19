@@ -1,0 +1,5 @@
+# CI: the server reachable from the jobs' containers (BENCH_HOST, this machine's address).
+services:
+  app:
+    environment:
+      FORGUST_SERVER__EXTERNAL_URL: http://${BENCH_HOST}:18080
