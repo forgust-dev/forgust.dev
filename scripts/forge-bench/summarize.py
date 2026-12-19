@@ -5,7 +5,7 @@ import os
 import sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-FORGES = [("forgust", "Forgust", "0.13.1"), ("gitea", "Gitea", "28.4.0"), ("forgejo", "Forgejo", "17.0.2"),
+FORGES = [("forgust", "Forgust", "0.14.0"), ("gitea", "Gitea", "28.4.0"), ("forgejo", "Forgejo", "17.0.2"),
           ("gitlab", "GitLab CE", "19.6.2")]
 VIEWS = [("repository", "Repository home, with its README"), ("file", "A 2,000-line file, highlighted"),
          ("blame", "Blame of that file"), ("commits", "Commit history"), ("commit", "A commit and its diff"),
@@ -13,7 +13,7 @@ VIEWS = [("repository", "Repository home, with its README"), ("file", "A 2,000-l
          ("issue", "An issue"), ("search", "Code search in the project")]
 
 # CI: each forge's runner, and the pipelines in the order shown (ci/ci.py has them)
-RUNNERS = {"forgust": "forgust-runner 0.13.1", "gitea": "gitea-runner 6.2.1", "forgejo": "forgejo-runner 12.13.3",
+RUNNERS = {"forgust": "forgust-runner 0.14.0", "gitea": "gitea-runner 6.2.1", "forgejo": "forgejo-runner 12.13.3",
            "gitlab": "gitlab-runner 19.6.2"}
 SCENARIOS = [("echo", "A one-line job", "the time a runner adds around it"),
              ("checkout", "A job in a repository of 2,000 files", "its checkout"),

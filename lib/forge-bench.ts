@@ -7,8 +7,8 @@ export const forgeBench = {
     {
       id: 'forgust',
       name: 'Forgust',
-      version: '0.13.1',
-      ram: 474,
+      version: '0.14.0',
+      ram: 421,
     },
     {
       id: 'gitea',
@@ -40,46 +40,46 @@ export const forgeBench = {
         gitlab: 459,
       },
       server: {
-        forgust: 33,
+        forgust: 29,
         gitea: 63,
         forgejo: 31,
         gitlab: 663,
       },
-      forgustLoad: 76,
+      forgustLoad: 74,
     },
     {
       id: 'file',
       label: 'A 2,000-line file, highlighted',
       shown: {
-        forgust: 99,
+        forgust: 76,
         gitea: 586,
         forgejo: 562,
         gitlab: 455,
       },
       server: {
-        forgust: 15,
+        forgust: 16,
         gitea: 495,
         forgejo: 471,
         gitlab: 598,
       },
-      forgustLoad: 161,
+      forgustLoad: 125,
     },
     {
       id: 'blame',
       label: 'Blame of that file',
       shown: {
-        forgust: 100,
+        forgust: 82,
         gitea: 633,
         forgejo: 707,
         gitlab: 443,
       },
       server: {
-        forgust: 15,
+        forgust: 16,
         gitea: 535,
         forgejo: 612,
         gitlab: 565,
       },
-      forgustLoad: 162,
+      forgustLoad: 127,
     },
     {
       id: 'commits',
@@ -96,13 +96,13 @@ export const forgeBench = {
         forgejo: 32,
         gitlab: 358,
       },
-      forgustLoad: 86,
+      forgustLoad: 88,
     },
     {
       id: 'commit',
       label: 'A commit and its diff',
       shown: {
-        forgust: 50,
+        forgust: 49,
         gitea: 120,
         forgejo: 74,
         gitlab: 354,
@@ -113,13 +113,13 @@ export const forgeBench = {
         forgejo: 44,
         gitlab: 156,
       },
-      forgustLoad: 80,
+      forgustLoad: 82,
     },
     {
       id: 'merge_request',
       label: 'Diff of a 1,000-file merge request',
       shown: {
-        forgust: 144,
+        forgust: 145,
         gitea: 314,
         forgejo: 220,
         gitlab: 456,
@@ -130,7 +130,7 @@ export const forgeBench = {
         forgejo: 128,
         gitlab: 168,
       },
-      forgustLoad: 225,
+      forgustLoad: 227,
     },
     {
       id: 'issues',
@@ -147,13 +147,13 @@ export const forgeBench = {
         forgejo: 13,
         gitlab: 671,
       },
-      forgustLoad: 78,
+      forgustLoad: 82,
     },
     {
       id: 'issue',
       label: 'An issue',
       shown: {
-        forgust: 50,
+        forgust: 49,
         gitea: 140,
         forgejo: 113,
         gitlab: 502,
@@ -176,7 +176,7 @@ export const forgeBench = {
         gitlab: 208,
       },
       server: {
-        forgust: 24,
+        forgust: 22,
         gitea: 46,
         forgejo: 48,
         gitlab: 106,
@@ -188,7 +188,7 @@ export const forgeBench = {
     runs: 10,
     slots: 8,
     runners: {
-      forgust: 'forgust-runner 0.13.1',
+      forgust: 'forgust-runner 0.14.0',
       gitea: 'gitea-runner 6.2.1',
       forgejo: 'forgejo-runner 12.13.3',
       gitlab: 'gitlab-runner 19.6.2',
@@ -199,7 +199,7 @@ export const forgeBench = {
         label: 'A one-line job',
         note: 'the time a runner adds around it',
         done: {
-          forgust: 1068,
+          forgust: 1012,
           gitea: 6723,
           forgejo: 4553,
           gitlab: 9057,
@@ -210,7 +210,7 @@ export const forgeBench = {
         label: 'A job in a repository of 2,000 files',
         note: 'its checkout',
         done: {
-          forgust: 887,
+          forgust: 886,
           gitea: 7042,
           forgejo: 4968,
           gitlab: 8980,
@@ -221,7 +221,7 @@ export const forgeBench = {
         label: 'A job with a 200 MB cache',
         note: 'restored, then saved',
         done: {
-          forgust: 1319,
+          forgust: 1342,
           gitea: 6074,
           forgejo: 16562,
           gitlab: 9888,
@@ -232,7 +232,7 @@ export const forgeBench = {
         label: 'Four jobs in a row',
         note: 'each passing 10 MB on to the next',
         done: {
-          forgust: 3880,
+          forgust: 3818,
           gitea: 29506,
           forgejo: 28590,
           gitlab: 39210,
@@ -243,7 +243,7 @@ export const forgeBench = {
         label: 'A test suite in 4 shards',
         note: 'each with its database, and a JUnit report',
         done: {
-          forgust: 4763,
+          forgust: 4949,
           gitea: 10128,
           forgejo: 9276,
           gitlab: 16763,
@@ -254,7 +254,7 @@ export const forgeBench = {
         label: '20 jobs of 2 s',
         note: 'more than the runner takes at once',
         done: {
-          forgust: 11690,
+          forgust: 11315,
           gitea: 24528,
           forgejo: 24132,
           gitlab: 47827,
