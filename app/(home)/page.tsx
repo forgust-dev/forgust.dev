@@ -790,7 +790,7 @@ function Compare() {
     {
       id: 'ram',
       label: 'Memory held after the run',
-      note: 'the forge and its database',
+      note: 'everything it runs, its database included',
       values: Object.fromEntries(forges.map((forge) => [forge.id, forge.ram])),
       text: mib,
     },

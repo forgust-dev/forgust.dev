@@ -39,8 +39,11 @@ Forgust changes page without loading one: it is timed both ways, a full load (`l
 (`click`: from another page of the project, freshly loaded, its router is sent to the view). The
 landing page shows the click for Forgust and says what a full load takes.
 
-`ram.sh` reads the memory of the forge's containers (`docker stats`: without the page cache) after its
-run. GitLab's is high on a machine with many cores: by default it starts one Puma worker per core.
+`ram.sh` adds up the memory of all the forge's containers (`docker stats`: without the page cache)
+after its run: the server and Postgres for Forgust, Gitea and Forgejo; for GitLab its one container,
+which holds all it runs by default (Puma, Sidekiq, Gitaly, Workhorse, Postgres, Redis, nginx and its
+monitoring). GitLab's is high on a machine with many cores: by default it starts one Puma worker per
+core.
 
 ## Running it
 
