@@ -1,7 +1,8 @@
 # Forgust next to other forges
 
 The figures of the "Next to the others" section of the landing page: how long Forgust, Gitea, Forgejo
-and GitLab CE take to show the same pages of the same repository, and the memory each holds.
+and GitLab CE take to show the same pages of the same repository, the memory each holds, and how long
+each one's CI takes to run the same pipelines ([`ci/`](ci/README.md)).
 
 ## What is measured
 
@@ -43,34 +44,17 @@ run. GitLab's is high on a machine with many cores: by default it starts one Pum
 
 ## Running it
 
-Docker, git, python3 and curl; about 12 GB of free memory for GitLab. One forge at a time, so that
-none is timed while another works:
+Docker, git, python3 and curl; about 12 GB of free memory for GitLab. `all.sh` runs everything, one
+forge at a time so that none is timed while another works: for each, the pages and the memory, then
+its CI (`ci/run.sh`). `all.sh gitlab` runs one forge.
 
 ```bash
-python3 fixture.py /tmp/fixture
-
-docker compose -f forgust.yml up -d
-docker compose -f forgust.yml exec -T app forgust admin create-user --username bench \
-  --email bench@example.com --password benchpassword --admin
-./load-forgust.sh /tmp/fixture
-./run-measure.sh forgust --out results/forgust.json
-./ram.sh fb-forgust > results/forgust.ram-after-run.txt
-docker compose -f forgust.yml down -v
-
-docker compose -f gitea.yml up -d          # the same with forgejo
-./load-gitea.sh gitea /tmp/fixture
-./run-measure.sh gitea --out results/gitea.json
-./ram.sh fb-gitea > results/gitea.ram-after-run.txt
-docker compose -f gitea.yml down -v
-
-docker compose -f gitlab.yml up -d         # a few minutes before it answers
-./load-gitlab.sh /tmp/fixture
-./run-measure.sh gitlab --out results/gitlab.json
-./ram.sh fb-gitlab > results/gitlab.ram-after-run.txt
-docker compose -f gitlab.yml down -v
-
-./summarize.py 2026-11-29                  # writes lib/forge-bench.ts
+./all.sh                                   # about two hours
+./summarize.py 2026-12-19                  # writes lib/forge-bench.ts
 ```
+
+`FORGUST_IMAGE` and `FORGUST_RUNNER_IMAGE` choose the Forgust measured (by default the latest
+release), `RUNS` the pipelines timed per CI scenario (10).
 
 `./run-measure.sh <forge> --probe` opens each view once and saves a screenshot in `probe/`, to check
 that a new version of a forge still shows what is looked for; `trace.mjs` lists what a page fetches.
@@ -80,9 +64,6 @@ The versions measured are in `summarize.py`: change them there with the images.
 
 - One client, one machine that also runs the browser, a small repository: this says how a page feels
   to one person, not how a forge holds a load.
-- A full load of a Forgust 0.8 page under a project takes 0.7 to 1.1 s where a click takes 40 to
-  120 ms: each lazily loaded part of the page on the way costs about 300 ms. With those parts
-  imported plainly the same loads take 70 to 200 ms.
 - Code search is what each forge does with its default settings: the optional code indexer of Gitea
   and Forgejo, and GitLab's advanced search, were not set up.
 - Numbers from another machine are not comparable with these.

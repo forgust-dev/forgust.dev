@@ -662,36 +662,41 @@ function Measure({
   );
 }
 
-/** Forgust and three forges a team hosts itself, timed the same way: scripts/forge-bench. */
-function Compare() {
-  const { forges, views, runs } = forgeBench;
+/** A row of a comparison: each forge's figure, and how it reads. */
+type CompareRow = {
+  id: string;
+  label: string;
+  /** Under the label, smaller. */
+  note?: string;
+  values: Record<string, number>;
+  text: (n: number) => string;
+};
 
+/**
+ * The four forges side by side, Forgust first: a table, and on a phone (where five columns show one) a card
+ * per row with its four forges one under the other. `versions` heads each forge's column.
+ */
+function CompareTable({
+  rows,
+  versions,
+  what,
+}: {
+  rows: CompareRow[];
+  versions: Record<string, string>;
+  what: string;
+}) {
+  const { forges } = forgeBench;
   return (
-    <Section id="compare" className="scroll-mt-14 py-24">
-      <SectionTitle eyebrow="Next to the others" title="The same pages, timed in four forges.">
-        One machine, one repository of 2,000 files with a merge request of 1,000 and 2,000 issues, and a real browser,
-        signed in: the time from a click until the page shows what it was opened for.
-      </SectionTitle>
-      {/* on a phone a table of five columns shows one: each page gets its four forges, one under the other */}
+    <>
       <div className="space-y-4 md:hidden">
-        {[
-          ...views.map((view) => ({
-            id: view.id as string,
-            label: view.label as string,
-            values: forges.map((forge) => ({ forge, value: view.shown[forge.id], text: ms(view.shown[forge.id]) })),
-          })),
-          {
-            id: 'ram',
-            label: 'Memory held after the run',
-            values: forges.map((forge) => ({ forge, value: forge.ram, text: mib(forge.ram) })),
-          },
-        ].map((row) => {
-          const most = Math.max(...row.values.map(({ value }) => value));
+        {rows.map((row) => {
+          const most = Math.max(...forges.map((forge) => row.values[forge.id]));
           return (
             <Reveal key={row.id} className="rounded-xl border border-fd-border bg-fd-card p-4">
               <h3 className="text-sm font-medium">{row.label}</h3>
+              {row.note && <p className="text-xs text-fd-muted-foreground">{row.note}</p>}
               <dl className="mt-3 space-y-2 text-sm">
-                {row.values.map(({ forge, value, text }, i) => (
+                {forges.map((forge, i) => (
                   <div key={forge.id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
                     <dt className={cn(i === 0 ? 'font-semibold text-brand-ink' : 'text-fd-muted-foreground')}>
                       {forge.name}
@@ -705,7 +710,7 @@ function Compare() {
                           )}
                           style={
                             {
-                              width: `${Math.max(2, (value / most) * 100)}%`,
+                              width: `${Math.max(2, (row.values[forge.id] / most) * 100)}%`,
                               '--bar-delay': `${i * 70}ms`,
                             } as CSSProperties
                           }
@@ -714,7 +719,7 @@ function Compare() {
                       <span
                         className={cn('text-right font-mono tabular-nums', i === 0 && 'font-semibold text-brand-ink')}
                       >
-                        {text}
+                        {row.text(row.values[forge.id])}
                       </span>
                     </dd>
                   </div>
@@ -724,7 +729,7 @@ function Compare() {
           );
         })}
         <p className="font-mono text-xs text-fd-muted-foreground">
-          {forges.map((forge) => `${forge.name} ${forge.version}`).join(' · ')}
+          {forges.map((forge) => `${forge.name} ${versions[forge.id]}`).join(' · ')}
         </p>
       </div>
       <Reveal className="overflow-x-auto rounded-xl border border-fd-border bg-fd-card max-md:hidden">
@@ -732,7 +737,7 @@ function Compare() {
           <thead>
             <tr className="border-b border-fd-border">
               <th className="w-[32%] px-5 py-4">
-                <span className="sr-only">Page</span>
+                <span className="sr-only">{what}</span>
               </th>
               {forges.map((forge, i) => (
                 <th key={forge.id} className={cn('w-[17%] px-5 py-4', i === 0 && 'bg-brand-soft')}>
@@ -741,54 +746,93 @@ function Compare() {
                   >
                     {forge.name}
                   </span>
-                  <span className="block font-mono text-xs font-normal text-fd-muted-foreground">{forge.version}</span>
+                  <span className="block font-mono text-xs font-normal text-fd-muted-foreground">
+                    {versions[forge.id]}
+                  </span>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {views.map((view, row) => {
-              const most = Math.max(...forges.map((forge) => view.shown[forge.id]));
+            {rows.map((row, r) => {
+              const most = Math.max(...forges.map((forge) => row.values[forge.id]));
               return (
-                <tr key={view.id} className="group border-b border-fd-border">
+                <tr key={row.id} className={cn('group', r < rows.length - 1 && 'border-b border-fd-border')}>
                   <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
-                    {view.label}
+                    {row.label}
+                    {row.note && <span className="block text-xs font-normal text-fd-muted-foreground">{row.note}</span>}
                   </th>
                   {forges.map((forge, i) => (
                     <Measure
                       key={forge.id}
-                      value={view.shown[forge.id]}
+                      value={row.values[forge.id]}
                       most={most}
-                      text={ms(view.shown[forge.id])}
-                      row={row}
+                      text={row.text(row.values[forge.id])}
+                      row={r}
                       ours={i === 0}
                     />
                   ))}
                 </tr>
               );
             })}
-            <tr className="group">
-              <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
-                Memory held after the run
-                <span className="block text-xs font-normal text-fd-muted-foreground">the forge and its database</span>
-              </th>
-              {forges.map((forge, i) => (
-                <Measure
-                  key={forge.id}
-                  value={forge.ram}
-                  most={Math.max(...forges.map((other) => other.ram))}
-                  text={mib(forge.ram)}
-                  row={views.length}
-                  ours={i === 0}
-                />
-              ))}
-            </tr>
           </tbody>
         </table>
       </Reveal>
+    </>
+  );
+}
+
+/** Forgust and three forges a team hosts itself, timed the same way: scripts/forge-bench. */
+function Compare() {
+  const { forges, views, runs, ci } = forgeBench;
+  const pages: CompareRow[] = [
+    ...views.map((view) => ({ id: view.id, label: view.label, values: view.shown, text: ms })),
+    {
+      id: 'ram',
+      label: 'Memory held after the run',
+      note: 'the forge and its database',
+      values: Object.fromEntries(forges.map((forge) => [forge.id, forge.ram])),
+      text: mib,
+    },
+  ];
+  const pipelines: CompareRow[] = ci.scenarios.map((scenario) => ({
+    id: scenario.id,
+    label: scenario.label,
+    note: scenario.note,
+    values: scenario.done,
+    text: ms,
+  }));
+
+  return (
+    <Section id="compare" className="scroll-mt-14 py-24">
+      <SectionTitle eyebrow="Next to the others" title="The same pages, timed in four forges.">
+        One machine, one repository of 2,000 files with a merge request of 1,000 and 2,000 issues, and a real browser,
+        signed in: the time from a click until the page shows what it was opened for.
+      </SectionTitle>
+      <CompareTable
+        rows={pages}
+        what="Page"
+        versions={Object.fromEntries(forges.map((forge) => [forge.id, forge.version]))}
+      />
       <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
         The median of {runs} loads of each page, on a 12-vCPU development machine.{' '}
         <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench`}>How it was measured</TextLink>
+      </p>
+
+      <Reveal className="mt-20 mb-10 max-w-3xl">
+        <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+          The same pipelines, each forge on its own runner.
+        </h3>
+        <p className="mt-4 text-fd-muted-foreground text-pretty">
+          Each forge&apos;s CI as its documentation sets it up, with Docker and {ci.slots} jobs at once: the time from{' '}
+          <code className="font-mono text-sm">git push</code> until the pipeline is done, once its images and caches are
+          in place.
+        </p>
+      </Reveal>
+      <CompareTable rows={pipelines} what="Pipeline" versions={ci.runners} />
+      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
+        The median of {ci.runs} pipelines of each kind, on the same machine.{' '}
+        <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench/ci`}>How it was measured</TextLink>
       </p>
     </Section>
   );

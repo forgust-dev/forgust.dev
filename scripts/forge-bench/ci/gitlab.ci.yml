@@ -1,0 +1,6 @@
+# CI: the server reachable from the jobs' containers (BENCH_HOST, this machine's address).
+services:
+  app:
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://${BENCH_HOST}:18083'

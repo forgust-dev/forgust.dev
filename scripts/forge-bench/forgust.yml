@@ -2,7 +2,7 @@
 name: fb-forgust
 services:
   app:
-    image: ghcr.io/forgust-dev/forgust:0.8
+    image: ${FORGUST_IMAGE:-ghcr.io/forgust-dev/forgust:0.13}
     read_only: true
     tmpfs: [/tmp]
     ports: ["18080:8080"]
