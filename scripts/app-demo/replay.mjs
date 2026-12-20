@@ -69,7 +69,10 @@ await page.getByRole('link', { name: /^Jobs/ }).first().click();
 await page.waitForTimeout(1500);
 await page.screenshot({ path: '/shots/replay-jobs.png' });
 // and its Timeline tab: a link the shim turns away says what is missing
-await page.getByRole('link', { name: /^Timeline/ }).first().click();
+await page
+  .getByRole('link', { name: /^Timeline/ })
+  .first()
+  .click();
 await page.waitForTimeout(1500);
 if (await page.getByText('This page is not in the recording').count())
   problems.push('the Timeline tab is not in the recording');
@@ -89,8 +92,7 @@ else {
     problems.push('the Smart View draws no block');
     await page.screenshot({ path: '/shots/replay-smart-view-all.png', fullPage: true });
     writeFileSync('/shots/replay-smart-view-all.html', await page.content());
-  }
-  else {
+  } else {
     await block.click();
     await page.waitForTimeout(1500);
     if (!(await page.locator('aside.smart-panel').count())) problems.push('a block of the Smart View opens no panel');
