@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 FORGE=$1; shift
 export BENCH_HOST=${BENCH_HOST:-$(hostname -I | awk '{print $1}')}
 SLOTS=${SLOTS:-8}
-FORGUST_RUNNER_IMAGE=${FORGUST_RUNNER_IMAGE:-ghcr.io/forgust-dev/forgust-runner:0.13}
+FORGUST_RUNNER_IMAGE=${FORGUST_RUNNER_IMAGE:-ghcr.io/forgust-dev/forgust-runner:0.14}
 GITLAB_RUNNER_IMAGE=${GITLAB_RUNNER_IMAGE:-gitlab/gitlab-runner:v19.6.2}
 GITEA_RUNNER_IMAGE=${GITEA_RUNNER_IMAGE:-gitea/runner:6.2.1}
 FORGEJO_RUNNER_IMAGE=${FORGEJO_RUNNER_IMAGE:-data.forgejo.org/forgejo/runner:12.13.3}
