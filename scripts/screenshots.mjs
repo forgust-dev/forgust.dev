@@ -91,7 +91,7 @@ const SHOTS = [
   // content/docs/ci-cd
   ['pipelines', `${P}/-/pipelines`],
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
-  ['job', async () => `${P}/-/jobs/${await job()}`, { open: 'Timings' }],
+  ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
 ];
 
