@@ -419,6 +419,7 @@ function SmartView() {
       <div className="mt-10">
         <AppFrame
           page={demoSmartView}
+          drawn=".part-card, .smart-card"
           title="The Smart View of a monorepo in Forgust, with its parts, its blocks and its history"
           url={`git.example.com${demoSmartView}`}
         />
