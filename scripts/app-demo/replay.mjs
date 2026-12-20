@@ -34,7 +34,9 @@ const server = createServer((request, response) => {
 await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-const { pages } = JSON.parse(readFileSync(join(root, 'recording.json'), 'utf8'));
+const { pages, missing = [] } = JSON.parse(readFileSync(join(root, 'recording.json'), 'utf8'));
+/** What the instance did not have either: the avatar of who set none, whose initial the app shows. */
+const absent = new Set(missing);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
 const used = new Set();
@@ -43,9 +45,13 @@ page.on('response', (response) => {
   const url = new URL(response.url());
   if (url.origin !== origin) return;
   if (response.ok() && url.pathname.startsWith(base)) used.add(url.pathname.slice(base.length));
-  else if (!response.ok()) problems.push(`${response.status()} ${url.pathname}`);
+  else if (!response.ok() && !(response.status() === 404 && absent.has(url.pathname)))
+    problems.push(`${response.status()} ${url.pathname}`);
 });
 page.on('console', (message) => {
+  const at = message.location().url;
+  // the browser says so of each of those files: the response above has told it already
+  if (at && absent.has(new URL(at).pathname)) return;
   if (message.text().startsWith('[recording]') || message.type() === 'error') problems.push(message.text());
 });
 page.on('pageerror', (error) => problems.push(String(error)));

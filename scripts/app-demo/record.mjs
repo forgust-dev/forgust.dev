@@ -22,6 +22,8 @@ if (!signedIn.ok()) throw new Error(`sign-in as ${login}: ${signedIn.status()}`)
 const answers = {};
 /** Files the pages show that are not the app's own: avatars, the highlighting stylesheet. */
 const files = {};
+/** Those the instance has not either (the avatar of who set none: the app shows their initial). */
+const missing = new Set();
 const pending = [];
 const page = await context.newPage();
 page.on('response', (response) => {
@@ -31,9 +33,10 @@ page.on('response', (response) => {
   const path = url.pathname + url.search;
   // the stream of live events never ends: the recording has none
   if (url.pathname === `${api}events`) return;
-  const isApi = url.pathname.startsWith(api) && request.resourceType() !== 'stylesheet';
+  const isApi = url.pathname.startsWith(api) && !['stylesheet', 'image'].includes(request.resourceType());
+  const isImage = request.resourceType() === 'image';
   const isFile =
-    !isApi && ['image', 'stylesheet'].includes(request.resourceType()) && !url.pathname.startsWith('/assets/');
+    (isImage || (!isApi && request.resourceType() === 'stylesheet')) && !url.pathname.startsWith('/assets/');
   if (!isApi && !isFile) return;
   pending.push(
     response.body().then(
@@ -45,6 +48,7 @@ page.on('response', (response) => {
             body: body.toString('utf8'),
           };
         else if (response.ok()) files[path] = body;
+        else missing.add(url.pathname);
       },
       () => {},
     ),
@@ -116,7 +120,7 @@ await browser.close();
 for (const answer of Object.values(answers))
   answer.body = answer.body.replace(/"csrf_token":"[^"]*"/g, '"csrf_token":"recorded"');
 
-writeFileSync(`${out}/recording.json`, JSON.stringify({ pages, answers }));
+writeFileSync(`${out}/recording.json`, JSON.stringify({ pages, answers, missing: [...missing].sort() }));
 for (const [path, body] of Object.entries(files)) {
   const to = `${out}/files${path.split('?')[0]}`;
   mkdirSync(dirname(to), { recursive: true });
