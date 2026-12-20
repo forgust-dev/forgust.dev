@@ -1,0 +1,6 @@
+# CI: the server reachable from the jobs' containers (BENCH_HOST, this machine's address), Actions on.
+services:
+  app:
+    environment:
+      GITEA__server__ROOT_URL: http://${BENCH_HOST}:18081/
+      GITEA__actions__ENABLED: "true"
