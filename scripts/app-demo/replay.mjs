@@ -76,7 +76,7 @@ else {
   await page.screenshot({ path: '/shots/replay-smart-view.png' });
   await page.goto(`${origin}${base}index.html#${encodeURIComponent(`${smartView}?view=all`)}`, { waitUntil: 'load' });
   await page.waitForTimeout(3000);
-  const block = page.locator('.react-flow__node').first();
+  const block = page.locator('button.smart-card').first();
   if (!(await block.count())) problems.push('the Smart View draws no block');
   else {
     await block.click();
