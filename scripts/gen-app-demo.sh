@@ -73,7 +73,14 @@ cp "$work/recorded/recording.json" "$work/demo/recording.json"
 cp -r "$work/recorded/files" "$work/demo/files"
 
 # 4. every recorded page opened from the build: it fails here, not on the site
-browser -v "$work/demo:/demo:ro" -v "$work/shots:/shots" "$image" node /scripts/replay.mjs
+replayed=0
+browser -v "$work/demo:/demo:ro" -v "$work/shots:/shots" "$image" node /scripts/replay.mjs || replayed=$?
+# what the browser saw, also when the check failed: DEMO_SHOTS is where to keep it
+if [ -n "${DEMO_SHOTS:-}" ]; then
+  mkdir -p "$DEMO_SHOTS"
+  cp "$work"/recorded/*.png "$work"/shots/*.png "$work"/shots/*.html "$DEMO_SHOTS"/ 2>/dev/null || true
+fi
+[ "$replayed" -eq 0 ] || exit "$replayed"
 
 # 5. published: the files those pages loaded, out of the whole app
 rm -rf "$out"
@@ -83,5 +90,4 @@ while IFS= read -r file; do
   cp "$work/demo/$file" "$out/$file"
 done < "$work/shots/used.txt"
 [ -f "$out/index.html" ] && [ -f "$out/recording.json" ] || { echo "$out is incomplete" >&2; exit 1; }
-[ -z "${DEMO_SHOTS:-}" ] || cp "$work"/shots/*.png "$DEMO_SHOTS"/
 echo "$out: $(git -C "$forgust" describe --tags --always), $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1)"

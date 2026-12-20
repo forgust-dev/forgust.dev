@@ -107,7 +107,18 @@ jobs:
         run: site/scripts/gen-screenshots.sh "$INSTANCE"
 
       - name: Live pipeline and Smart View
+        env:
+          DEMO_SHOTS: ${{ runner.temp }}/app-demo-shots
         run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
+
+      # what the recording and its check saw, to look over (and to tell why it failed)
+      - name: Demo screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-demo-shots
+          path: ${{ runner.temp }}/app-demo-shots
+          if-no-files-found: ignore
 
       - name: Instance logs
         if: failure() && env.COMPOSE != ''

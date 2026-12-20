@@ -75,9 +75,14 @@ else {
   await page.waitForTimeout(3000);
   await page.screenshot({ path: '/shots/replay-smart-view.png' });
   await page.goto(`${origin}${base}index.html#${encodeURIComponent(`${smartView}?view=all`)}`, { waitUntil: 'load' });
-  await page.waitForTimeout(3000);
+  // its map is laid out once its code (the graph, its layout) has loaded: slower than a page
   const block = page.locator('button.smart-card').first();
-  if (!(await block.count())) problems.push('the Smart View draws no block');
+  await block.waitFor({ timeout: 30_000 }).catch(() => {});
+  if (!(await block.count())) {
+    problems.push('the Smart View draws no block');
+    await page.screenshot({ path: '/shots/replay-smart-view-all.png', fullPage: true });
+    writeFileSync('/shots/replay-smart-view-all.html', await page.content());
+  }
   else {
     await block.click();
     await page.waitForTimeout(1500);
