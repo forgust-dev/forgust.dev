@@ -90,6 +90,18 @@ else {
   await open(smartView);
   await page.waitForTimeout(3000);
   await page.screenshot({ path: '/shots/replay-smart-view.png' });
+  // where the landing page opens it: a main part chosen by a click
+  const part = page.locator('button.part-card').first();
+  await part.waitFor({ timeout: 30_000 }).catch(() => {});
+  if (!(await part.count())) problems.push('the Smart View draws no main part');
+  else {
+    await part.click();
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('aside.smart-panel').count()))
+      problems.push('a main part of the Smart View opens no panel');
+    if (await page.getByText('This page is not in the recording').count())
+      problems.push('a main part of the Smart View is not in the recording');
+  }
   await open(`${smartView}?view=all`);
   // its map is laid out once its code (the graph, its layout) has loaded: slower than a page
   const block = page.locator('button.smart-card').first();
