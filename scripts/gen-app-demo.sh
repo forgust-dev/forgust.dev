@@ -78,7 +78,7 @@ browser -v "$work/demo:/demo:ro" -v "$work/shots:/shots" "$image" node /scripts/
 # what the browser saw, also when the check failed: DEMO_SHOTS is where to keep it
 if [ -n "${DEMO_SHOTS:-}" ]; then
   mkdir -p "$DEMO_SHOTS"
-  cp "$work"/recorded/*.png "$work"/shots/*.png "$work"/shots/*.html "$DEMO_SHOTS"/ 2>/dev/null || true
+  cp "$work"/recorded/*.png "$work"/recorded/recording.json "$work"/shots/*.png "$work"/shots/*.html "$DEMO_SHOTS"/ 2>/dev/null || true
 fi
 [ "$replayed" -eq 0 ] || exit "$replayed"
 

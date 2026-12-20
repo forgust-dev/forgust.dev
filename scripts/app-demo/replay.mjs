@@ -50,14 +50,21 @@ page.on('console', (message) => {
 });
 page.on('pageerror', (error) => problems.push(String(error)));
 
-for (const [index, path] of pages.entries()) {
+/** Opens the app on a recorded page, as the landing page's frame does: a load of its own. Another
+ *  `#page` of the same address would only change its hash, which the app reads once, at its start. */
+async function open(path) {
+  await page.goto('about:blank');
   await page.goto(`${origin}${base}index.html#${encodeURIComponent(path)}`, { waitUntil: 'load' });
+}
+
+for (const [index, path] of pages.entries()) {
+  await open(path);
   await page.waitForTimeout(1500);
   if (await page.getByText('Page not found').count()) problems.push(`${path}: not found`);
   if (index < 2) await page.screenshot({ path: `/shots/replay-${index}.png` });
 }
 // and from page to page inside the app, as a visitor goes: the Jobs tab of the first pipeline
-await page.goto(`${origin}${base}index.html#${encodeURIComponent(pages[0])}`, { waitUntil: 'load' });
+await open(pages[0]);
 await page.getByRole('link', { name: /^Jobs/ }).first().click();
 await page.waitForTimeout(1500);
 await page.screenshot({ path: '/shots/replay-jobs.png' });
@@ -71,10 +78,10 @@ await page.screenshot({ path: '/shots/replay-timeline.png' });
 const smartView = pages.find((path) => path.endsWith('/-/smart_view'));
 if (!smartView) problems.push('no Smart View in the recording');
 else {
-  await page.goto(`${origin}${base}index.html#${encodeURIComponent(smartView)}`, { waitUntil: 'load' });
+  await open(smartView);
   await page.waitForTimeout(3000);
   await page.screenshot({ path: '/shots/replay-smart-view.png' });
-  await page.goto(`${origin}${base}index.html#${encodeURIComponent(`${smartView}?view=all`)}`, { waitUntil: 'load' });
+  await open(`${smartView}?view=all`);
   // its map is laid out once its code (the graph, its layout) has loaded: slower than a page
   const block = page.locator('button.smart-card').first();
   await block.waitFor({ timeout: 30_000 }).catch(() => {});
