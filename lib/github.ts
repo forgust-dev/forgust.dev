@@ -55,7 +55,8 @@ const skipped = new Set(['dependencies', 'internal', 'install']);
 /**
  * The notes of a release, as release-please writes them: `###` titles and one line per change, with
  * its pull request and its commit. The commit is dropped when there is a pull request, the lines about
- * images and the link to the comparison too: the page links to the release.
+ * images and the runner's archives, a note on upgrading and the link to the comparison too: the page
+ * links to the release.
  */
 function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
   const intro: string[] = [];
@@ -65,7 +66,15 @@ function parseNotes(body: string): Pick<Release, 'intro' | 'sections'> {
 
   for (const raw of body.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line || /^images?:/i.test(line) || line.startsWith('**Full Changelog**')) continue;
+    // what to download and how to upgrade are the release page's (a `> [!NOTE]` block, the runner's archives)
+    if (
+      !line ||
+      /^images?:/i.test(line) ||
+      /^the runner for a machine without docker/i.test(line) ||
+      line.startsWith('>') ||
+      line.startsWith('**Full Changelog**')
+    )
+      continue;
     const title = /^#{2,}\s+(.*)$/.exec(line)?.[1];
     if (title) {
       skipping = skipped.has(title.toLowerCase());

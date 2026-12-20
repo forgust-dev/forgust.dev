@@ -21,12 +21,15 @@ type Size = { width: number; height: number; scale: number };
  */
 export function AppFrame({
   page,
+  drawn = '.pipeline-graph',
   title,
   url,
   badge,
 }: {
   /** The page of the app to start on: one of the recorded ones. */
   page: string;
+  /** What the page shows once it has drawn, when its height is its own: a pipeline's graph by default. */
+  drawn?: string;
   title: string;
   /** The address and the badge of the window's bar. */
   url: string;
@@ -66,8 +69,8 @@ export function AppFrame({
       const view = iframe.contentWindow as (Window & typeof globalThis) | null;
       if (!doc?.body || !view) return;
       const read = () => {
-        // the page of the app (its `.page`), once the pipeline has its graph
-        const content = doc.querySelector('.pipeline-graph')?.closest('.page');
+        // the page of the app (its `.page`), once it has drawn what it is for
+        const content = doc.querySelector(drawn)?.closest('.page');
         if (content) setTall(Math.min(Math.ceil(content.getBoundingClientRect().bottom + view.scrollY), TALLEST));
       };
       // read as the page draws and its fonts arrive, until the visitor's first click: from then on
@@ -90,7 +93,7 @@ export function AppFrame({
       iframe.removeEventListener('load', watch);
       stop();
     };
-  }, []);
+  }, [drawn]);
 
   useEffect(() => {
     const box = wrapper.current;

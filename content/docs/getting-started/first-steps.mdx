@@ -36,24 +36,26 @@ git push origin --tags
 - **SSH**: add your public key in **Your settings > SSH keys** first.
 - **HTTPS** (`https://git.example.com/acme/shop.git`): sign in with your username and password, or with a personal access token instead of the password, made in **Your settings > Access tokens** with the `read_repository` and `write_repository` scopes. Once two-factor authentication is on, only a token works.
 
+A push of any branch but the default one answers with the link to that branch's open merge request, or to the page that opens one from it. A project renamed or moved to another organization still answers at its old address, and tells a Git client that uses it the command that points the remote at the new one (`git remote set-url origin …`), over SSH and on HTTP pushes.
+
 To bring projects from GitLab, GitHub, Gitea or Forgejo with their issues, merge requests, labels and members, use **Import** instead.
 
 ## Register a runner
 
 Pipelines run on the Forgust runner, which runs jobs in Docker (or rootless Podman) on a machine of yours. It opens its own connection to Forgust, so it needs no inbound port; the machine only has to reach `https://git.example.com`.
 
-In **Admin > Runners**, **Add a runner**: a runner without tags takes every untagged job. Forgust shows its token once, with the commands that register and start it; pin the image to your server's version, as below. On the machine that runs the jobs, register it once (the token is spent: from then on the runner proves itself with a key of its own), then start it:
+In **Admin > Runners**, **Add a runner**, its jobs **In containers**: a runner without tags takes every untagged job. Forgust gives the command that registers and starts it, with its token, and waits for the machine to answer; pin the image to your server's version, as below. On the machine that runs the jobs, register it once (the token is spent: from then on the runner proves itself with a key of its own), then start it:
 
 ```bash
-docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13 \
+docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.14 \
   register --url https://git.example.com --token <the runner's token>
 
 docker run -d --name forgust-runner --restart unless-stopped --stop-timeout 3600 \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.13
+  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.14
 ```
 
-Mounting the Docker socket gives root on that machine: use one meant for CI, or rootless Podman. The runner then shows as connected in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings. See [Runners](/docs/ci-cd/runners).
+Mounting the Docker socket gives root on that machine: use one meant for CI, or rootless Podman. The runner then shows as connected in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings; there, a runner can also run jobs without an image on a machine without Docker, installed by one command. See [Runners](/docs/ci-cd/runners).
 
 ## Run a first pipeline
 

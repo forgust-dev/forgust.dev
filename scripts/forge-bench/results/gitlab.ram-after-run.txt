@@ -1,2 +1,2 @@
-fb-gitlab-app-1 10670
-total 10670
+fb-gitlab-app-1 11131
+total 11131

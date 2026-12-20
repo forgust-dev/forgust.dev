@@ -34,7 +34,9 @@ const server = createServer((request, response) => {
 await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-const { pages } = JSON.parse(readFileSync(join(root, 'recording.json'), 'utf8'));
+const { pages, missing = [] } = JSON.parse(readFileSync(join(root, 'recording.json'), 'utf8'));
+/** What the instance did not have either: the avatar of who set none, whose initial the app shows. */
+const absent = new Set(missing);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
 const used = new Set();
@@ -43,24 +45,78 @@ page.on('response', (response) => {
   const url = new URL(response.url());
   if (url.origin !== origin) return;
   if (response.ok() && url.pathname.startsWith(base)) used.add(url.pathname.slice(base.length));
-  else if (!response.ok()) problems.push(`${response.status()} ${url.pathname}`);
+  else if (!response.ok() && !(response.status() === 404 && absent.has(url.pathname)))
+    problems.push(`${response.status()} ${url.pathname}`);
 });
 page.on('console', (message) => {
+  const at = message.location().url;
+  // the browser says so of each of those files: the response above has told it already
+  if (at && absent.has(new URL(at).pathname)) return;
   if (message.text().startsWith('[recording]') || message.type() === 'error') problems.push(message.text());
 });
 page.on('pageerror', (error) => problems.push(String(error)));
 
-for (const [index, path] of pages.entries()) {
+/** Opens the app on a recorded page, as the landing page's frame does: a load of its own. Another
+ *  `#page` of the same address would only change its hash, which the app reads once, at its start. */
+async function open(path) {
+  await page.goto('about:blank');
   await page.goto(`${origin}${base}index.html#${encodeURIComponent(path)}`, { waitUntil: 'load' });
+}
+
+for (const [index, path] of pages.entries()) {
+  await open(path);
   await page.waitForTimeout(1500);
   if (await page.getByText('Page not found').count()) problems.push(`${path}: not found`);
   if (index < 2) await page.screenshot({ path: `/shots/replay-${index}.png` });
 }
 // and from page to page inside the app, as a visitor goes: the Jobs tab of the first pipeline
-await page.goto(`${origin}${base}index.html#${encodeURIComponent(pages[0])}`, { waitUntil: 'load' });
+await open(pages[0]);
 await page.getByRole('link', { name: /^Jobs/ }).first().click();
 await page.waitForTimeout(1500);
 await page.screenshot({ path: '/shots/replay-jobs.png' });
+// and its Timeline tab: a link the shim turns away says what is missing
+await page
+  .getByRole('link', { name: /^Timeline/ })
+  .first()
+  .click();
+await page.waitForTimeout(1500);
+if (await page.getByText('This page is not in the recording').count())
+  problems.push('the Timeline tab is not in the recording');
+await page.screenshot({ path: '/shots/replay-timeline.png' });
+// the Smart View as a visitor opens it: its first page, then a block of the whole map chosen by a click
+const smartView = pages.find((path) => path.endsWith('/-/smart_view'));
+if (!smartView) problems.push('no Smart View in the recording');
+else {
+  await open(smartView);
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: '/shots/replay-smart-view.png' });
+  // where the landing page opens it: a main part chosen by a click
+  const part = page.locator('button.part-card').first();
+  await part.waitFor({ timeout: 30_000 }).catch(() => {});
+  if (!(await part.count())) problems.push('the Smart View draws no main part');
+  else {
+    await part.click();
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('aside.smart-panel').count()))
+      problems.push('a main part of the Smart View opens no panel');
+    if (await page.getByText('This page is not in the recording').count())
+      problems.push('a main part of the Smart View is not in the recording');
+  }
+  await open(`${smartView}?view=all`);
+  // its map is laid out once its code (the graph, its layout) has loaded: slower than a page
+  const block = page.locator('button.smart-card').first();
+  await block.waitFor({ timeout: 30_000 }).catch(() => {});
+  if (!(await block.count())) {
+    problems.push('the Smart View draws no block');
+    await page.screenshot({ path: '/shots/replay-smart-view-all.png', fullPage: true });
+    writeFileSync('/shots/replay-smart-view-all.html', await page.content());
+  } else {
+    await block.click();
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('aside.smart-panel').count())) problems.push('a block of the Smart View opens no panel');
+    await page.screenshot({ path: '/shots/replay-smart-view-block.png' });
+  }
+}
 // the address of the frame is still the recording's file: a reload finds it again
 if (new URL(page.url()).pathname !== `${base}index.html`) problems.push(`the app moved its frame to ${page.url()}`);
 // the bars of the app are hidden (shim.js): only the page shows

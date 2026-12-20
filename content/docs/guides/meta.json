@@ -4,6 +4,7 @@
   "pages": [
     "projects",
     "repositories",
+    "smart-view",
     "merge-requests",
     "issues",
     "notifications",

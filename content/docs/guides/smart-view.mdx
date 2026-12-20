@@ -1,0 +1,90 @@
+---
+title: Smart View
+description: The parts of a project's code, what each needs, what is broken now, and who to ask.
+icon: Boxes
+published: true
+---
+
+The Smart View maps a project's code into blocks: what can be built, run or deployed apart (a package, an image, a service, a database's schema, a chart, infrastructure code, the CI, the docs), the links between them, and the people who know them. It reads manifests and the names of files, so it works on any repository, whatever its languages. The server makes the maps itself, in a process of its own: nothing leaves the instance, and no runner is needed.
+
+## Turning it on
+
+A Maintainer turns it on in the project's **Settings > Automation > Smart View**, or with **Turn on the Smart View** on its empty page. The server then maps each new commit of the default branch and of the open merge requests, usually in a few seconds, and keeps the latest map of each. Turned off, the project's maps are removed; turned on again, the default branch is mapped anew.
+
+An administrator can turn it off for the whole instance, and bound the time and memory one map may take, in **Admin > Smart View** or [`[smart_view]`](/docs/configuration/options#smart_view).
+
+## Main parts
+
+The project's **Smart View** opens on its main parts: a card for each of the biggest parts of the code, by its files, at most eight (nine when there are nine), an arrow to what each needs, what the code runs with (databases, caches, queues from its Compose files) under them, and what it is deployed with after. Tests, examples, docs, tools and code copied from elsewhere stand aside. A project with one part shows it as one large card.
+
+**All** shows every block of the map instead, by kind: services, images, infrastructure, code, schemas. **Find a part** (or **Find a block**) picks one by its name; Enter goes to the next.
+
+A block chosen shows its details: its languages, its links, the CI jobs that run for it, its test coverage, its tests, its open security findings, and the people who know it. Who knows a block: those who changed it in the last year of history (`.mailmap` applied, bots left out), its `CODEOWNERS` owners, and the referents `assay.toml` names (below).
+
+## What is broken now, and who to ask
+
+A block is broken when the last run of a job failed with tests in its files failing, or when a job that runs for it alone failed. A job of several blocks that fails, with no failing test to tell which, breaks none of them. A block stays broken until a job run again on its branch says otherwise. Each place says it in the same words, with who to ask:
+
+- **The map**: its card is red, and in view when the page opens (first, on a phone).
+- **The pipeline and the job** that broke it.
+- **The project's Overview**, in **Where it is**, under the default branch's pipeline: three people to ask at most, the others counted.
+- **Home**, before everything else, for whoever knows the part: those broken within the last week and still broken, the last to break first, five at most.
+
+A block that an open merge request may break is amber on the map (**May break**, by whose change), its details naming each merge request and leading to its map, until somebody who knows the block approves.
+
+## On the Overview
+
+When the Smart View has two or more main parts, the code card of the project's Overview has **Files | Main parts** in its head: Files first, and the choice is kept per browser. **Main parts** lists a row for each: what is broken first, with who to ask, then what a change may break, then the others, the biggest first, and what the code runs with under them.
+
+## In a line, where it helps
+
+- **A folder**, in Files: beside it, which part of the project it is: its block's name, what fails in it, who to ask, what it needs and what uses it. A folder that is no part, or holds several, shows nothing.
+- **A security finding** ends with the block its file is in.
+- **The list of merge requests**: for each open one, what it changes most, what it may break, what it takes away and what it brings.
+- **A merge request's diff**: under the first line the change removes from a file that other blocks use, which of those blocks use it, and who knows them.
+
+## Merge requests
+
+A merge request's own map draws what it changes: the blocks it adds, removes and changes, what it changes to an API (an OpenAPI description, Protocol Buffers, a GraphQL schema) or to the database (its SQL migrations, what takes away or changes what was there listed first), the blocks that may break, and who to ask about them.
+
+## History
+
+**N changes since …**, above the map, shows the map as it was after each commit of the default branch that changed it: what the commit brought in green, what it took away in red and dashed, said in words above it. A block chosen there keeps its panel beside the map with its history alone, a whole sentence for each thing a commit did to it, then **See the map on …** to go to that day, until **Back to now**. On a phone, the history is the words alone, without the map.
+
+## Correcting the map: `assay.toml`
+
+The Smart View's engine is [assay](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-assay), which also runs as a command and as an image in any CI. Where it guesses wrong, an `assay.toml` at the top of the repository corrects it, and declares what no file tells. Blocks are named by their ids; an unknown key is an error.
+
+```toml title="assay.toml"
+version = 1
+exclude = ["bench/", "ci-conformance/"]
+
+[blocks.forgust-server]
+name = "API"
+description = "The API, the web app and SSH"
+referents = ["@alice"]
+jobs = ["rust-*"]
+
+[blocks.forgust-diff]
+merge_into = "forgust-server"
+
+[blocks.gen-api]
+ignore = true
+
+[blocks.site]
+kind = "docs"
+paths = ["site/"]
+
+[[links]]
+from = "forgust-web"
+to = "forgust-server" # kind = "calls" unless given
+
+[[links]]
+from = "image"
+to = "forgust-bench"
+remove = true
+
+[people]
+exclude = ["someone@example.com"]
+days = 180
+```

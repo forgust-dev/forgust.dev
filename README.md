@@ -21,8 +21,7 @@ npm run lint       # Biome
 | `openapi.json`                    | The API document of the documented release, shown as the API reference under `/api-reference` (`lib/openapi.ts`)                                                                                |
 | `lib/api-catalog.ts`              | The API reference's sidebar: its sections and groups, and each operation's title, in order                                                                                                      |
 | `public/screenshots`              | App screenshots (light and dark) of the landing page and the docs (`<Screenshot name=...>`), taken by `scripts/gen-screenshots.sh` from a seeded instance (the list: `scripts/screenshots.mjs`) |
-| `public/smart-view/forgust.html`  | The live Smart View of the landing page, written by `scripts/gen-smart-view.sh`                                                                                                                 |
-| `public/app-demo`                 | The live pipeline of the landing page: Forgust's web app showing a recording, written by `scripts/gen-app-demo.sh`                                                                              |
+| `public/app-demo`                 | The live pipeline and Smart View of the landing page: Forgust's web app showing a recording, written by `scripts/gen-app-demo.sh`                                                               |
 | `scripts/gen-config-reference.py` | Regenerates `content/docs/configuration/options.mdx`, every configuration key, from `config.rs` and the released image                                                                          |
 | `scripts/forge-bench`             | Times Forgust, Gitea, Forgejo and GitLab on the same pages; its `summarize.py` writes `lib/forge-bench.ts`, the landing page's comparison                                                       |
 
@@ -40,8 +39,7 @@ By hand, replace `openapi.json` with the one of the new release:
 
 ```bash
 git -C ../forgust show v0.8.0:web/openapi.json > openapi.json
-scripts/gen-smart-view.sh   # the Smart View of the landing page, from ../forgust as checked out
-scripts/gen-app-demo.sh http://127.0.0.1:8080   # the pipeline of the landing page, recorded from a seeded instance of that version
+scripts/gen-app-demo.sh http://127.0.0.1:8080   # the pipeline and the Smart View of the landing page, recorded from a seeded instance of that version
 scripts/gen-screenshots.sh http://127.0.0.1:8080   # public/screenshots, from the same instance (or only some: ... code diff)
 ```
 
