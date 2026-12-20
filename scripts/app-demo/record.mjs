@@ -71,11 +71,14 @@ const pipeline = async (n) => (await context.request.get(`${api}projects/${pid}/
 
 await visit(`${web}/-/pipelines/${iid}`);
 await page.screenshot({ path: `${out}/recorded.png` });
+// its jobs on one clock, the Timeline tab
+await visit(`${web}/-/pipelines/${iid}?view=timeline`);
 const main = await pipeline(iid);
 for (const job of main.jobs) await visit(`${web}/-/jobs/${job.id}`);
 // the pipelines it started, and the list it is in
 for (const n of main.jobs.map((job) => job.downstream?.iid).filter(Boolean)) {
   await visit(`${web}/-/pipelines/${n}`);
+  await visit(`${web}/-/pipelines/${n}?view=timeline`);
   for (const job of (await pipeline(n)).jobs) await visit(`${web}/-/jobs/${job.id}`);
 }
 await visit(`${web}/-/pipelines`);

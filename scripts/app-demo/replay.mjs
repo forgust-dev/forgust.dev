@@ -61,6 +61,12 @@ await page.goto(`${origin}${base}index.html#${encodeURIComponent(pages[0])}`, { 
 await page.getByRole('link', { name: /^Jobs/ }).first().click();
 await page.waitForTimeout(1500);
 await page.screenshot({ path: '/shots/replay-jobs.png' });
+// and its Timeline tab: a link the shim turns away says what is missing
+await page.getByRole('link', { name: /^Timeline/ }).first().click();
+await page.waitForTimeout(1500);
+if (await page.getByText('Only this pipeline and its jobs are in this recording').count())
+  problems.push('the Timeline tab is not in the recording');
+await page.screenshot({ path: '/shots/replay-timeline.png' });
 // the address of the frame is still the recording's file: a reload finds it again
 if (new URL(page.url()).pathname !== `${base}index.html`) problems.push(`the app moved its frame to ${page.url()}`);
 // the bars of the app are hidden (shim.js): only the page shows
