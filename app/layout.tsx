@@ -5,6 +5,7 @@ import Script from 'next/script';
 import { BackToTop } from '@/components/back-to-top';
 import { appDescription, appName, siteUrl } from '@/lib/shared';
 import './global.css';
+import { StaticSearchDialog } from '@/components/search-dialog';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' });
@@ -40,7 +41,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen">
-        <RootProvider search={{ options: { type: 'static' } }}>{children}</RootProvider>
+        <RootProvider search={{ SearchDialog: StaticSearchDialog }}>{children}</RootProvider>
         <BackToTop />
       </body>
       {/* umami analytics, only in the built site so local dev does not count as visits */}

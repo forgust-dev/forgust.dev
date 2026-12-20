@@ -49,7 +49,7 @@ function getPost(slug: string[]): BlogPost {
 export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) {
   const { slug } = await props.params;
   const post = getPost(slug);
-  const MDX = post.data.body;
+  const { body: MDX, toc } = await post.data.load();
   const minutes = await readingMinutes(post);
 
   // as wide as the text, the gap and the side column: the column stays next to the text
@@ -104,7 +104,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) 
               </p>
             </div>
             <div className="hidden lg:block">
-              <PostToc toc={post.data.toc} />
+              <PostToc toc={toc} />
             </div>
           </div>
         </aside>

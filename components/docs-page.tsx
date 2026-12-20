@@ -18,7 +18,7 @@ import { getApiGroupOperations, getDocsNeighbours, isApiPage, source } from '@/l
 type Page = InferPageType<typeof source>;
 
 /** A page of the source, for the routes of the docs and of the API reference. */
-export function DocsPageView({ page }: { page: Page }) {
+export async function DocsPageView({ page }: { page: Page }) {
   if (page.type === 'openapi') {
     return (
       <DocsPage toc={page.data.toc} full>
@@ -32,13 +32,14 @@ export function DocsPageView({ page }: { page: Page }) {
     );
   }
 
-  const MDX = page.data.body;
+  // its content, compiled on demand: listing the pages loads none of it
+  const { body: MDX, toc } = await page.data.load();
   // the Markdown copy is a file next to the page once built (`postbuild`); `next dev` serves it from its route
   const markdownUrl = `${process.env.NODE_ENV === 'development' ? '/llms.mdx' : ''}${page.url}.md`;
 
   return (
     <DocsPage
-      toc={page.data.toc}
+      toc={toc}
       full={page.data.full}
       // the layout's tree has the locked pages too: the previous and next page come from the published ones
       footer={isApiPage(page) ? undefined : { items: getDocsNeighbours(page.url) }}
