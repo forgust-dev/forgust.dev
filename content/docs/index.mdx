@@ -7,7 +7,7 @@ published: true
 
 import { Braces, ListTree, Settings2, Zap } from 'lucide-react';
 
-Forgust is a code forge you run yourself: Git hosting, code review, issues, CI/CD, a container registry and Pages, in a **single binary next to PostgreSQL**. Bring your existing pipelines and runners, import your projects, and keep your team's whole workflow on your own servers.
+Forgust is a code forge you run yourself: Git hosting, code review, issues, CI/CD, a container registry and Pages, in a **single binary next to PostgreSQL**. Import your projects, reuse your GitHub actions, and keep your team's whole workflow on your own servers.
 
 <Screenshot name="merge-request" alt="A merge request in Forgust" className="rounded-xl border" />
 
@@ -25,9 +25,10 @@ Forgust is a code forge you run yourself: Git hosting, code review, issues, CI/C
 | Area | Highlights |
 | --- | --- |
 | **Code** | Git over HTTP and SSH, LFS with locking, code search, protected branches, signed commits, releases |
-| **Code review** | Threaded comments, suggestions, approvals, `CODEOWNERS`, merge checks, merge trains, AI review |
+| **Smart View** | The repository as its main parts: what each one needs, what is broken now, and who to ask |
+| **Code review** | Threaded comments, suggestions, approvals, `CODEOWNERS`, merge checks, merge trains, AI `/review`, `/describe` and `/ask` |
 | **Planning** | Issues, labels, milestones, confidential issues, internal notes, to-dos, notifications |
-| **CI/CD** | Workflows in `.forgust/workflows` on the Forgust runner, environments, Pages, a container registry, built-in Renovate |
+| **CI/CD** | Workflows in `.forgust/workflows` with GitHub actions and GitLab CI functions, the Forgust runner (Docker, Podman or a host's shell), a timeline of each pipeline, environments, Pages, a container registry, built-in Renovate |
 | **Security** | Built-in scanners, OIDC, passkeys, two-factor, tokens, strict CSP |
 | **Integrations** | GitLab and GitHub import, webhooks, a GitLab-compatible `/api/v4`, an MCP server |
 
