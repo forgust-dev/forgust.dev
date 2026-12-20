@@ -81,17 +81,17 @@ A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actio
 | `needs` | Jobs that must end first: ids, or `{ job, artifacts: false }` not to download its artifacts, or `{ job, optional: true }` to run without it when it isn't planned. |
 | `paths`, `paths-ignore` | The job is planned only when the push or merge request changed a file they let through. A job skipped so skips the jobs that need it, unless that need is optional. When the changes aren't known (a branch's first push, a tag, a schedule, a manual run), it runs. |
 | `if` | A condition, evaluated when the pipeline is created; false leaves the job out. |
-| `when` | `on_success` (default), `on_failure`, `always`, `manual`, or `delayed` with `start-in: 30m`. |
+| `when` | `on_success` (default), `on_failure`, `always`, `manual`, or `delayed` with `start-in: 30m`. When a job fails (and isn't allowed to) or is canceled, the jobs that need it are skipped, then those that need them, to the end of the chain. `on_failure` runs when a job it `needs` itself failed or was canceled, not one skipped before it; when none did, it is skipped and the jobs that need it still run. `always` runs however they ended. |
 | `manual-confirmation` | What a manual job asks before it runs. |
 | `allow-failure` | `true`, or `{ exit-codes: [4, 137] }`. |
 | `timeout` / `timeout-minutes` | `timeout: 1h 30m` (or `90s`, `2 days`), or a number of minutes. |
 | `retry` | A number up to 2, or `{ max, when, exit-codes }`, `when` among `always`, `script_failure`, `runner_system_failure`, `job_execution_timeout`, `image_pull_failure`, `service_unhealthy`, `runner_interrupted`, `unknown_failure`. |
 | `matrix` | Axes of values, one job per combination, with `include` and `exclude`. Each gets `CI_NODE_INDEX` (from 1) and `CI_NODE_TOTAL`. |
 | `runs-on` | Runner tags: the job goes to a runner that has them all. A label the instance maps to an image ([`ci.runs_on_images`](/docs/configuration/options#ci), e.g. `ubuntu-latest`) is no tag: it gives the image of a job that sets none. |
-| `image` | `rust:1.92`, or `{ name, entrypoint }`. Required here or in `defaults`, unless a `runs-on` label stands for one. |
+| `image` | `rust:1.92`, or `{ name, entrypoint }`. Here or in `defaults`, unless a `runs-on` label stands for one. Without one, a job with `runs-on:` tags runs on the shell of a [runner whose jobs run on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself), and can't have `services`; without tags either, it's an error. |
 | `services` | Containers next to the job, keyed by host name: an image, or `{ image, env, command, entrypoint, ports, health, options }`. |
 | `env` | The job's variables. |
-| `checkout` | `true` (default), `false`, or `{ depth: N, lfs: true, submodules: true }` (`depth: 0`: the whole history; `submodules: recursive` for theirs too). The checkout uses the image's `git`. |
+| `checkout` | `true` (default), `false`, or `{ depth: N, lfs: true, submodules: true }` (`depth: 0`: the whole history; `submodules: recursive` for theirs too). The checkout uses the image's `git`, starting from the runner's [mirror](/docs/ci-cd/runners#what-a-job-gets) of the project. |
 | `steps` | What the job runs, in order (at most 256). |
 | `after` | Steps run after `steps` whatever happened, even when the job failed or was canceled; `if: success()`, `failure()` or `always()` picks the outcome a step is for. |
 | `artifacts` | Files to keep: `{ paths, exclude, when, expire-in, reports }`. |
@@ -128,6 +128,8 @@ steps:
     uses: registry.example.com/functions/ruff:1 # a function: func.yml at the image's root
     with: { args: check --output-format=github }
   - uses: astral-sh/setup-uv@v6 # a GitHub action, from the instance's source
+  - uses: docker://alpine:3 # an image, run beside the job
+    with: { args: echo hello }
   - uses: ./ci/notify # func.yml or action.yml in this folder of the checkout
     with: { message: "lint said ${{ steps.lint.outputs.summary }}" }
 ```
@@ -168,14 +170,43 @@ An image is pinned to its digest when the pipeline is created: retrying a job ru
 
 ## Actions
 
-A GitHub-style action is a folder of a Git repository with an `action.yml`. Composite actions (`runs.using: composite`) run; container and JavaScript actions are refused with a message for now.
+A GitHub-style action is a folder of a Git repository with an `action.yml`. Composite actions (`runs.using: composite`), JavaScript actions (`runs.using: node24`, `node20`…) and Docker actions (`runs.using: docker`, or an image itself: `uses: docker://…`) run.
 
 | `uses:` | |
 | --- | --- |
 | `owner/repo@ref`, `owner/repo/path@ref` | From the instance's default source, [`ci.actions_default`](/docs/configuration/options#ci): github.com unless the administrator chose a group of this instance (`self:<group>`, e.g. mirrors), or none (then write a full URL). It is one place, never a search. |
 | `https://host/group/repo@ref` | Exactly that repository, on any forge. An action in a folder goes after `//`: `https://host/group/repo//path/to/action@v1`. |
+| `./path` | A folder of the checkout with an `action.yml`. |
+| `docker://image[:tag\|@sha256:…]` | A Docker action: that image, run beside the job. |
 
 The version is pinned to its commit when the pipeline is created, so a retry runs the same action. The server fetches the repository once and the runners download it from the server; the job page lists each action with its commit.
+
+An administrator can allow functions and actions from some places only, with [`ci.action_sources`](/docs/configuration/options#ci): a reference from elsewhere fails the pipeline. It applies to `docker://` images too, in a workflow and in the composite actions it uses, matched by the image's whole name (`alpine:3` is `docker.io/library/alpine:3`, so `docker.io/library/` allows Docker Hub's official images); an `action.yml`'s own `image:` isn't checked. A registry on an internal address is refused unless `ci.action_sources_allow_local` is on.
+
+### JavaScript actions
+
+They run on the runner's Node 24, whatever `nodeNN` they were written for, as on GitHub's runners (one for a newer Node is refused). It isn't the job's own Node: a job that builds with another takes it from its `image:` or from `actions/setup-node`.
+
+- The job's image needs a C library: glibc 2.28 or later with `libstdc++` (Debian, Ubuntu, Fedora, UBI, distroless/cc), or musl (Alpine). `scratch`, distroless/static and busybox images can't run them.
+- `main` runs as the steps' user, in the workspace, with `INPUT_<NAME>`, the `GITHUB_*` variables and files, and workflow commands (`::add-mask::`…). Its outputs are what it writes to `$GITHUB_OUTPUT`.
+- `pre` runs before the job's first step, for actions from a repository (a local `./` action has no checkout yet); `post` runs after the job's steps, the last action first, before caches are saved and artifacts uploaded. Each runs when its `pre-if` / `post-if` holds, `always()` by default. What a phase writes to `$GITHUB_STATE` the later ones read as `STATE_<NAME>`. A failing `pre` fails the job; a failing `post` too, unless its step continues on error.
+- An input the action doesn't declare is passed on all the same, after a warning, as on GitHub.
+- `setup-*` actions install their tools under `$RUNNER_TOOL_CACHE`, a folder of the job.
+- Actions that use GitHub's cache service through its toolkit (`setup-node`'s or `setup-python`'s `cache:`, `setup-go`'s caching) skip it with a warning: use `actions/cache` or `cache:`. Actions that call GitHub's REST API don't work.
+
+### Docker actions
+
+They run in a container of their own beside the job's, on the job's network (its services answer by alias), with its CPU and memory limits. They need a runner whose jobs run in containers (Docker or rootless Podman).
+
+- **The image**: an `action.yml`'s `image: docker://…`, pulled as written, or its `image: Dockerfile` (a path in the action), built by the runner, without what the Dockerfile's folder's `.dockerignore` leaves out. A repository's action is built once and the image kept for the runner's later jobs; a local `./` action is built from the checkout, once per job. A Dockerfile behind a link is refused. A build's output is in the step's log, masked, and it reuses no layer of an earlier build.
+- **`uses: docker://image`** is an action too: its `with.entrypoint` replaces the image's entrypoint, `with.args` is split into arguments as on GitHub (spaces, and double quotes around one with spaces), its other inputs are `INPUT_<NAME>`. In a workflow, it is pinned to its digest when the pipeline is created, as functions are; inside a composite action, when the job reaches it. The job page lists it.
+- **GitHub's paths**: the workspace is `/github/workspace` (the working directory, `$GITHUB_WORKSPACE`), `$HOME` is `/github/home` (kept from one Docker action of the job to the next), the event is `/github/workflow/event.json`, and the step files and file variables are under `/github`. `PATH` is the image's own.
+- The container runs as its image's user (root unless it sets `USER`), as on GitHub: what it writes in the workspace is that user's.
+- `args` (one argument each) and `env` read `${{ inputs.* }}`; outputs are what it writes to `$GITHUB_OUTPUT`; its output is masked and its workflow commands read, as a script's.
+- `pre-entrypoint` and `post-entrypoint` run in a container of the same image, with the same `args`, as a JavaScript action's `pre` and `post`.
+- There is no Docker socket in the container (GitHub mounts `/var/run/docker.sock`): an action that runs `docker` itself fails.
+
+### Actions the runner runs itself
 
 These actions are the runner's own steps, whatever their source. An input not listed here is refused, never ignored:
 
@@ -185,8 +216,6 @@ These actions are the runner's own steps, whatever their source. An input not li
 | `actions/cache`, `actions/cache/restore`, `actions/cache/save` | A cache restored there and, for `actions/cache`, saved after the job's steps when they succeeded, unless it was found under its own key. | `key` (ending with one `hashFiles(…)`), `restore-keys`, `path`; outputs `cache-hit` and `cache-matched-key` |
 | `actions/upload-artifact` | The paths join the job's artifacts. | `name`, `path`, `retention-days` |
 | `actions/download-artifact` | The artifacts of the jobs it `needs`. | `name`, `path` (`.` only) |
-
-An administrator can allow functions and actions from some places only, with [`ci.action_sources`](/docs/configuration/options#ci): a reference from elsewhere fails the pipeline. A registry on an internal address is refused unless `ci.action_sources_allow_local` is on.
 
 ## Expressions
 
@@ -267,6 +296,6 @@ Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`
 | `container` | `image:` |
 | `continue-on-error` on a job | `allow-failure: true` |
 | `runs-on: ubuntu-latest` | Kept: the instance maps the label to an image |
-| `uses:` | Composite actions, and `actions/checkout`, `cache`, `upload-artifact`, `download-artifact` |
+| `uses:` | Composite, JavaScript and Docker actions, `docker://` images, and `actions/checkout`, `cache`, `upload-artifact`, `download-artifact` as the runner's own steps |
 
 Reusable workflows (`uses:` on a job) and workflows started by other workflows come later. `permissions` and `run-name` are refused: the job token's rights are fixed, and pipelines are named after their workflow.

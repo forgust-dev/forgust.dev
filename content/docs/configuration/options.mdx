@@ -260,7 +260,7 @@ The Install card on a public project's Overview: the commands that install its p
 
 ## `[ai_review]`
 
-AI review of merge requests: a **Request AI review** button runs a job on the instance's runners that sends the merge request's changes to `base_url`, and posts what the model says as comments of a bot of the project. Off by default: **the code of reviewed merge requests leaves for `base_url`**.
+AI review of merge requests: the Forgust bot's `/review`, `/describe` and `/ask` run a job on the instance's runners that sends the merge request's changes to `base_url`, and posts what the model says as comments of a bot of the project. Off by default: **the code of reviewed merge requests leaves for `base_url`**.
 
 An administrator can change these in **Admin > AI review**, and it saves all of these at once: after a first save there, the file and the environment no longer apply to them, except `image` while none is set there. The API key and the secret options set there are stored apart, encrypted.
 
@@ -282,7 +282,7 @@ An administrator can change these in **Admin > AI review**, and it saves all of 
 
 ## `[bot]`
 
-The Forgust bot: projects turn it on, and `forgust-bot` carries out the commands written in comments (`/label ~bug`, `/assign @alice`, `/merge`). It runs in the server: no runner needed. A project's rules live in `.forgust/bot.toml`.
+The Forgust bot: on in every project that does not turn it off, `forgust-bot` carries out the commands written in comments (`/label ~bug`, `/assign @alice`, `/merge`). It runs in the server: no runner needed. A project's rules live in `.forgust/bot.toml`.
 
 | Key | Default | Description |
 | --- | --- | --- |

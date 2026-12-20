@@ -29,6 +29,10 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+## Runners
+
+Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile. A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).
+
 ## Database migrations
 
 The server applies the new migrations at start, before it answers. To apply them ahead of time, from the new image:

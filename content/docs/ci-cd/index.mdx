@@ -5,13 +5,19 @@ icon: Workflow
 published: true
 ---
 
-Forgust runs pipelines from workflow files in `.forgust/workflows/`, on [Forgust runners](/docs/ci-cd/runners) registered on machines of yours. The format borrows from GitLab CI and GitHub Actions: `needs:` graphs, services with health checks, matrices and expressions, GitLab's environments, Pages and releases, and `uses:` steps that call GitLab CI functions or GitHub composite actions. [Workflows](/docs/ci-cd/workflows) is its reference.
+Forgust runs pipelines from workflow files in `.forgust/workflows/`, on [Forgust runners](/docs/ci-cd/runners) registered on machines of yours. The format borrows from GitLab CI and GitHub Actions: `needs:` graphs, services with health checks, matrices and expressions, GitLab's environments, Pages and releases, and `uses:` steps that call GitLab CI functions or GitHub actions: composite, JavaScript and Docker ones. [Workflows](/docs/ci-cd/workflows) is its reference.
 
 ## Pipelines
 
 Every workflow an event triggers becomes a pipeline of its own, named after the workflow. There are no stages: a job starts once the jobs in its `needs:` are done, and jobs without `needs:` start at once.
 
 <Screenshot name="pipeline" alt="A pipeline's jobs, in columns by their needs" className="rounded-xl border" />
+
+A pipeline's page has three tabs: **Graph**, its jobs in columns by their needs; **Jobs**, each job's log; and **Timeline** (`?view=timeline`), its jobs on one clock, a row each, those that made it last in the strong tone and tied to the job each waited for. A long while when nothing ran is cut short, and said. CI analytics draw a pipeline's critical path the same way.
+
+A pipeline's duration counts while one of its jobs runs or waits for a runner: not the hours before a job was retried, nor those it waited for someone. While it runs, it counts up by itself.
+
+When a job fails (and isn't allowed to) or is canceled, the jobs that need it are skipped, then those that need them, to the end of the chain; see [`when`](/docs/ci-cd/workflows#jobs).
 
 A commit's CI is its pipelines together, the newest of each workflow: failed when one failed, running while one runs, passed once all passed. Commit lists and merge requests show it so, and the merge check **Merge requests can only be merged when the pipeline succeeds** (**Settings > Merge requests**) waits for every workflow's pipeline.
 
@@ -30,7 +36,7 @@ A job can also wait for someone (`when: manual`) or for a delay (`when: delayed`
 
 ## Jobs
 
-A job runs in a container of the image it names, its services next to it, after a checkout of the commit. Its log follows live, and the job page times each phase: image pull, container start, services, each step, and each artifact and cache transfer.
+A job runs in a container of the image it names, its services next to it, after a checkout of the commit; a job without an image runs on a [runner's machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself). Its log follows live, and the job page times each phase: image pull, container start, services, each step, and each artifact and cache transfer. A strip at the foot of its facts shows where the time went: its phases end to end, each as wide as it lasted, the wait hatched, the longest one stressed, the one going on in blue and the one that failed in red, then what they add up to. A step leads to its place in the log, whose header gives its time.
 
 <Screenshot name="job" alt="A job's page: its phases timed, and its log" className="rounded-xl border" />
 
@@ -38,7 +44,7 @@ Jobs pass files on as artifacts, keep caches between pipelines, and upload repor
 
 ## Forgust's own pipelines
 
-Built-in Renovate, security scanning, SBOMs and AI review are workflows Forgust writes itself: they run on the instance's runners, and the pipeline list names them. The Smart View's maps are no pipeline: the server makes them.
+Built-in Renovate, security scanning, SBOMs and AI review are workflows Forgust writes itself: they run on the instance's runners, and the pipeline list names them. The [Smart View](/docs/guides/smart-view)'s maps are no pipeline: the server makes them. A pipeline or a job that broke one of its parts says so on its page, with who to ask.
 
 ## Settings
 
