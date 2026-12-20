@@ -41,8 +41,6 @@ jobs:
           repository: forgust-dev/forgust
           ref: v${{ steps.version.outputs.version }}
           path: forgust
-          # the Smart View reads the history
-          fetch-depth: 0
           persist-credentials: false
 
       - name: API reference and version
@@ -62,7 +60,7 @@ jobs:
       # under the names the demo stack runs
       - name: Pull the released images
         run: |
-          images="forgust forgust-assay"
+          images="forgust"
           # Forgust's runner, in place of gitlab-runner from 0.13
           if grep -q 'image: forgust-runner:local' forgust/deploy/compose.demo.yml 2>/dev/null; then
             images="$images forgust-runner"
@@ -76,9 +74,6 @@ jobs:
       - name: Configuration reference
         working-directory: site
         run: python3 scripts/gen-config-reference.py ../forgust "ghcr.io/forgust-dev/forgust:$VERSION" content/docs/configuration/options.mdx
-
-      - name: Smart View
-        run: ASSAY_IMAGE=forgust-assay:local site/scripts/gen-smart-view.sh forgust
 
       - name: Seeded instance of the released images
         working-directory: forgust
@@ -108,7 +103,7 @@ jobs:
       - name: Screenshots
         run: site/scripts/gen-screenshots.sh "$INSTANCE"
 
-      - name: Live pipeline
+      - name: Live pipeline and Smart View
         run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
 
       - name: Instance logs
@@ -155,7 +150,7 @@ jobs:
             echo
             echo "- \`openapi.json\`, \`currentVersion\` in \`lib/shared.ts\` and the version in \`content/docs/api/index.mdx\`"
             echo "- \`content/docs/configuration/options.mdx\`, from \`config.rs\` and the released image"
-            echo "- \`public/smart-view\`, \`public/screenshots\` and \`public/app-demo\`, from a seeded instance of the released images"
+            echo "- \`public/screenshots\` and \`public/app-demo\`, from a seeded instance of the released images"
             echo
             if [ -n "$catalog" ]; then
               echo "The API catalog needs a pass (\`lib/api-catalog.ts\`):"

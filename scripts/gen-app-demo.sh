@@ -1,14 +1,15 @@
 #!/bin/sh
-# Regenerates public/app-demo, the live pipeline of the landing page: Forgust's own web app, built from
-# the repository as checked out, showing a recording of one pipeline of a seeded instance (its page,
-# its jobs and their logs, the pipelines it started). Nothing is written to the Forgust repository:
-# the app is built from a copy of its web/.
+# Regenerates public/app-demo, the live pipeline and the live Smart View of the landing page: Forgust's
+# own web app, built from the repository as checked out, showing a recording of a seeded instance: one
+# pipeline (its page, its timeline, its jobs and their logs, the pipelines it started) and the Smart View
+# of one project (its parts, its blocks, its history). Nothing is written to the Forgust repository: the
+# app is built from a copy of its web/.
 #
 #   scripts/gen-app-demo.sh <instance URL> [path to the forgust repository, default ../forgust]
 #
 # The instance is one filled by `deploy/seed.py`, of the version checked out, reachable from this
-# machine: http://127.0.0.1:8080. DEMO_LOGIN, DEMO_PASSWORD, DEMO_PROJECT and DEMO_PIPELINE choose
-# who looks at what (alice, the seed's password, acme/shop, 21). Needs Docker (the browser that
+# machine: http://127.0.0.1:8080. DEMO_LOGIN, DEMO_PASSWORD, DEMO_PROJECT, DEMO_PIPELINE and DEMO_SMART
+# choose who looks at what (alice, the seed's password, acme/shop, 21, acme/platform/marketplace). Needs Docker (the browser that
 # records, then checks the result, is Playwright's image), node and npm.
 set -eu
 
@@ -33,7 +34,8 @@ browser() {
 
 # 1. what the app asks the instance for
 browser -v "$work/recorded:/out" "$image" node /scripts/record.mjs "$instance" \
-  "${DEMO_LOGIN:-alice}" "${DEMO_PASSWORD:-forgust-demo-pass}" "${DEMO_PROJECT:-acme/shop}" "${DEMO_PIPELINE:-21}"
+  "${DEMO_LOGIN:-alice}" "${DEMO_PASSWORD:-forgust-demo-pass}" "${DEMO_PROJECT:-acme/shop}" "${DEMO_PIPELINE:-21}" \
+  "${DEMO_SMART:-acme/platform/marketplace}"
 
 # 2. the address of the instance is not for the page: a name in its place, and no address left
 python3 - "$work/recorded/recording.json" "$instance" <<'PY'

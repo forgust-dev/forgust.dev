@@ -98,7 +98,7 @@
         } else if (!recorded.has(to.pathname + to.search)) {
           event.preventDefault();
           event.stopPropagation();
-          say('Only this pipeline and its jobs are in this recording');
+          say('This page is not in the recording');
         }
       },
       true,

@@ -64,9 +64,27 @@ await page.screenshot({ path: '/shots/replay-jobs.png' });
 // and its Timeline tab: a link the shim turns away says what is missing
 await page.getByRole('link', { name: /^Timeline/ }).first().click();
 await page.waitForTimeout(1500);
-if (await page.getByText('Only this pipeline and its jobs are in this recording').count())
+if (await page.getByText('This page is not in the recording').count())
   problems.push('the Timeline tab is not in the recording');
 await page.screenshot({ path: '/shots/replay-timeline.png' });
+// the Smart View as a visitor opens it: its first page, then a block of the whole map chosen by a click
+const smartView = pages.find((path) => path.endsWith('/-/smart_view'));
+if (!smartView) problems.push('no Smart View in the recording');
+else {
+  await page.goto(`${origin}${base}index.html#${encodeURIComponent(smartView)}`, { waitUntil: 'load' });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: '/shots/replay-smart-view.png' });
+  await page.goto(`${origin}${base}index.html#${encodeURIComponent(`${smartView}?view=all`)}`, { waitUntil: 'load' });
+  await page.waitForTimeout(3000);
+  const block = page.locator('.react-flow__node').first();
+  if (!(await block.count())) problems.push('the Smart View draws no block');
+  else {
+    await block.click();
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('aside.smart-panel').count())) problems.push('a block of the Smart View opens no panel');
+    await page.screenshot({ path: '/shots/replay-smart-view-block.png' });
+  }
+}
 // the address of the frame is still the recording's file: a reload finds it again
 if (new URL(page.url()).pathname !== `${base}index.html`) problems.push(`the app moved its frame to ${page.url()}`);
 // the bars of the app are hidden (shim.js): only the page shows

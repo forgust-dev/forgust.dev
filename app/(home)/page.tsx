@@ -23,7 +23,6 @@ import { CopyButton } from '@/components/copy-button';
 import { Screenshot } from '@/components/logo';
 import { Reveal } from '@/components/reveal';
 import { ScreenshotTabs, type ScreenshotView } from '@/components/screenshot-tabs';
-import { SmartViewFrame } from '@/components/smart-view-frame';
 import { cn } from '@/lib/cn';
 import { forgeBench } from '@/lib/forge-bench';
 import { getStars } from '@/lib/github';
@@ -31,9 +30,14 @@ import { currentVersion, gitConfig, productRepoUrl, quickStartUrl } from '@/lib/
 
 const siteRepoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 
-/** The pipeline the live demo opens on: the first page scripts/gen-app-demo.sh recorded, whose number each seed decides. */
-const demoPipeline: string = JSON.parse(readFileSync(join(process.cwd(), 'public/app-demo/recording.json'), 'utf8'))
-  .pages[0];
+/** The pages scripts/gen-app-demo.sh recorded: the live demos open on two of them. */
+const demoPages: string[] = JSON.parse(
+  readFileSync(join(process.cwd(), 'public/app-demo/recording.json'), 'utf8'),
+).pages;
+/** The pipeline the live pipeline opens on: the first page recorded, whose number each seed decides. */
+const demoPipeline = demoPages[0];
+/** The Smart View the live Smart View opens on: its main parts. */
+const demoSmartView = demoPages.find((page) => page.endsWith('/-/smart_view')) ?? demoPipeline;
 
 export default async function HomePage() {
   return (
@@ -395,14 +399,16 @@ function SmartView() {
         </div>
         <div className="lg:col-span-3">
           <p className="text-fd-muted-foreground text-pretty">
-            The Smart View shows a repository as blocks, and finds what each one needs and who knows it. Click a block
-            to see both.
+            The Smart View shows a repository as its main parts, then as blocks, and finds what each one needs, what is
+            broken in it now and who knows it. Click a block to see all three.
           </p>
           <CheckList
             className={twoColumns}
             items={[
               'Packages, images, services, database schemas',
               'Helm charts, Kubernetes, Ansible, Terraform, the CI',
+              'Its failing jobs, tests, coverage and findings, on each block',
+              'Its history, commit by commit, in whole sentences',
               'Read from the manifests and the Git history: nothing to set up',
               'Mapped again on each commit, by the server',
             ]}
@@ -411,14 +417,13 @@ function SmartView() {
       </div>
 
       <div className="mt-10">
-        <SmartViewFrame
-          src="/smart-view/forgust.html"
-          title="The Smart View of the Forgust repository"
-          url="assay view · github.com/forgust-dev/forgust"
+        <AppFrame
+          page={demoSmartView}
+          title="The Smart View of a monorepo in Forgust, with its parts, its blocks and its history"
+          url={`git.example.com${demoSmartView}`}
         />
         <LiveHint>
-          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the map of Forgust&apos;s own
-          repository.
+          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the Smart View of a monorepo.
         </LiveHint>
       </div>
     </div>
