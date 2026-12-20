@@ -2455,7 +2455,7 @@
         "tags": [
           "groups"
         ],
-        "summary": "How the group's projects are doing, as on their own pages (open merge\nrequests, the default branch's latest pipeline): one request for the list,\nnot two for each project. Those whose code the viewer may not read are left out.",
+        "summary": "How the group's projects are doing, as on their own pages (open merge\nrequests, the default branch's CI, failing while one of its jobs failed at its\nlast run there): one request for the list, not two for each project. Those whose\ncode the viewer may not read are left out.",
         "operationId": "project_states",
         "responses": {
           "200": {
@@ -3065,7 +3065,7 @@
         "tags": [
           "imports"
         ],
-        "summary": "Run the failed projects again; what they imported already is skipped.",
+        "summary": "Run the failed projects again, once the import has started; what they imported already is skipped.",
         "operationId": "retry",
         "requestBody": {
           "content": {
@@ -3730,7 +3730,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "What needs attention in a project now, for its menu and its Overview's For you: the default\nbranch's pipeline when it failed, production when it failed or waits, critical and high\nfindings, the dated milestones, your assigned issues and review requests, failing schedules.\nEach part only for whoever may read its list.",
+        "summary": "What needs attention in a project now, for its menu and its Overview's For you: the default\nbranch's pipeline when it failed, production when it failed or waits, critical and high\nfindings, the dated milestones, your assigned issues and review requests, failing schedules,\nthe branches you just pushed. Each part only for whoever may read its list.",
         "operationId": "attention",
         "responses": {
           "200": {
@@ -3924,7 +3924,7 @@
         "tags": [
           "bot"
         ],
-        "summary": "The commands a comment can use here, for the composer's suggestions: none\nwhile the bot is off, and not those the default branch's\n`.forgust/bot.toml` turns off (for whoever may read the code: the others\nget them all).",
+        "summary": "The commands a comment can use here, for the composer's suggestions: none\nwhile the bot is off, the AI's only while AI review is on, and not those the default branch's\n`.forgust/bot.toml` turns off (for whoever may read the code: the others\nget them all).",
         "operationId": "commands",
         "responses": {
           "200": {
@@ -5238,6 +5238,26 @@
         }
       }
     },
+    "/api/v1/projects/{id}/merge_requests/{iid}/ai_review/description": {
+      "post": {
+        "tags": [
+          "ai_review"
+        ],
+        "summary": "Apply the latest AI-suggested title and description (`/describe`) to the\nmerge request (who may edit it).",
+        "operationId": "mr_apply_description",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReviewStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/merge_requests/{iid}/approve": {
       "post": {
         "tags": [
@@ -5939,6 +5959,40 @@
         }
       }
     },
+    "/api/v1/projects/{id}/merge_requests_blocks": {
+      "get": {
+        "tags": [
+          "merge_requests"
+        ],
+        "summary": "What these merge requests change to the blocks of the Smart View, for their lines in the list:\nthe open ones that change some. Empty when it is off, or has no map yet.",
+        "operationId": "show",
+        "parameters": [
+          {
+            "name": "iids",
+            "in": "query",
+            "description": "`3,7,12`: a hundred at most",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MrLine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/merge_requests_count": {
       "get": {
         "tags": [
@@ -6038,14 +6092,14 @@
         "tags": [
           "issues"
         ],
-        "summary": "One milestone of a project.",
+        "summary": "One milestone of a project, its description rendered too.",
         "operationId": "show",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Milestone"
+                  "$ref": "#/components/schemas/MilestoneDetail"
                 }
               }
             }
@@ -6497,6 +6551,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PipelineDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/pipelines/{iid}/broken_blocks": {
+      "get": {
+        "tags": [
+          "ci"
+        ],
+        "summary": "The blocks of the Smart View a pipeline broke, while that is how they are: a job run again since\non its branch no longer tells. By its merge request's map when it has one, else the default\nbranch's.",
+        "operationId": "of_pipeline",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrokenBlocks"
                 }
               }
             }
@@ -7678,6 +7752,26 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/map/broken": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "The blocks of the Smart View that are broken now on the default branch: the last run of one of\nits jobs failed, with tests of the block failing, or running for this block alone. Empty when the\nSmart View is off, or has no map yet.",
+        "operationId": "of_map",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrokenBlocks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/map/ci": {
       "get": {
         "tags": [
@@ -7710,6 +7804,37 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/map/folder": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "The block of the Smart View a folder is, or lies in, by the default branch's map: whatever the\nbranch browsed, as a file's.",
+        "operationId": "show",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "description": "A folder",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderBlock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/map/history": {
       "get": {
         "tags": [
@@ -7723,6 +7848,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MapHistory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/repository/map/parts": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "The main parts of the default branch's Smart View, with the blocks they name and none else:\nthe project's Overview shows them in place of the root's folders.",
+        "operationId": "parts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainParts"
                 }
               }
             }
@@ -8396,6 +8541,26 @@
         }
       }
     },
+    "/api/v1/projects/{id}/state": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "How the project is doing, as its line in a list of projects says: its open merge requests, and\nits default branch's CI, failing while one of its jobs failed at its last run there (anyone who\ncan read the code).",
+        "operationId": "project_state",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/storage": {
       "get": {
         "tags": [
@@ -9049,6 +9214,29 @@
         }
       }
     },
+    "/api/v1/user/broken_blocks": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "The parts of your projects that broke within a week and still are, among those you know: you are\nnamed for them, or made a fifth or more of their recent changes. The last to break first, five at\nmost.",
+        "operationId": "yours",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/YourBrokenBlock"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/user/email/resend": {
       "post": {
         "tags": [
@@ -9526,7 +9714,7 @@
         "tags": [
           "user"
         ],
-        "summary": "How your projects are doing, as on their own pages (open merge requests, the\ndefault branch's latest pipeline): one request for the projects page, not two\nfor each project. Those whose code you may not read are left out.",
+        "summary": "How your projects are doing, as on their own pages (open merge requests, the\ndefault branch's CI, failing while one of its jobs failed at its last run there):\none request for the projects page, not two for each project. Those whose code you\nmay not read are left out.",
         "operationId": "my_project_states",
         "responses": {
           "200": {
@@ -10480,7 +10668,7 @@
       },
       "ActionPin": {
         "type": "object",
-        "description": "A function from a registry, or an action from a git repository, pinned to\nwhat runs.",
+        "description": "A function from a registry, an action from a git repository, or a Docker\naction's image, pinned to what runs.",
         "required": [
           "reference",
           "digest",
@@ -10494,7 +10682,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "`function` (`func.yml`, from a registry) or `action` (`action.yml`,\nfrom a git repository)."
+            "description": "`function` (`func.yml`, from a registry) or `action` (`action.yml`\nfrom a git repository, or a Docker action's `docker://` image)."
           },
           "nested": {
             "type": "boolean",
@@ -10789,7 +10977,7 @@
           },
           "options": {
             "type": "object",
-            "description": "The reviewer's options (`MAX_DIFF_BYTES`, `TEMPERATURE`...), given to\nthe job as `AI_REVIEW_<NAME>`. Not masked: no secrets.",
+            "description": "The reviewer's options (`CONTEXT_TOKENS`, `EXTRA_BODY`...), given to\nthe job as `AI_REVIEW_<NAME>`. Not masked: no secrets.",
             "additionalProperties": {
               "type": "string"
             },
@@ -11253,6 +11441,66 @@
           }
         }
       },
+      "AiDescription": {
+        "type": "object",
+        "description": "`/describe`'s latest suggestion.",
+        "required": [
+          "state",
+          "current",
+          "applied",
+          "can_apply"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "can_apply": {
+            "type": "boolean",
+            "description": "The viewer may apply it (edits the merge request)."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Suggested for the merge request's latest version."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "note_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The comment it is posted in (Apply goes under it)."
+          },
+          "state": {
+            "type": "string",
+            "description": "pending, posted, outdated or failed"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "AiReviewRun": {
         "type": "object",
         "required": [
@@ -11374,6 +11622,17 @@
             "type": "boolean",
             "description": "The viewer may ask for a review."
           },
+          "describe": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AiDescription",
+                "description": "The latest suggested description."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "endpoint": {
             "type": [
               "string",
@@ -11384,12 +11643,20 @@
           "latest": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/AiReviewRun"
+                "$ref": "#/components/schemas/AiReviewRun",
+                "description": "The latest review."
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "working_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The command the AI is at on this merge request (review, describe or\nask): one at a time."
           }
         }
       },
@@ -12298,9 +12565,14 @@
           "name",
           "arguments",
           "description",
-          "merge_request_only"
+          "merge_request_only",
+          "ai"
         ],
         "properties": {
+          "ai": {
+            "type": "boolean",
+            "description": "Run by the AI (shown with an \"ai\" tag); listed only where AI review is on."
+          },
           "arguments": {
             "type": "string",
             "description": "How its arguments are written (`~label …`; in brackets: optional), or \"\"."
@@ -12374,7 +12646,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The commands it knows (`label`: written `/label`)."
+            "description": "The commands it runs here (`label`: written `/label`): the AI's only\nwhere AI review is on."
           },
           "config_error": {
             "type": [
@@ -12522,6 +12794,88 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "BrokenBlock": {
+        "type": "object",
+        "description": "A block that is broken: the last run of a job failed, with tests of the block failing, or\nrunning for this block alone.",
+        "required": [
+          "block",
+          "job_id",
+          "job",
+          "pipeline_iid",
+          "tests",
+          "first"
+        ],
+        "properties": {
+          "ask": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief",
+                "description": "Who to ask: its first owner, reviewer or committer who can be. None when that is the viewer,\nor nobody."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it ended."
+          },
+          "block": {
+            "$ref": "#/components/schemas/MapBlock"
+          },
+          "first": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The first of them, by name: three at most."
+          },
+          "job": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The job that says so, and its pipeline."
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many of the block's tests fail (one that two jobs run counts once): 0 when the job failed\notherwise, or gives no test report."
+          }
+        }
+      },
+      "BrokenBlocks": {
+        "type": "object",
+        "description": "The blocks of the Smart View that are broken now.",
+        "required": [
+          "blocks",
+          "more"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrokenBlock"
+            },
+            "description": "The last one to break first: a pipeline's ten at most, the map's a hundred."
+          },
+          "more": {
+            "type": "integer",
+            "description": "How many more than listed.",
+            "minimum": 0
           }
         }
       },
@@ -15939,6 +16293,46 @@
           }
         }
       },
+      "FolderBlock": {
+        "type": "object",
+        "description": "The block of the Smart View a folder is, or lies in.",
+        "required": [
+          "needs",
+          "used_by"
+        ],
+        "properties": {
+          "block": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapBlock",
+                "description": "None at the repository's top, in a folder of no block, in one that holds several, and while\nthe Smart View is off or has no map."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "broken": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BrokenBlock",
+                "description": "What fails in it now, on the default branch."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs": {
+            "$ref": "#/components/schemas/NearBlocks",
+            "description": "What it needs: the packages it uses, and what the service that runs it depends on."
+          },
+          "used_by": {
+            "$ref": "#/components/schemas/NearBlocks",
+            "description": "What needs it, the same way."
+          }
+        }
+      },
       "ForgotPassword": {
         "type": "object",
         "required": [
@@ -17661,6 +18055,17 @@
                   "null"
                 ]
               },
+              "pending_reason": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PendingReason",
+                    "description": "Why a pending job waits, when no runner could take it now (no runner\nwith its tags, none of its kind, none online); null when it waits\nfor a free slot, or isn't pending."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "phases": {
                 "type": "array",
                 "items": {
@@ -18435,6 +18840,61 @@
           }
         ]
       },
+      "MainPart": {
+        "type": "object",
+        "description": "A main part: a block of code, with the blocks folded into it.",
+        "required": [
+          "id",
+          "blocks"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every block it stands for, its own first: what is broken in any of them is broken in it."
+          },
+          "id": {
+            "type": "string",
+            "description": "The block that names it."
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it is written in, or the kind of deployment it is (a Terraform module)."
+          }
+        }
+      },
+      "MainParts": {
+        "type": "object",
+        "description": "The main parts of the default branch, with the blocks they name: what a page shows of the\nSmart View without its map.",
+        "required": [
+          "blocks"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapBlock"
+            },
+            "description": "The blocks of the parts and of what the code runs with, each once, in the map's order."
+          },
+          "parts": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapParts",
+                "description": "None while the Smart View is off, or has no map yet."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "MapBlock": {
         "type": "object",
         "description": "A part of the repository built, run or deployed apart.",
@@ -18496,6 +18956,13 @@
           },
           "kind": {
             "$ref": "#/components/schemas/MapKind"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Of code no manifest tells, the language it is told by, half of it or more: none when no\nlanguage has that much, and for the other kinds."
           },
           "languages": {
             "type": "array",
@@ -19049,6 +19516,7 @@
           "node",
           "python",
           "go",
+          "code",
           "docker",
           "service",
           "helm",
@@ -19202,6 +19670,62 @@
           "unread": {
             "type": "integer",
             "description": "How many of their statements assay does not read (a `DO` block, a procedure called): what\nthose do is not told.",
+            "minimum": 0
+          }
+        }
+      },
+      "MapParts": {
+        "type": "object",
+        "description": "The main parts of a map, worked out by assay's rules (`forgust_assay::parts`): a handful of\nparts in place of every block, the biggest first, each with the blocks folded into it (its\nimage, its services, its schema), what each needs, and what the code runs with and is\ndeployed with.",
+        "required": [
+          "says",
+          "parts",
+          "smaller",
+          "not_counted",
+          "needs",
+          "runs_with",
+          "deployed_with"
+        ],
+        "properties": {
+          "deployed_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The kinds of deployment files: Helm, Kubernetes, Ansible, Terraform, Pulumi."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartNeed"
+            },
+            "description": "From the part that needs to the one needed, between parts shown."
+          },
+          "not_counted": {
+            "type": "boolean",
+            "description": "The biggest parts are followed by \"Not counted: folders named for tests, examples, demos,\ndocs or tools.\": none of them is in such a folder."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MainPart"
+            },
+            "description": "The biggest first; the one named like the project is always among them."
+          },
+          "runs_with": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunsWith"
+            },
+            "description": "The databases, caches, queues, searches, file stores and mail catchers of the compose\nfiles."
+          },
+          "says": {
+            "$ref": "#/components/schemas/PartsSay",
+            "description": "What the page says first: there is no code to show (`nothing`), the project has no code\nof its own but its tools (`tools`), it is a single part (`single`), or its biggest parts\n(`biggest`)."
+          },
+          "smaller": {
+            "type": "integer",
+            "description": "How many smaller parts there are besides (under 1 % of the code, or past the ninth).",
             "minimum": 0
           }
         }
@@ -19973,6 +20497,24 @@
           }
         }
       },
+      "MilestoneDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Milestone"
+          },
+          {
+            "type": "object",
+            "required": [
+              "description_html"
+            ],
+            "properties": {
+              "description_html": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
       "Mirror": {
         "type": "object",
         "required": [
@@ -20186,7 +20728,8 @@
           "blocks",
           "unassigned",
           "suggested_reviewers",
-          "readers"
+          "readers",
+          "others"
         ],
         "properties": {
           "blocks": {
@@ -20217,6 +20760,13 @@
               "null"
             ],
             "description": "While it is open, why the assay.toml it brings to the default branch cannot be read:\nmerged so, nothing is mapped there until the file is fixed."
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapBlock"
+            },
+            "description": "The blocks `changes` names by their id alone, described nowhere else here: the other end of\na link, who reads a contract or runs migrations it does not change, a block renamed."
           },
           "readers": {
             "type": "array",
@@ -20441,6 +20991,32 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "MrLine": {
+        "type": "object",
+        "description": "What an open merge request changes to the blocks of the Smart View.",
+        "required": [
+          "iid",
+          "approved_by",
+          "blocks"
+        ],
+        "properties": {
+          "approved_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who approved it, by username: what may break is checked once somebody who knows it did."
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/MrBlocks",
+            "description": "As its own page tells them, but for who could review it."
+          },
+          "iid": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -20697,6 +21273,28 @@
           }
         ]
       },
+      "NearBlocks": {
+        "type": "object",
+        "description": "Blocks a page names.",
+        "required": [
+          "blocks",
+          "more"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapBlock"
+            },
+            "description": "The first ones, in the map's order."
+          },
+          "more": {
+            "type": "integer",
+            "description": "How many more than listed.",
+            "minimum": 0
+          }
+        }
+      },
       "NewBranch": {
         "type": "object",
         "required": [
@@ -20904,7 +21502,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Shown once: `forgust-runner register --url <url> --token <token>`."
+            "description": "Shown once: `forgust-runner register --url <url> --token <token>`, or\n`install` for one whose jobs run on the machine itself (`host`)."
           }
         }
       },
@@ -21516,6 +22114,40 @@
           }
         }
       },
+      "PartNeed": {
+        "type": "object",
+        "description": "One main part needs another: it declares it as a dependency (`uses`), a compose file starts\nthe other first (`depends_on`), or its environment holds the other's address (`connects`).",
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "via"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MapLinkKind"
+          },
+          "to": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string",
+            "description": "The file that says so."
+          }
+        }
+      },
+      "PartsSay": {
+        "type": "string",
+        "enum": [
+          "nothing",
+          "tools",
+          "single",
+          "biggest"
+        ]
+      },
       "PasskeyFinish": {
         "type": "object",
         "required": [
@@ -21597,6 +22229,17 @@
             "type": "string"
           }
         }
+      },
+      "PendingReason": {
+        "type": "string",
+        "description": "Why no runner takes a pending job now; the job's tags say which.",
+        "enum": [
+          "no_tags",
+          "untagged_not_taken",
+          "no_host_executor",
+          "no_image_executor",
+          "offline"
+        ]
       },
       "Person": {
         "type": "object",
@@ -21851,6 +22494,14 @@
                 },
                 "description": "The graph's columns in order: the `depth`s its jobs have."
               },
+              "counts_from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "While it runs, the moment its duration counts from; null while it doesn't go up."
+              },
               "coverage": {
                 "type": [
                   "number",
@@ -21864,7 +22515,8 @@
                   "number",
                   "null"
                 ],
-                "format": "double"
+                "format": "double",
+                "description": "How long it ran so far, in seconds: not the hours before a job was retried, nor those it\nwaited for someone."
               },
               "jobs": {
                 "type": "array",
@@ -21906,12 +22558,21 @@
                 },
                 "description": "Each column's status, in order, for the mini graph."
               },
+              "counts_from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "While it runs, the moment its duration counts from; null while it doesn't go up."
+              },
               "duration": {
                 "type": [
                   "number",
                   "null"
                 ],
-                "format": "double"
+                "format": "double",
+                "description": "How long it ran so far, in seconds: not the hours before a job was retried, nor those it\nwaited for someone."
               }
             }
           }
@@ -22094,7 +22755,8 @@
           "milestones",
           "assigned_issues",
           "review_requests",
-          "failed_schedules"
+          "failed_schedules",
+          "pushed_branches"
         ],
         "properties": {
           "assigned_issues": {
@@ -22141,6 +22803,13 @@
                 "type": "null"
               }
             ]
+          },
+          "pushed_branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PushedBranch"
+            },
+            "description": "The branches the viewer pushed in the last hours that no merge request follows and that\nbring something to the default branch, the latest first, two at most (those who may push)."
           },
           "review_requests": {
             "type": "integer",
@@ -22437,7 +23106,7 @@
       },
       "ProjectState": {
         "type": "object",
-        "description": "How a project is doing, for a list of them: its open merge requests and the\nlatest pipeline of its default branch (not Forgust's own runs).",
+        "description": "How a project is doing, for a list of them and its Overview: its open merge requests and its\ndefault branch's CI, told by one of its pipelines (not Forgust's own runs; the server tells it).",
         "required": [
           "project_id",
           "open_merge_requests"
@@ -22446,6 +23115,13 @@
           "open_merge_requests": {
             "type": "integer",
             "format": "int64"
+          },
+          "pipeline_created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "pipeline_iid": {
             "type": [
@@ -22464,7 +23140,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The branch's: `failed` while one of its jobs failed at its last run there (the pipeline\ntold may have more to run), else what its newest commit's pipelines say together."
           },
           "project_id": {
             "type": "integer",
@@ -22856,6 +23533,24 @@
           "reject_unsigned_commits": {
             "type": "boolean",
             "description": "Refuse commits without a verified signature."
+          }
+        }
+      },
+      "PushedBranch": {
+        "type": "object",
+        "description": "A branch someone pushed.",
+        "required": [
+          "name",
+          "pushed_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "pushed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Their last push to it."
           }
         }
       },
@@ -23595,6 +24290,17 @@
             },
             "description": "From the block that needs to the one needed."
           },
+          "parts": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapParts",
+                "description": "What the Smart View and the project's Overview show first: the default branch's map\nalone has them (a merge request's has none)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ref": {
             "type": "string",
             "description": "The branch it is the head of: the default one, or a merge request's source."
@@ -24011,6 +24717,7 @@
           "run_untagged",
           "protected_only",
           "paused",
+          "host",
           "created_at",
           "registered"
         ],
@@ -24035,6 +24742,10 @@
               "null"
             ],
             "format": "int64"
+          },
+          "host": {
+            "type": "boolean",
+            "description": "Added to run its jobs on its machine itself, without Docker: those\nwith no image, which ask for it by its tags."
           },
           "id": {
             "type": "integer",
@@ -24088,6 +24799,13 @@
         "properties": {
           "description": {
             "type": "string"
+          },
+          "host": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Its jobs run on its machine itself, without Docker: those with no\nimage. It needs a tag, which they ask for it by, and is a project's or\na group's, not the instance's. Missing: no (a new runner), unchanged\n(an update)."
           },
           "maximum_timeout_secs": {
             "type": [
@@ -24308,6 +25026,39 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "RunsWith": {
+        "type": "object",
+        "description": "A product the code runs with, from its compose files.",
+        "required": [
+          "id",
+          "blocks",
+          "name"
+        ],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every service that runs it."
+          },
+          "id": {
+            "type": "string",
+            "description": "The service that runs it (the first, when several do)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The product (\"PostgreSQL\"), else its image's name, else its service's."
+          },
+          "what": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it is: Database, Cache, Queue, Search or Files; none for a mail catcher."
           }
         }
       },
@@ -24661,6 +25412,26 @@
           }
         }
       },
+      "SecurityBlock": {
+        "type": "object",
+        "description": "A block of the Smart View, and those of the findings listed that are in it.",
+        "required": [
+          "block",
+          "findings"
+        ],
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/MapBlock"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
       "SecurityCounts": {
         "type": "object",
         "description": "SecurityCounts of the findings on the default branch by severity (undismissed).",
@@ -24740,9 +25511,17 @@
         "type": "object",
         "required": [
           "counts",
-          "findings"
+          "findings",
+          "blocks"
         ],
         "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityBlock"
+            },
+            "description": "The blocks of the Smart View these findings are in, by the file each names: none while it is\noff, or has no map."
+          },
           "counts": {
             "$ref": "#/components/schemas/SecurityCounts"
           },
@@ -25109,9 +25888,14 @@
         "type": "object",
         "description": "The Smart View of a project: its latest map, and what is going on with a newer one.",
         "required": [
-          "enabled"
+          "enabled",
+          "available"
         ],
         "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "The instance lets its projects turn it on."
+          },
           "enabled": {
             "type": "boolean",
             "description": "On for the project, and on the instance: without it there is no map."
@@ -27330,6 +28114,22 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "YourBrokenBlock": {
+        "type": "object",
+        "description": "A part you know that is broken now.",
+        "required": [
+          "project_path",
+          "broken"
+        ],
+        "properties": {
+          "broken": {
+            "$ref": "#/components/schemas/BrokenBlock"
+          },
+          "project_path": {
+            "type": "string"
           }
         }
       }

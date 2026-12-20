@@ -5,7 +5,6 @@
 }
 :root[data-theme=light] .hl-comment {
  color: #969896;
-font-style: italic;
 }
 :root[data-theme=light] .hl-string {
  color: #183691;
@@ -97,24 +96,20 @@ font-weight: bold;
 :root[data-theme=light] .hl-meta.hl-diff.hl-header {
  color: #969896;
  background-color: #ffffff;
-font-style: italic;
 }
 :root[data-theme=light] .hl-meta.hl-diff.hl-header .hl-punctuation.hl-definition.hl-from-file.hl-diff {
  color: #bd2c00;
  background-color: #ffecec;
 font-weight: bold;
-font-style: italic;
 }
 :root[data-theme=light] .hl-meta.hl-diff.hl-header .hl-punctuation.hl-definition.hl-to-file.hl-diff {
  color: #55a532;
  background-color: #eaffea;
 font-weight: bold;
-font-style: italic;
 }
 :root[data-theme=light] .hl-meta.hl-diff.hl-range {
  color: #969896;
 font-weight: bold;
-font-style: italic;
 }
 :root[data-theme=light] .hl-markup.hl-deleted {
  background-color: #ffecec;
@@ -397,7 +392,6 @@ font-weight: bold;
 }
 :root[data-theme=light] .hl-text.hl-html.hl-markdown .hl-markup.hl-underline.hl-link,
 :root[data-theme=light] .hl-text.hl-html.hl-markdown .hl-constant.hl-other.hl-reference {
-font-style: italic;
 }
 :root[data-theme=light] .hl-text.hl-html.hl-markdown .hl-markup.hl-list {
  color: #ed6a43;
@@ -425,7 +419,6 @@ font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-comment {
  color: #969896;
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-string {
  color: #183691;
@@ -517,24 +510,20 @@ font-weight: bold;
 :root:not([data-theme=dark]) .hl-meta.hl-diff.hl-header {
  color: #969896;
  background-color: #ffffff;
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-meta.hl-diff.hl-header .hl-punctuation.hl-definition.hl-from-file.hl-diff {
  color: #bd2c00;
  background-color: #ffecec;
 font-weight: bold;
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-meta.hl-diff.hl-header .hl-punctuation.hl-definition.hl-to-file.hl-diff {
  color: #55a532;
  background-color: #eaffea;
 font-weight: bold;
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-meta.hl-diff.hl-range {
  color: #969896;
 font-weight: bold;
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-markup.hl-deleted {
  background-color: #ffecec;
@@ -817,7 +806,6 @@ font-weight: bold;
 }
 :root:not([data-theme=dark]) .hl-text.hl-html.hl-markdown .hl-markup.hl-underline.hl-link,
 :root:not([data-theme=dark]) .hl-text.hl-html.hl-markdown .hl-constant.hl-other.hl-reference {
-font-style: italic;
 }
 :root:not([data-theme=dark]) .hl-text.hl-html.hl-markdown .hl-markup.hl-list {
  color: #ed6a43;
