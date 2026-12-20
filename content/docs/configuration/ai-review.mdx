@@ -1,30 +1,120 @@
 ---
 title: AI review
 description: Review merge requests with any OpenAI-compatible model, local or hosted.
+published: true
 ---
 
-Settings for this page live in the `[ai_review]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+A model reviews a merge request when someone who can push asks for it in a comment: `/review` for a review, `/describe` for a title and a description, `/ask <question>` for an answer. The [Forgust bot](/docs/configuration/options#bot) reads the command, Forgust runs the review as a CI job on the instance's runners, and a bot of the project posts what the model says. It never approves, runs no bot command and notifies nobody.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Settings for this page live in the `[ai_review]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#ai_review).
 
 ## What gets sent where
 
-Off by default: the code of reviewed merge requests is sent to `base_url`.
+AI review is off by default, because **the code of every reviewed merge request leaves for `base_url`**: its changes, title and description. The job sends them from the runner that takes it, not from the server. Use an endpoint you trust with this code, or a model of your own.
+
+What the model writes is advice. It reads the changes, so whoever writes a merge request can steer what it says (prompt injection). That is why its output is only ever text marked as automated, and a suggested description or change is applied only by a person. A clean AI review is no sign that a merge request is safe.
 
 ## Turning it on
 
-`enabled`, `provider`, `base_url`, `model`, `api_key`, or Admin > AI review.
+Two switches, in this order:
+
+1. **The instance offers it.** Set an endpoint and a model, then `enabled`:
+
+   ```toml title="forgust.toml"
+   [ai_review]
+   enabled = true
+   base_url = "https://api.openai.com/v1"
+   model = "gpt-4.1"
+   api_key = "sk-..."
+   ```
+
+   Or in **Admin > AI review**: under **Model**, the **Endpoint**, the **API key** and the **Model** (**Fetch models** lists those the endpoint knows), then **Offer AI review to projects** under **Projects**. That switch waits for an endpoint and a model.
+
+2. **Each project uses it.** A Maintainer turns on **Offer AI review on merge requests** in the project's **Settings > Automation > AI review**. Until then, the bot doesn't offer `/review`, `/describe` and `/ask` there.
+
+The `api_key` is sent as `Authorization: Bearer` and masked in the job's log. `forgust config` hides it.
+
+<Callout type="warn" title="Admin > AI review saves everything at once">
+  After a first save there, the file and the environment no longer apply to any `[ai_review]` key, except `image` while none is set there. The API key and the secret options set there are stored apart, encrypted.
+</Callout>
+
+`provider` says which API the reviewer talks to. The one this version knows, `openai`, is any OpenAI-compatible `/chat/completions`: OpenAI, Ollama, vLLM, llama.cpp, LiteLLM and others.
 
 ## Using a local model
 
-Ollama, vLLM or llama.cpp.
+Nothing leaves your network when the model runs on it. Point `base_url` at the server's OpenAI-compatible API, as the runners reach it, and leave `api_key` unset:
+
+```toml title="forgust.toml"
+[ai_review]
+enabled = true
+base_url = "http://ollama:11434/v1"   # or http://vllm:8000/v1
+model = "qwen2.5-coder:32b"
+```
+
+The job runs in a container on a runner. `localhost` there is the container, not the machine: use a name or an address the job's network can reach.
+
+If the endpoint's certificate comes from an in-house certificate authority, put its PEM in `ca_pem` (**Certificate authority** in the admin page). `security.ca_file` doesn't reach jobs.
 
 ## Runners and limits
 
-`tags`, `max_concurrent`, `timeout_secs`, `max_comments`.
+A review is a job on the instance's own [Forgust runners](/docs/ci-cd/runners), in the reviewer image released with this server (`image`, empty in the admin page, follows each upgrade). Only instance runners take review jobs; `tags` picks among them.
+
+| Key | Default | |
+| --- | --- | --- |
+| `tags` | `[]` | Runner tags the job asks for. |
+| `max_concurrent` | `2` | Reviews at once on the instance; more are refused until one ends. |
+| `timeout_secs` | `900` | The review job's timeout. |
+| `max_comments` | `10` | Line comments one review may post. The model is asked for at most that many findings. |
+
+Before a bot of the project posts it, Forgust checks every comment of a review against the merge request: the line must be in the diff, the version must still be current, the count is capped and repeats are skipped. Suggested changes are checked against the file.
 
 ## Reviewer options
 
-`[ai_review.options]` and `[ai_review.secret_options]`.
+`[ai_review.options]` are the reviewer's own options, given to the job as `AI_REVIEW_<NAME>` and shown in its variables: no secrets there. `[ai_review.secret_options]` are masked. In the admin page, both are one `NAME=value` per line under **Reviewer**.
+
+```toml title="forgust.toml"
+[ai_review.options]
+CONTEXT_TOKENS = "131072"
+EXTRA_BODY = '{"chat_template_kwargs": {"enable_thinking": false}}'
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `CONTEXT_TOKENS` | `32768` | The model's context, in tokens. The changes are fitted into it, in one request, and the files that didn't fit are listed as not reviewed. |
+| `REQUEST_TIMEOUT_SECS` | `600` | Per request to the model. |
+| `TEMPERATURE` | the endpoint's | Some models (OpenAI's reasoning models) take only their own. |
+| `EXTRA_BODY` | none | A JSON object added to each request's body, for an endpoint's own parameters. On vLLM, `{"chat_template_kwargs": {"enable_thinking": false}}` turns off a Qwen model's thinking, and `{"thinking_token_budget": 4000}` bounds it. |
+
+`MAX_DIFF_BYTES`, `MAX_REQUESTS` and `JSON_MODE`, from earlier versions, are no longer read. The job's log names the options it doesn't read.
+
+## A project's instructions: `.forgust/ai.toml`
+
+A project sets what the AI writes in, and what to look for, in `.forgust/ai.toml`:
+
+```toml title=".forgust/ai.toml"
+language = "fr-FR"       # a locale or a language's name
+
+[review]
+instructions = """
+Check error handling. Library crates use thiserror, never anyhow.
+"""
+effort = true            # the summary's parts: estimated effort,
+tests = true             # tests and security concerns (on by default),
+security = true
+risk = false             # and a risk level (off by default)
+
+[describe]
+instructions = "Name the ticket when the branch does."
+diagram = true           # a diagram of the changes
+
+[ask]
+instructions = "Answer briefly."
+```
+
+- **It is read from the target branch**, at the merge request's base: a merge request can't change the settings it is reviewed with.
+- **Only these keys.** Others are left out, and the job's log names them.
+- **A file that can't be read fails the job**, with the line at fault. So does one larger than 32 kB. Instructions are clipped to 20,000 characters each.
+
+It replaces `.forgust/review.md`, which is no longer read: its text goes in `[review] instructions`.
+
+The prompts are those of [pr-agent](https://github.com/The-PR-Agent/pr-agent) for its commands of the same names, built into the reviewer. None of pr-agent's own settings are read.
