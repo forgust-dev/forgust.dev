@@ -327,7 +327,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "Is every part of the instance working: database, blob store, email, git, workers, runners.",
+        "summary": "Is every part of the instance working: database, blob store, email, git, workers, runners,\nbackups.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -377,6 +377,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobsOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/failed/drop": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Drop every failed job of a group (not those a worker holds).",
+        "operationId": "drop_failed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailedGroupRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedGroupDone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/jobs/failed/retry": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Run every failed job of a group again now (not those a worker holds).",
+        "operationId": "retry_failed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailedGroupRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedGroupDone"
                 }
               }
             }
@@ -1748,6 +1808,33 @@
         }
       }
     },
+    "/api/v1/avatars": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Who has a picture, by username, with its version (`?v=` of its URL): the web app asks\nfor those pictures alone, not for everyone's to find out. For the signed-in: the list\nnames people. (Not under `/users/`: a username could be `avatars`.)",
+        "operationId": "user_avatars",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "propertyNames": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/banner": {
       "get": {
         "tags": [
@@ -2383,6 +2470,29 @@
         },
         "responses": {
           "200": {}
+        }
+      }
+    },
+    "/api/v1/groups/{id}/members/inherited": {
+      "get": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "The members the group gets from the groups above it, who are not its own members: their\nhighest role there and the group that gives it (signed-in users who may see the group).",
+        "operationId": "inherited",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InheritedMemberDto"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -5089,6 +5199,29 @@
         }
       }
     },
+    "/api/v1/projects/{id}/members/inherited": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "The members the project gets from its groups, who are not its own members: their highest role\nthere and the group that gives it (signed-in users who may see the project).",
+        "operationId": "inherited_members",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InheritedMemberDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/members/{user_id}": {
       "delete": {
         "tags": [
@@ -7689,6 +7822,26 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/lines": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Lines of code on the default branch, in all and per language: the files the language bar\ncounts, documentation and vendored paths left out. Counted once per commit, on that branch\nonly: any commit would read a whole tree each time.",
+        "operationId": "lines",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepoLines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/map": {
       "get": {
         "tags": [
@@ -9522,6 +9675,70 @@
         "operationId": "delete_key",
         "responses": {
           "200": {}
+        }
+      }
+    },
+    "/api/v1/user/mcp_agents": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "The AI assistants your tokens connect over MCP (live tokens only), the most\nrecent first: which client each is, whether it is at work now, and its last\n3 calls (the tool, the project and what it was about; never the arguments;\nthe rest on `/user/mcp_agents/{id}`).\nRevoking the token (`DELETE /user/tokens/{id}`) disconnects one.",
+        "operationId": "mcp_agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpAgents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user/mcp_agents/{id}": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "One of your AI assistants over MCP and its calls of the last 7 days, the most\nrecent first, 100 a page (`before`: the page's `next`).",
+        "operationId": "mcp_agent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "before",
+            "in": "path",
+            "description": "The `next` of the page before: the calls older than it.",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpAgentCalls"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -11867,12 +12084,24 @@
         "type": "object",
         "required": [
           "title",
-          "due_date"
+          "due_date",
+          "left",
+          "done"
         ],
         "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its issues closed and merge requests merged."
+          },
           "due_date": {
             "type": "string",
             "format": "date"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its issues and merge requests still open (of those the viewer may see)."
           },
           "title": {
             "type": "string"
@@ -15320,6 +15549,14 @@
           {
             "type": "object",
             "properties": {
+              "job_duration": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double",
+                "description": "How long its job ran, in seconds, the wait to start it apart (once it finished)."
+              },
               "merge_request": {
                 "oneOf": [
                   {
@@ -15697,6 +15934,13 @@
               "can_stop": {
                 "type": "boolean"
               },
+              "deploy_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Protected: the role it asks for at least to deploy to it or stop it (developer, maintainer or owner)."
+              },
               "deployments": {
                 "type": "array",
                 "items": {
@@ -15849,6 +16093,79 @@
           "project_id": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "FailedGroup": {
+        "type": "object",
+        "description": "Jobs out of attempts that failed the same way: one task, one first line of error.",
+        "required": [
+          "task",
+          "key",
+          "error",
+          "says",
+          "count",
+          "since",
+          "last_at"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "error": {
+            "type": "string",
+            "description": "The first line of the last error, shortened, with credentials in URLs hidden."
+          },
+          "key": {
+            "type": "string",
+            "description": "Names the group to retry or drop it whole."
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the last of them gave up."
+          },
+          "says": {
+            "type": "string",
+            "description": "The error in words, where its form is known (\"the job had no data\")."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the first of them was queued."
+          },
+          "task": {
+            "type": "string"
+          }
+        }
+      },
+      "FailedGroupDone": {
+        "type": "object",
+        "description": "How many jobs an action on a group took.",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FailedGroupRef": {
+        "type": "object",
+        "description": "A group of failed jobs: `failed_groups`' task and key.",
+        "required": [
+          "task",
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
           }
         }
       },
@@ -17202,6 +17519,46 @@
           }
         }
       },
+      "InheritedFrom": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "full_path"
+        ],
+        "properties": {
+          "full_path": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "InheritedMemberDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MemberDto"
+          },
+          {
+            "type": "object",
+            "required": [
+              "from_group"
+            ],
+            "properties": {
+              "from_group": {
+                "$ref": "#/components/schemas/InheritedFrom",
+                "description": "The group above that gives them this role (their highest)."
+              }
+            }
+          }
+        ],
+        "description": "A member a project or group gets from a group above it: their role there, and that group."
+      },
       "InstallCard": {
         "type": "object",
         "description": "A project's Install card.",
@@ -17519,6 +17876,7 @@
           "default_branch_name",
           "mcp_enabled",
           "mcp_code_mode",
+          "mcp_calls_kept",
           "update_check_enabled",
           "install_card_enabled",
           "auto_confirm_emails",
@@ -17545,6 +17903,11 @@
           "local_sign_in": {
             "type": "boolean",
             "description": "Sign-in with a password or a passkey (and what goes with a password:\nsign-up, reset links, git over HTTP with one). Off: through the\nproviders alone; a second factor still applies."
+          },
+          "mcp_calls_kept": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Calls kept per MCP token, for 7 days: its owner's history of the assistant\n([`MCP_CALLS_KEPT`])."
           },
           "mcp_code_mode": {
             "type": "boolean",
@@ -18350,7 +18713,8 @@
         "type": "object",
         "required": [
           "queues",
-          "failed"
+          "failed",
+          "failed_groups"
         ],
         "properties": {
           "failed": {
@@ -18359,6 +18723,13 @@
               "$ref": "#/components/schemas/FailedJob"
             },
             "description": "Jobs out of attempts, newest first (at most 100)."
+          },
+          "failed_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedGroup"
+            },
+            "description": "The same, a group per task and error, the latest failure first (at most 100 groups)."
           },
           "queues": {
             "type": "array",
@@ -18512,6 +18883,24 @@
               "type": "string"
             },
             "description": "Label names; replaces the current labels."
+          }
+        }
+      },
+      "LanguageLines": {
+        "type": "object",
+        "description": "Lines of a language.",
+        "required": [
+          "name",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -19972,6 +20361,172 @@
         "properties": {
           "html": {
             "type": "string"
+          }
+        }
+      },
+      "McpAgent": {
+        "type": "object",
+        "description": "A live token of the user an MCP client has used.",
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "oauth",
+          "last_used_at",
+          "created_at"
+        ],
+        "properties": {
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the client said it is when it connected (\"Claude Code 2.1.3\")."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The access token's id (revoking it disconnects the assistant)."
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Its last MCP call."
+          },
+          "name": {
+            "type": "string",
+            "description": "The token's name: an OAuth client's own, or the one its owner gave it."
+          },
+          "oauth": {
+            "type": "boolean",
+            "description": "Signed in through the browser (OAuth), rather than a token pasted in."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "token_prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "McpAgentActivity": {
+        "type": "object",
+        "description": "An AI assistant connected over MCP, with its last calls.",
+        "required": [
+          "agent",
+          "active",
+          "calls"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "It called in the last two minutes."
+          },
+          "agent": {
+            "$ref": "#/components/schemas/McpAgent"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpCall"
+            },
+            "description": "Its last calls, the most recent first."
+          }
+        }
+      },
+      "McpAgentCalls": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/McpAgentActivity"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Pass as `before` for the next page; none after the last."
+              }
+            }
+          }
+        ],
+        "description": "One AI assistant and its calls: a page of them, the most recent first."
+      },
+      "McpAgents": {
+        "type": "object",
+        "description": "Your AI assistants over MCP, and whether the server takes them.",
+        "required": [
+          "enabled",
+          "agents"
+        ],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpAgentActivity"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "The MCP server is on (administrators can turn it off)."
+          }
+        }
+      },
+      "McpCall": {
+        "type": "object",
+        "description": "One MCP call, as the list of an assistant shows it.",
+        "required": [
+          "id",
+          "tool",
+          "target",
+          "write",
+          "ok",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its order: a page of calls goes on from before the last one shown."
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "It answered without an error."
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project's path, while it exists and the owner may still see it."
+          },
+          "target": {
+            "type": "string",
+            "description": "What it was about: \"!12\", \"#3\", \"src/main.rs\", \"pipeline 45\"."
+          },
+          "tool": {
+            "type": "string"
+          },
+          "write": {
+            "type": "boolean",
+            "description": "The tool changes things."
           }
         }
       },
@@ -22791,7 +23346,7 @@
             "items": {
               "$ref": "#/components/schemas/AttentionMilestone"
             },
-            "description": "The active milestones with a due date, the soonest first: the reader picks the one due\nnext in their own days (the web app's `nextDue`), so its note and the date agree."
+            "description": "The active milestones with a due date, the soonest first: the reader picks the one due\nfirst in their own days (the web app's `nextDue`), so its note and the date agree; one with\nnothing left in it can be closed rather than be late."
           },
           "production": {
             "oneOf": [
@@ -22874,7 +23429,6 @@
               "can_own",
               "empty_repo",
               "redirects",
-              "star_count",
               "starred"
             ],
             "properties": {
@@ -22920,11 +23474,6 @@
                 },
                 "description": "Older paths that still redirect here."
               },
-              "star_count": {
-                "type": "integer",
-                "format": "int64",
-                "description": "How many people starred it."
-              },
               "starred": {
                 "type": "boolean",
                 "description": "The viewer starred it (never for someone signed out or a token)."
@@ -22961,7 +23510,8 @@
           "web_url",
           "created_at",
           "last_activity_at",
-          "archived"
+          "archived",
+          "star_count"
         ],
         "properties": {
           "archived": {
@@ -23028,6 +23578,11 @@
           },
           "ssh_url": {
             "type": "string"
+          },
+          "star_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many people starred it."
           },
           "visibility": {
             "type": "string"
@@ -23164,7 +23719,8 @@
         "properties": {
           "artifacts": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "What its CI keeps: artifacts, caches and archived job logs (the instance's\n`artifacts`, `ci_caches` and `job_logs_archived` together)."
           },
           "full_path": {
             "type": "string"
@@ -24238,6 +24794,38 @@
           "onboarding": {
             "type": "boolean",
             "description": "Renovate opens an onboarding merge request first; false: it runs with\nits defaults, no config file needed."
+          }
+        }
+      },
+      "RepoLines": {
+        "type": "object",
+        "description": "Lines of code at a commit: the files the language bar counts.",
+        "required": [
+          "commit",
+          "lines",
+          "languages",
+          "too_large"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageLines"
+            },
+            "description": "Most first."
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Every language's lines together.",
+            "minimum": 0
+          },
+          "too_large": {
+            "type": "boolean",
+            "description": "The tree is too large to read whole: no line is counted."
           }
         }
       },
@@ -25597,7 +26185,7 @@
           "trivy_image": {
             "type": "string",
             "description": "Dependencies, containers, infrastructure as code: Trivy (Apache-2.0).",
-            "default": "aquasec/trivy:0.57.1"
+            "default": "aquasec/trivy:0.76.2"
           },
           "trivy_java_db_source": {
             "type": "string",
@@ -25757,7 +26345,8 @@
           "email_enabled",
           "webauthn",
           "first_admin_providers",
-          "local_sign_in"
+          "local_sign_in",
+          "signup"
         ],
         "properties": {
           "email_enabled": {
@@ -25777,6 +26366,10 @@
           },
           "needs_setup": {
             "type": "boolean"
+          },
+          "signup": {
+            "type": "boolean",
+            "description": "Anyone may create an account here, with a password (sign-up open, password\nsign-in on): the sign-in page offers it."
           },
           "version": {
             "type": [
@@ -27146,6 +27739,14 @@
               "null"
             ],
             "description": "Sign-in with a password or a passkey. Off only while an administrator\nsigns in through a provider; `forgust admin local-sign-in on` turns it back on."
+          },
+          "mcp_calls_kept": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Calls kept per MCP token (each assistant's history, 7 days at most): 10 to 100,000."
           },
           "mcp_code_mode": {
             "type": [

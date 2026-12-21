@@ -1,1 +1,0 @@
-import{Ko as e}from"./index-mdZmdNSB.js";var t=e();function n({severity:e}){return(0,t.jsx)(`span`,{className:`sev sev-${e}`,children:e[0].toUpperCase()+e.slice(1)})}export{n as t};
