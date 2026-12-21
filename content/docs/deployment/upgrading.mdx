@@ -43,6 +43,8 @@ docker compose run --rm forgust migrate
 
 Migrations only go forward: there is no command that undoes them.
 
+The server refuses to start on a PostgreSQL outside 17 to 19, before any migration runs: move the database to a supported version first.
+
 ## Rolling back
 
 An older version refuses to start on a database a newer one migrated. Going back means restoring the backup taken before the upgrade, with the version that made it: `forgust restore --input <backup directory>` fills an empty database and an empty repositories directory.

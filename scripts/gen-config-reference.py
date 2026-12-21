@@ -27,7 +27,7 @@ example = (checkout / "forgust.example.toml").read_text()
 
 SECTIONS = {
     "server": "Where Forgust listens, the addresses it gives out, and where it keeps its data.",
-    "database": "The PostgreSQL database (17 or newer). Migrations are applied at each start.",
+    "database": "The PostgreSQL database (17 to 19: Forgust refuses to start on another version). Migrations are applied at each start.",
     "security": "Encryption of stored secrets, cookies, and the certificate authorities the server trusts.",
     "email": "Outgoing email: confirmations, password resets and notifications. Without it, none of them is sent.",
     "blobs": "Where LFS objects, CI artifacts, uploads and registry layers go: a local directory or an S3 bucket. See [File storage](/docs/deployment/docker#file-storage).",
@@ -46,7 +46,7 @@ SECTIONS = {
     "install_card": "The Install card on a public project's Overview: the commands that install its packages, each shown once its registry (crates.io, npm, PyPI) says the package is the project's. Only the names public projects declare are sent to those registries; an empty address never asks that one. Also off in Admin > Settings.",
     "ai_review": "AI review of merge requests: the Forgust bot's `/review`, `/describe` and `/ask` run a job on the instance's runners that sends the merge request's changes to `base_url`, and posts what the model says as comments of a bot of the project. Off by default: **the code of reviewed merge requests leaves for `base_url`**.",
     "bot": "The Forgust bot: on in every project that does not turn it off, `forgust-bot` carries out the commands written in comments (`/label ~bug`, `/assign @alice`, `/merge`). It runs in the server: no runner needed. A project's rules live in `.forgust/bot.toml`.",
-    "backup": "The PostgreSQL tools `forgust backup` and `forgust restore` run. The database password reaches them as `PGPASSWORD`, never on the command line.",
+    "backup": "The PostgreSQL tools `forgust backup` and `forgust restore` run: the image's are PostgreSQL 19's, which back up and restore 17 to 19. The database password reaches them as `PGPASSWORD`, never on the command line.",
     "oidc": "Sign-in through OpenID Connect providers: one table per provider, named as you like (`[oidc.dex]`, `[oidc.okta]`).",
 }
 

@@ -14,6 +14,8 @@ Know that your instance is healthy.
 
 `/health`, `forgust health` for containers, Admin > Health.
 
+**Admin > Health** checks the database, the blob store, email, Git, the background jobs, the runners and the backups. Backups fail when the last one failed and none has worked since, with its error, and warn when there is none yet or the newest is more than a week old.
+
 ## Background jobs
 
 The queue, retries, failed jobs.

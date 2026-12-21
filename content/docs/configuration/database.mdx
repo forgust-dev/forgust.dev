@@ -1,6 +1,6 @@
 ---
 title: Database
-description: Connect Forgust to PostgreSQL 17 or newer.
+description: Connect Forgust to PostgreSQL 17 to 19.
 ---
 
 Settings for this page live in the `[database]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
@@ -11,7 +11,7 @@ Settings for this page live in the `[database]` section of `forgust.toml`. Every
 
 ## Requirements
 
-PostgreSQL 17+, one database, one role that owns it.
+PostgreSQL 17 to 19, one database, one role that owns it. Forgust refuses to start on another version, before any migration runs.
 
 ## Connection URL
 
