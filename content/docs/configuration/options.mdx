@@ -32,7 +32,7 @@ Where Forgust listens, the addresses it gives out, and where it keeps its data.
 
 ## `[database]`
 
-The PostgreSQL database (17 or newer). Migrations are applied at each start.
+The PostgreSQL database (17 to 19: Forgust refuses to start on another version). Migrations are applied at each start.
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ The Forgust bot: on in every project that does not turn it off, `forgust-bot` ca
 
 ## `[backup]`
 
-The PostgreSQL tools `forgust backup` and `forgust restore` run. The database password reaches them as `PGPASSWORD`, never on the command line.
+The PostgreSQL tools `forgust backup` and `forgust restore` run: the image's are PostgreSQL 19's, which back up and restore 17 to 19. The database password reaches them as `PGPASSWORD`, never on the command line.
 
 | Key | Default | Description |
 | --- | --- | --- |
