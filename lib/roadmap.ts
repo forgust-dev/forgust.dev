@@ -504,6 +504,7 @@ export const roadmap: RoadmapSection[] = [
           done('Projects: archive, transfer, delete, repack'),
           done('Background jobs and health checks'),
           done('Backups from the UI, and a banner for everyone'),
+          done('Backups of PostgreSQL 17 to 19, and a Health check that says when the last one failed or is old'),
         ],
       },
       {
@@ -563,6 +564,8 @@ export const roadmap: RoadmapSection[] = [
           done('Code mode: the whole API through scripts that run in a sandbox on the server'),
           done("Code mode for OAuth clients, limited to the routes of an assistant's work"),
           done('Every write audited, and a switch for the instance'),
+          done('How to connect each assistant, from Claude Code to Zed, with its command or its config'),
+          done('Your connected assistants in your settings: what each did, and a way to disconnect it'),
         ],
       },
       {

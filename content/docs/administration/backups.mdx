@@ -22,6 +22,8 @@ The database and the repositories.
 
 `forgust backup --output DIR`, or from the UI.
 
+The image's `pg_dump` and `pg_restore` are PostgreSQL 19's: they back up and restore PostgreSQL 17 to 19. Run outside the image, they must be of the server's version or newer: an older `pg_dump` refuses a newer server. **Admin > Health** says when the last backup failed, and why (see [Monitoring](/docs/administration/monitoring#health-checks)).
+
 ## Restoring
 
 `forgust restore --input DIR`, into an empty database and repositories directory.
