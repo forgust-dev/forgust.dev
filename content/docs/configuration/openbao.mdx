@@ -62,6 +62,8 @@ Forgust signs in again with the same secret_id when its token can't be renewed a
 
 If a private authority signed OpenBao's certificate, give it in [`security.ca_file`](/docs/configuration/options#security).
 
+Once Forgust has restarted, **Admin area > OpenBao** says whether OpenBao answers, what it is used for and which key, role or folder each use takes. A signing key or the root key that Forgust can no longer use shows as failing there, with OpenBao's reason. The page changes nothing: the settings stay in the configuration file.
+
 ## The root key
 
 On a new instance there is nothing to do: Forgust makes its key and keeps only the copy OpenBao wrapped, in its database.
