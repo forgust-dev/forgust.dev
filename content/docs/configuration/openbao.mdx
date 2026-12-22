@@ -38,7 +38,7 @@ EOF
 
 Forgust never needs access to the CI jobs' secrets.
 
-### With AppRole
+Then the AppRole it signs in with:
 
 ```bash
 bao auth enable approle
@@ -55,21 +55,6 @@ secret_id_file = "/run/secrets/openbao-secret-id"
 ```
 
 Forgust signs in again with the same secret_id when its token can't be renewed any more, so don't limit its number of uses.
-
-### On Kubernetes
-
-```bash
-bao write auth/kubernetes/role/forgust \
-  bound_service_account_names=forgust bound_service_account_namespaces=forgust \
-  token_policies=forgust token_ttl=1h
-```
-
-```toml
-[openbao]
-address = "https://bao.example.com:8200"
-auth = "kubernetes"
-kubernetes_role = "forgust"
-```
 
 If a private authority signed OpenBao's certificate, give it in [`security.ca_file`](/docs/configuration/options#security).
 
