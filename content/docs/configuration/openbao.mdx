@@ -181,6 +181,8 @@ Both come from the same account, made for this job. Forgust renews it while the 
 - If Forgust can't reach OpenBao when the job ends, it tries again every minute; the credentials end by themselves at the end of their lifetime anyway.
 - A CI variable that points to such a path makes an account for every job it is given to: prefer `secrets:` in the jobs that need one.
 
+A tag is never `ref_protected` in a job's token, even when a rule protects it: bind `ref_type` and `ref` instead, as in [Signing releases and images](#signing-releases-and-images).
+
 ### Signing in from a step
 
 A job can also talk to OpenBao itself, for what `secrets:` doesn't cover. The runner's network must then reach it:
@@ -199,7 +201,7 @@ jobs:
 
 ### Signing releases and images
 
-A job can sign what it builds with a transit key it never sees, with [cosign](https://docs.sigstore.dev/cosign/). Make the key, and a role that only tags of the project can use (protect the tags, `v*` for instance):
+A job can sign what it builds with a transit key it never sees, with [cosign](https://docs.sigstore.dev/cosign/). Make the key, and a role that only the tags `v*` of the project can use. Protect `v*` in the project's settings first, so only maintainers can create such a tag:
 
 ```bash
 bao write transit/keys/shop-release type=ecdsa-p256
@@ -214,7 +216,8 @@ bao write auth/jwt/role/shop-release - <<'EOF'
   "role_type": "jwt",
   "user_claim": "project_path",
   "bound_audiences": ["openbao"],
-  "bound_claims": { "project_path": "acme/shop", "ref_type": "tag", "ref_protected": "true" },
+  "bound_claims_type": "glob",
+  "bound_claims": { "project_path": "acme/shop", "ref_type": "tag", "ref": "v*" },
   "token_policies": ["shop-release"],
   "token_ttl": "10m"
 }
