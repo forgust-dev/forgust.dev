@@ -71,7 +71,7 @@ A whole OIDC provider can come from the environment: `FORGUST_OIDC__COMPANY__ISS
 docker compose exec forgust forgust config
 ```
 
-prints the settings in effect, the file and the environment merged, as JSON. Secrets (the database URL, the secret key, passwords and tokens) show as `<redacted>`; a reference to [OpenBao](/docs/configuration/openbao) shows as it is.
+prints the settings in effect, the file and the environment merged, as JSON. Secrets (the database URL, the secret key, passwords and tokens) show as `<redacted>`; a reference to the [secret storage](/docs/configuration/secret-storage) shows as it is.
 
 Use it after a change:
 
