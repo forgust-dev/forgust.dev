@@ -29,6 +29,7 @@ SECTIONS = {
     "server": "Where Forgust listens, the addresses it gives out, and where it keeps its data.",
     "database": "The PostgreSQL database (17 to 19: Forgust refuses to start on another version). Migrations are applied at each start.",
     "security": "Encryption of stored secrets, cookies, and the certificate authorities the server trusts.",
+    "openbao": "[OpenBao](/docs/configuration/openbao) as the secrets backend.",
     "email": "Outgoing email: confirmations, password resets and notifications. Without it, none of them is sent.",
     "blobs": "Where LFS objects, CI artifacts, uploads and registry layers go: a local directory or an S3 bucket. See [File storage](/docs/deployment/docker#file-storage).",
     "storage": "The Git repositories, on this server's disk.",
@@ -72,6 +73,23 @@ NOTES = {
     "server.commit_email": "Email of the commits Forgust makes.",
     "server.ssh_external": "`host` or `host:port` shown in SSH clone URLs: what Git clients type.",
     "server.ssh_listen": "Address and port of the SSH server. Empty: no SSH.",
+    "server.ssh_host_key": "The SSH host key (OpenSSH private key), meant for an [OpenBao reference](/docs/configuration/openbao#the-configurations-secrets). Empty: `<data_dir>/ssh_host_ed25519_key`, made at the first start.",
+    "openbao.address": "OpenBao's address, e.g. `https://bao.example.com:8200`. Empty: OpenBao is not used.",
+    "openbao.namespace": "The namespace, when it has them.",
+    "openbao.auth": "How Forgust signs in: `approle`, `kubernetes`, or `token` (development only).",
+    "openbao.auth_mount": "Where that auth method is mounted. Empty: its name.",
+    "openbao.role_id": "AppRole: the role_id.",
+    "openbao.secret_id_file": "AppRole: a file holding the secret_id.",
+    "openbao.kubernetes_role": "Kubernetes: the role of Forgust's service account.",
+    "openbao.kubernetes_token_file": "Kubernetes: the service account's token.",
+    "openbao.token": "The token, with `auth = \"token\"`.",
+    "openbao.transit_mount": "Where the transit engine is mounted.",
+    "openbao.transit_key": "The transit key that wraps the key of the stored secrets. Empty: that key stays in `security.secret_key` or `<data_dir>/secret.key`.",
+    "openbao.ci_signing_key": "The transit key (`ecdsa-p256`) that signs CI ID tokens. Empty: a key of Forgust's own.",
+    "openbao.ci_auth_mount": "Where the JWT auth method jobs sign in with is mounted.",
+    "openbao.ci_role": "The role of the jobs that name none, and of the CI variables that are references.",
+    "openbao.ci_audience": "The audience of the token jobs sign in with.",
+    "openbao.timeout_secs": "Seconds a request to OpenBao may take.",
     "database.url": "PostgreSQL connection URL: `postgres://user:password@host:5432/database`.",
     "database.max_connections": "Most connections each Forgust process opens to the database.",
     "blobs.local_dir": "The directory of the `local` backend. Unset: `<data_dir>/blobs`.",
@@ -168,12 +186,16 @@ for key, rust_type, _, _ in fields("Config"):
 if set(sections) != set(SECTIONS):
     sys.exit(f"sections to describe in SECTIONS: {sorted(set(sections) ^ set(SECTIONS))}")
 
-# secrets: what `forgust config` hides
-secret = set()
-for pointer in re.findall(r'"/(\w+)/(\w+)"', main_rs):
-    secret.add(".".join(pointer))
-if "client_secret" in main_rs:
-    secret.add("oidc.client_secret")
+# secrets: what `forgust config` hides, the settings `Config::secrets_mut` lists (`oidc.{k}.client_secret`:
+# of each provider) and those main.rs adds
+listed = re.search(r"fn secrets_mut\(.*?\n    \}\n", config_rs, re.S)
+if not listed:
+    sys.exit("config.rs: no fn secrets_mut, the list of the secret settings")
+secret = {".".join(m) for m in re.findall(r'"(\w+)\.(?:\{k\}\.)?(\w+)(?:\.\{k\})?"', listed.group(0))}
+secret |= set(re.findall(r"hide\(&mut cfg\.(\w+\.\w+)\)", main_rs))
+for full in ("database.url", "security.secret_key", "openbao.token", "ai_review.secret_options", "oidc.client_secret"):
+    if full not in secret:
+        sys.exit(f"{full} is not among the secret settings read from config.rs and main.rs")
 
 
 # --- forgust.example.toml: the comment of each key ------------------------------------------------

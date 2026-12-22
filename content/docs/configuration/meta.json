@@ -8,6 +8,7 @@
     "database",
     "storage",
     "authentication",
+    "openbao",
     "email",
     "telemetry",
     "code-search",

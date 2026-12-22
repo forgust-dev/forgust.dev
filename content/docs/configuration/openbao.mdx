@@ -1,0 +1,194 @@
+---
+title: OpenBao
+description: Keep Forgust's root key, its configuration's secrets and the CI jobs' in OpenBao.
+icon: Vault
+published: true
+---
+
+[OpenBao](https://openbao.org) can be Forgust's secrets backend. It is optional, and each part can be used alone:
+
+- **The root key**: OpenBao's transit engine wraps the key that seals the secrets Forgust stores, and the key can be changed.
+- **The configuration**: settings point to a secret instead of holding it.
+- **CI jobs**: they read secrets as themselves, so OpenBao decides which project, branch or environment reads what.
+- **CI ID tokens**: transit signs them, and the private key never leaves OpenBao.
+
+Forgust doesn't start when OpenBao is configured but can't be reached, is sealed, or refuses the sign-in. Once started, it keeps running through an outage: only the jobs that read secrets or ask for ID tokens fail.
+
+## Preparing OpenBao
+
+As an OpenBao administrator, make the two transit keys:
+
+```bash
+bao secrets enable transit
+bao write -f transit/keys/forgust
+bao write transit/keys/forgust-ci type=ecdsa-p256
+```
+
+and the policy Forgust signs in with. The last path is for the configuration's secrets, here in a KV engine mounted at `secret`:
+
+```bash
+bao policy write forgust - <<'EOF'
+path "transit/encrypt/forgust"   { capabilities = ["update"] }
+path "transit/decrypt/forgust"   { capabilities = ["update"] }
+path "transit/keys/forgust-ci"   { capabilities = ["read"] }
+path "transit/sign/forgust-ci/*" { capabilities = ["update"] }
+path "secret/data/forgust/*"     { capabilities = ["read"] }
+EOF
+```
+
+Forgust never needs access to the CI jobs' secrets.
+
+### With AppRole
+
+```bash
+bao auth enable approle
+bao write auth/approle/role/forgust token_policies=forgust token_ttl=1h
+bao read auth/approle/role/forgust/role-id
+bao write -f auth/approle/role/forgust/secret-id
+```
+
+```toml
+[openbao]
+address = "https://bao.example.com:8200"
+role_id = "..."
+secret_id_file = "/run/secrets/openbao-secret-id"
+```
+
+Forgust signs in again with the same secret_id when its token can't be renewed any more, so don't limit its number of uses.
+
+### On Kubernetes
+
+```bash
+bao write auth/kubernetes/role/forgust \
+  bound_service_account_names=forgust bound_service_account_namespaces=forgust \
+  token_policies=forgust token_ttl=1h
+```
+
+```toml
+[openbao]
+address = "https://bao.example.com:8200"
+auth = "kubernetes"
+kubernetes_role = "forgust"
+```
+
+If a private authority signed OpenBao's certificate, give it in [`security.ca_file`](/docs/configuration/options#security).
+
+## The root key
+
+On a new instance there is nothing to do: Forgust makes its key and keeps only the copy OpenBao wrapped, in its database.
+
+An instance that already has a `secret.key` (or `security.secret_key`) goes on using it until you move it:
+
+```bash
+forgust admin openbao-wrap-key
+```
+
+The command checks that the key opens the secrets stored in the database, has OpenBao wrap it, checks the wrapped copy, and leaves the original in place. Restart Forgust, keep an offline copy of the original, then remove it from the server.
+
+<Callout type="warn" title="Back OpenBao up too">
+  Without the original key, a backup of Forgust's database needs OpenBao's transit key to be of any use. If that key is lost, every secret Forgust stores is lost.
+</Callout>
+
+### Changing the key
+
+```bash
+forgust admin rotate-key
+```
+
+The running servers take the new key into use within a few minutes, then re-encrypt the stored secrets in the background. The audit log says `data_key_rotated` when it is done. Links already sent in emails keep working.
+
+## The configuration's secrets
+
+A setting can be a reference, `openbao:<mount>/<path>#<field>`, read at each start:
+
+```toml
+[database]
+url = "openbao:secret/forgust/database#url"
+
+[email]
+smtp_url = "openbao:secret/forgust/smtp#url"
+```
+
+It works for `database.url`, `server.ssh_host_key`, `blobs.s3_access_key_id`, `blobs.s3_secret_access_key`, `email.smtp_url`, `telemetry.metrics_token`, `telemetry.sentry_dsn`, `renovate.github_com_token`, `ai_review.api_key`, `ai_review.secret_options` and an OIDC provider's `client_secret`. `forgust config` shows the references. A field that is missing or empty stops the start, with the name of the setting.
+
+## CI jobs
+
+The server reads a job's secrets as it hands the job to a runner, signed in to OpenBao's JWT auth with an ID token of that job's. Runners need no access to OpenBao.
+
+```bash
+bao auth enable jwt
+bao write auth/jwt/config \
+  jwks_url="https://git.example.com/oauth/discovery/keys" \
+  bound_issuer="https://git.example.com"
+```
+
+`bound_issuer` is `server.external_url`, exactly: when that address changes, change it here too, or every job is refused.
+
+A role says which jobs may sign in, by the claims of their token, and what they may then read:
+
+```bash
+bao policy write shop-production - <<'EOF'
+path "secret/data/shop/production" { capabilities = ["read"] }
+EOF
+
+bao write auth/jwt/role/shop-production - <<'EOF'
+{
+  "role_type": "jwt",
+  "user_claim": "project_path",
+  "bound_audiences": ["openbao"],
+  "bound_claims": {
+    "project_path": "acme/shop",
+    "ref_protected": "true",
+    "environment": "production"
+  },
+  "token_policies": ["shop-production"],
+  "token_ttl": "5m"
+}
+EOF
+```
+
+<Callout type="warn" title="Always bind the project">
+  A role without `project_path` (or `namespace_path`) in its `bound_claims` lets any project of the instance sign in with it.
+</Callout>
+
+A workflow's job then names the secrets it reads:
+
+```yaml
+jobs:
+  deploy:
+    environment: production
+    secrets:
+      DB_PASSWORD: { path: secret/shop/production, field: password, role: shop-production }
+    steps:
+      - run: ./deploy.sh
+        env: { PASSWORD: "${{ secrets.DB_PASSWORD }}" }
+```
+
+They are masked in the log, a secret of several lines line by line too (those of 8 characters or more). When OpenBao refuses one, the job fails and its log says why.
+
+`openbao.ci_role` is the role of the jobs that name none. With one set, a [CI variable](/docs/ci-cd/variables-and-secrets) of a project or a group can also be a reference (`secret/shop/production#password`), read the same way. A default role shared by several projects can use a [templated policy](https://openbao.org/docs/concepts/policies/#templated-policies), so each project reads only its own path.
+
+- **Protected** on such a variable only says which pipelines are given it: a workflow of any branch can name the same path in `secrets:`. Bind the role to `ref_protected` for what only protected branches may read.
+- `DOCKER_AUTH_CONFIG` as a reference works for the images of jobs, but not for functions from private registries, which are looked up before any job runs: keep its value in Forgust for those.
+
+### Signing in from a step
+
+A job can also talk to OpenBao itself, for what `secrets:` doesn't cover (dynamic credentials, for instance). The runner's network must then reach it:
+
+```yaml
+jobs:
+  deploy:
+    image: openbao/openbao:2.7.4
+    id-tokens: { BAO_ID_TOKEN: { aud: openbao } }
+    env: { BAO_ADDR: https://bao.example.com:8200 }
+    steps:
+      - run: |
+          export BAO_TOKEN="$(bao write -field=token auth/jwt/login role=shop-production jwt="$BAO_ID_TOKEN")"
+          bao read database/creds/shop
+```
+
+## CI ID tokens
+
+With `openbao.ci_signing_key` (`forgust-ci` by default), transit signs the [ID tokens](/docs/ci-cd/variables-and-secrets) of jobs. The public keys stay at `/oauth/discovery/keys`, and Forgust's previous one is published for another day, so tokens already given out keep working. `bao write -f transit/keys/forgust-ci/rotate` changes the key; Forgust follows within two minutes.
+
+Set `ci_signing_key = ""` to keep signing with a key of Forgust's own.
