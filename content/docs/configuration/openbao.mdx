@@ -1,6 +1,6 @@
 ---
 title: OpenBao
-description: Keep Forgust's root key, its configuration's secrets and the CI jobs' in OpenBao.
+description: Keep Forgust's root key, secrets and signing keys in OpenBao, and give CI jobs temporary credentials.
 icon: Vault
 published: true
 ---
@@ -10,9 +10,13 @@ published: true
 - **The root key**: OpenBao's transit engine wraps the key that seals the secrets Forgust stores, and the key can be changed.
 - **The configuration**: settings point to a secret instead of holding it.
 - **CI jobs**: they read secrets as themselves, so OpenBao decides which project, branch or environment reads what.
-- **CI ID tokens**: transit signs them, and the private key never leaves OpenBao.
+- **Temporary credentials**: a job is given a database or cloud account of its own, which ends with the job.
+- **Tokens in settings**: those of mirrors, webhooks, Renovate and AI review can stay in OpenBao.
+- **CI ID tokens and commits**: transit signs them, and the private keys never leave OpenBao.
 
-Forgust doesn't start when OpenBao is configured but can't be reached, is sealed, or refuses the sign-in. Once started, it keeps running through an outage: only the jobs that read secrets or ask for ID tokens fail.
+HashiCorp Vault works too: Forgust's tests of this page's features pass with OpenBao 2.7 and Vault 1.21. Use `vault` instead of `bao` in the commands.
+
+Forgust doesn't start when OpenBao is configured but can't be reached, is sealed, or refuses the sign-in. Once started, it keeps running through an outage: what needs OpenBao at that moment fails and says so: jobs that read secrets or ask for ID tokens, uses of a token kept there, and, when commits are signed, merges and edits in the browser.
 
 ## Preparing OpenBao
 
@@ -156,9 +160,30 @@ They are masked in the log, a secret of several lines line by line too (those of
 - **Protected** on such a variable only says which pipelines are given it: a workflow of any branch can name the same path in `secrets:`. Bind the role to `ref_protected` for what only protected branches may read.
 - `DOCKER_AUTH_CONFIG` as a reference works for the images of jobs, but not for functions from private registries, which are looked up before any job runs: keep its value in Forgust for those.
 
+### Temporary credentials
+
+A path can also be one where OpenBao makes credentials when it is read, such as its [database engine](https://openbao.org/docs/secrets/databases/):
+
+```yaml
+jobs:
+  migrate:
+    secrets:
+      DB_USER: { path: database/creds/shop, field: username, role: shop-production }
+      DB_PASSWORD: { path: database/creds/shop, field: password, role: shop-production }
+    steps:
+      - run: ./migrate.sh
+```
+
+Both come from the same account, made for this job. Forgust renews it while the job runs, and has OpenBao revoke it once the job ended, whatever the outcome.
+
+- The role's policy needs `read` on `database/creds/shop`. Keep OpenBao's `default` policy on it: renewing and revoking use it.
+- Give the role and the credentials a lifetime of at least 5 minutes: Forgust renews them every minute at most. A maximum lifetime (`token_max_ttl`, `max_ttl`) must cover the longest job.
+- If Forgust can't reach OpenBao when the job ends, it tries again every minute; the credentials end by themselves at the end of their lifetime anyway.
+- A CI variable that points to such a path makes an account for every job it is given to: prefer `secrets:` in the jobs that need one.
+
 ### Signing in from a step
 
-A job can also talk to OpenBao itself, for what `secrets:` doesn't cover (dynamic credentials, for instance). The runner's network must then reach it:
+A job can also talk to OpenBao itself, for what `secrets:` doesn't cover. The runner's network must then reach it:
 
 ```yaml
 jobs:
@@ -169,8 +194,125 @@ jobs:
     steps:
       - run: |
           export BAO_TOKEN="$(bao write -field=token auth/jwt/login role=shop-production jwt="$BAO_ID_TOKEN")"
-          bao read database/creds/shop
+          bao write transit/sign/shop-release input="$(base64 -w0 < notes.txt)"
 ```
+
+### Signing releases and images
+
+A job can sign what it builds with a transit key it never sees, with [cosign](https://docs.sigstore.dev/cosign/). Make the key, and a role that only tags of the project can use (protect the tags, `v*` for instance):
+
+```bash
+bao write transit/keys/shop-release type=ecdsa-p256
+
+bao policy write shop-release - <<'EOF'
+path "transit/keys/shop-release"   { capabilities = ["read"] }
+path "transit/sign/shop-release/*" { capabilities = ["update"] }
+EOF
+
+bao write auth/jwt/role/shop-release - <<'EOF'
+{
+  "role_type": "jwt",
+  "user_claim": "project_path",
+  "bound_audiences": ["openbao"],
+  "bound_claims": { "project_path": "acme/shop", "ref_type": "tag", "ref_protected": "true" },
+  "token_policies": ["shop-release"],
+  "token_ttl": "10m"
+}
+EOF
+```
+
+```yaml
+on: { push: { tags: ["v*"] } }
+jobs:
+  sign:
+    image: alpine:3.22
+    checkout: false
+    id-tokens: { BAO_ID_TOKEN: { aud: openbao } }
+    env: { VAULT_ADDR: https://bao.example.com:8200 }
+    steps:
+      - run: apk add -q cosign crane curl jq
+      - run: |
+          export VAULT_TOKEN="$(curl -fsS "$VAULT_ADDR/v1/auth/jwt/login" --json "{\"role\":\"shop-release\",\"jwt\":\"$BAO_ID_TOKEN\"}" | jq -r .auth.client_token)"
+          crane auth login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+          IMAGE="$CI_REGISTRY_IMAGE@$(crane digest "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG")"
+          cosign sign --yes --tlog-upload=false --key hashivault://shop-release "$IMAGE"
+```
+
+`cosign sign-blob --output-signature app.tar.gz.sig app.tar.gz`, with the same options, signs a file. `cosign public-key --key hashivault://shop-release` prints the public key to publish, and anyone checks an image with it:
+
+```bash
+cosign verify --insecure-ignore-tlog --key cosign.pub git.example.com/acme/shop@sha256:...
+```
+
+`--tlog-upload=false` keeps the signature out of Sigstore's public log, which would show the image's name to everyone; `--insecure-ignore-tlog` says not to look for it there.
+
+## Tokens in settings
+
+A token or a password entered in Forgust's settings can be a reference too, `openbao:<mount>/<path>#<field>`. It is read once when saved, so a wrong one is refused at once, then each time it is used.
+
+**In the admin area** (Renovate's tokens and registries, AI review's key), Forgust reads them itself, only under one path:
+
+```toml
+[openbao]
+admin_path = "secret/forgust/admin"
+```
+
+An administrator of Forgust chooses where these tokens are sent, so can read whatever is under that path: keep the secrets of `forgust.toml` elsewhere.
+
+**In a project** (mirrors, webhooks, Renovate's registries), they are read as the project, with a role of the JWT auth:
+
+```toml
+[openbao]
+project_role = "forgust-projects"
+```
+
+This one gives each project what is under its own id, `secret/projects/<id>/`:
+
+```bash
+ACCESSOR=$(bao auth list -format=json | jq -r '."jwt/".accessor')
+bao policy write forgust-projects - <<EOF
+path "secret/data/projects/{{identity.entity.aliases.$ACCESSOR.name}}/*" { capabilities = ["read"] }
+EOF
+
+bao write auth/jwt/role/forgust-projects - <<'EOF'
+{
+  "role_type": "jwt",
+  "user_claim": "project_id",
+  "bound_audiences": ["openbao"],
+  "bound_claims": { "token_use": "project" },
+  "token_policies": ["forgust-projects"],
+  "token_ttl": "1m"
+}
+EOF
+```
+
+<Callout type="warn" title="Always bind token_use">
+  Without `token_use` in its `bound_claims`, any CI job can sign in with this role and read the project's tokens. A job's own token says `job`, and a job can't change that.
+</Callout>
+
+A group's webhooks can't be references.
+
+## Signed commits
+
+Forgust can sign the commits it makes itself: merges, squashes, rebases, suggestions and edits in the browser. They then show as **Verified**. Make an ed25519 key, add it to Forgust's policy, and name it:
+
+```bash
+bao write transit/keys/forgust-commits type=ed25519
+```
+
+```hcl
+path "transit/keys/forgust-commits" { capabilities = ["read"] }
+path "transit/sign/forgust-commits" { capabilities = ["update"] }
+```
+
+```toml
+[openbao]
+commit_signing_key = "forgust-commits"
+```
+
+The signature says that Forgust made the commit, for the author it names. `bao write -f transit/keys/forgust-commits/rotate` changes the key, and what the previous one signed stays verified.
+
+While OpenBao can't sign, merges and edits fail with the reason rather than leaving an unsigned commit. Tags made in Forgust are not signed.
 
 ## CI ID tokens
 
