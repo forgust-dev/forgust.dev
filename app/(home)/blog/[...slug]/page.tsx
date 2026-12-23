@@ -15,9 +15,12 @@ import {
   SeekTable,
   Shrinkage,
 } from '@/components/blog/job-logs';
+import { LogResume } from '@/components/blog/log-resume';
 import { PostHeader } from '@/components/blog/post-header';
 import { PostToc } from '@/components/blog/post-toc';
+import { ForgeTimes, JobOverlap, OnePort, RunnerArchitecture, RunnerConversation } from '@/components/blog/runner';
 import { TrigramWindow } from '@/components/blog/trigram-window';
+import { WarmPool } from '@/components/blog/warm-pool';
 import { getMDXComponents } from '@/components/mdx';
 import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
 import { appName, blogRoute } from '@/lib/shared';
@@ -27,16 +30,23 @@ const blogComponents = {
   ChunkRewrite,
   CompressionBars,
   DefinitionGrid,
+  ForgeTimes,
   FrameWindow,
   IncrementalIndex,
+  JobOverlap,
   LatencyBars,
   LogLifecycle,
+  LogResume,
+  OnePort,
   PostingLists,
   RowSplit,
+  RunnerArchitecture,
+  RunnerConversation,
   SearchPipeline,
   SeekTable,
   Shrinkage,
   TrigramWindow,
+  WarmPool,
 };
 
 function getPost(slug: string[]): BlogPost {
