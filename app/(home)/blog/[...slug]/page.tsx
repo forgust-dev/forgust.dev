@@ -23,7 +23,7 @@ import { TrigramWindow } from '@/components/blog/trigram-window';
 import { WarmPool } from '@/components/blog/warm-pool';
 import { getMDXComponents } from '@/components/mdx';
 import { type BlogPost, getPost as findPost, formatDate, getPosts, readingMinutes } from '@/lib/blog';
-import { appName, blogRoute } from '@/lib/shared';
+import { appName, blogRoute, siteUrl } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
 const blogComponents = {
@@ -56,6 +56,35 @@ function getPost(slug: string[]): BlogPost {
   return post;
 }
 
+const profileUrl = (handle: string) => `https://github.com/${handle}`;
+
+/** What a post is, for search engines: https://schema.org/BlogPosting. */
+function PostData({ post }: { post: BlogPost }) {
+  const { title, description, metaDescription, date, authors, tags } = post.data;
+  const url = new URL(post.url, siteUrl).toString();
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title,
+    description: metaDescription ?? description,
+    url,
+    mainEntityOfPage: url,
+    image: new URL('/social-preview.png', siteUrl).toString(),
+    datePublished: date.toISOString(),
+    author: authors.map((handle) => ({ '@type': 'Person', name: handle, url: profileUrl(handle) })),
+    publisher: { '@type': 'Organization', name: appName, url: siteUrl },
+    keywords: tags,
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: our own posts, and no `<` can close the script
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
+    />
+  );
+}
+
 export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) {
   const { slug } = await props.params;
   const post = getPost(slug);
@@ -65,6 +94,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[...slug]'>) 
   // as wide as the text, the gap and the side column: the column stays next to the text
   return (
     <main className="mx-auto w-full max-w-[66rem] flex-1 px-4 py-12 sm:py-16">
+      <PostData post={post} />
       <Link
         href={blogRoute}
         className="inline-flex items-center gap-1 text-sm text-fd-muted-foreground hover:text-fd-foreground"
@@ -130,14 +160,19 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<'/blog/[...slug]'>): Promise<Metadata> {
   const { slug } = await props.params;
   const post = getPost(slug);
+  const { title, description, metaTitle, metaDescription } = post.data;
 
   return {
-    title: post.data.title,
-    description: post.data.description,
-    authors: post.data.authors.map((handle) => ({ name: handle, url: `https://github.com/${handle}` })),
+    title: metaTitle ? { absolute: metaTitle } : title,
+    description: metaDescription ?? description,
+    alternates: { canonical: post.url },
+    authors: post.data.authors.map((handle) => ({ name: handle, url: profileUrl(handle) })),
     // Next.js puts this in place of the `openGraph` of app/layout.tsx, not over it: its site name and
     // image are repeated here, or a shared link shows neither
     openGraph: {
+      title,
+      description,
+      url: post.url,
       siteName: appName,
       images: '/social-preview.png',
       type: 'article',
