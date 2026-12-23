@@ -29,6 +29,11 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.14 to 0.15
+
+- **Protected tags** now count as protected: their pipelines get the protected variables, the runners kept for protected branches and tags, and the protected caches. Only those a rule lets create the tag may run, retry, play or cancel them, so a Developer who reran a release job may no longer be able to. A pipeline schedule on such a tag turns itself off when its owner may not create the tag.
+- **Runners**: upgrade them too for their machine to show on [their page](/docs/ci-cd/runners#monitoring-runners).
+
 ## Runners
 
 Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile. A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).

@@ -17,6 +17,9 @@ forgust [--config FILE] <COMMAND>
 | `forgust migrate` | Apply database migrations and exit. |
 | `forgust admin create-user` | Create a user (the first administrator, typically). |
 | `forgust admin local-sign-in on\|off` | Turn password and passkey sign-in on or off (**Admin > Settings > Sign-in**): `on` lets administrators back in when their provider cannot. |
+| `forgust admin wrap-key` | Have the [secret storage](/docs/configuration/secret-storage#the-root-key) wrap the secret key. |
+| `forgust admin rotate-key` | Seal the stored secrets with a new key; needs the secret storage. |
+| `forgust admin unwrap-key` | Bring the secret key back to `secret.key`, to [stop using the secret storage](/docs/configuration/secret-storage#removing-the-secret-storage). Stop the servers first. |
 | `forgust backup --output DIR` | Back up the database and all repositories into a new directory under `DIR`. |
 | `forgust restore --input DIR` | Restore a backup into an empty database and repositories directory. |
 | `forgust config` | Print the effective configuration. |
