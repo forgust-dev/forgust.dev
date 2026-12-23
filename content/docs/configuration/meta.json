@@ -8,6 +8,7 @@
     "database",
     "storage",
     "authentication",
+    "secret-storage",
     "email",
     "telemetry",
     "code-search",

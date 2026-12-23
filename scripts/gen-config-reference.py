@@ -29,6 +29,7 @@ SECTIONS = {
     "server": "Where Forgust listens, the addresses it gives out, and where it keeps its data.",
     "database": "The PostgreSQL database (17 to 19: Forgust refuses to start on another version). Migrations are applied at each start.",
     "security": "Encryption of stored secrets, cookies, and the certificate authorities the server trusts.",
+    "secret_storage": "The [secret storage](/docs/configuration/secret-storage): OpenBao or HashiCorp Vault.",
     "email": "Outgoing email: confirmations, password resets and notifications. Without it, none of them is sent.",
     "blobs": "Where LFS objects, CI artifacts, uploads and registry layers go: a local directory or an S3 bucket. See [File storage](/docs/deployment/docker#file-storage).",
     "storage": "The Git repositories, on this server's disk.",
@@ -72,6 +73,24 @@ NOTES = {
     "server.commit_email": "Email of the commits Forgust makes.",
     "server.ssh_external": "`host` or `host:port` shown in SSH clone URLs: what Git clients type.",
     "server.ssh_listen": "Address and port of the SSH server. Empty: no SSH.",
+    "server.ssh_host_key": "The SSH host key (OpenSSH private key), meant for an [reference to the secret storage](/docs/configuration/secret-storage#the-configurations-secrets). Empty: `<data_dir>/ssh_host_ed25519_key`, made at the first start.",
+    "secret_storage.address": "The address of OpenBao or HashiCorp Vault, e.g. `https://bao.example.com:8200`. Empty: there is no secret storage.",
+    "secret_storage.namespace": "The namespace, when it has them.",
+    "secret_storage.auth": "How Forgust signs in: `approle`, or `token` (development only).",
+    "secret_storage.auth_mount": "Where AppRole is mounted. Empty: `approle`.",
+    "secret_storage.role_id": "The AppRole's role_id.",
+    "secret_storage.secret_id_file": "A file holding the AppRole's secret_id.",
+    "secret_storage.token": "The token, with `auth = \"token\"`.",
+    "secret_storage.transit_mount": "Where the transit engine is mounted.",
+    "secret_storage.transit_key": "The transit key that wraps the key of the stored secrets. Empty: that key stays in `security.secret_key` or `<data_dir>/secret.key`.",
+    "secret_storage.ci_signing_key": "The transit key (`ecdsa-p256`) that signs CI ID tokens. Empty: a key of Forgust's own.",
+    "secret_storage.commit_signing_key": "The transit key (`ed25519`) that [signs the commits Forgust makes](/docs/configuration/secret-storage#signed-commits). Empty: they are not signed.",
+    "secret_storage.ci_auth_mount": "Where the JWT auth method jobs sign in with is mounted.",
+    "secret_storage.ci_role": "The role of the jobs that name none, and of the CI variables that are references.",
+    "secret_storage.ci_audience": "The audience of the token jobs sign in with.",
+    "secret_storage.admin_path": "The only path the [tokens of the admin area](/docs/configuration/secret-storage#tokens-in-settings) may refer to, e.g. `secret/forgust/admin`. Empty: they can't be references.",
+    "secret_storage.project_role": "The role projects sign in with to read the [references in their settings](/docs/configuration/secret-storage#tokens-in-settings). Bind it to `token_use` = `project`. Empty: they can't have any.",
+    "secret_storage.timeout_secs": "Seconds a request to it may take.",
     "database.url": "PostgreSQL connection URL: `postgres://user:password@host:5432/database`.",
     "database.max_connections": "Most connections each Forgust process opens to the database.",
     "blobs.local_dir": "The directory of the `local` backend. Unset: `<data_dir>/blobs`.",
@@ -168,12 +187,16 @@ for key, rust_type, _, _ in fields("Config"):
 if set(sections) != set(SECTIONS):
     sys.exit(f"sections to describe in SECTIONS: {sorted(set(sections) ^ set(SECTIONS))}")
 
-# secrets: what `forgust config` hides
-secret = set()
-for pointer in re.findall(r'"/(\w+)/(\w+)"', main_rs):
-    secret.add(".".join(pointer))
-if "client_secret" in main_rs:
-    secret.add("oidc.client_secret")
+# secrets: what `forgust config` hides, the settings `Config::secrets_mut` lists (`oidc.{k}.client_secret`:
+# of each provider) and those main.rs adds
+listed = re.search(r"fn secrets_mut\(.*?\n    \}\n", config_rs, re.S)
+if not listed:
+    sys.exit("config.rs: no fn secrets_mut, the list of the secret settings")
+secret = {".".join(m) for m in re.findall(r'"(\w+)\.(?:\{k\}\.)?(\w+)(?:\.\{k\})?"', listed.group(0))}
+secret |= set(re.findall(r"hide\(&mut cfg\.(\w+\.\w+)\)", main_rs))
+for full in ("database.url", "security.secret_key", "secret_storage.token", "ai_review.secret_options", "oidc.client_secret"):
+    if full not in secret:
+        sys.exit(f"{full} is not among the secret settings read from config.rs and main.rs")
 
 
 # --- forgust.example.toml: the comment of each key ------------------------------------------------

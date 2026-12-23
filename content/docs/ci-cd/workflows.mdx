@@ -64,7 +64,7 @@ jobs:
 | Event | Starts the workflow on | Filters |
 | --- | --- | --- |
 | `push` | A push to a branch, or of a tag when it has tag filters | `branches`, `branches-ignore`, `tags`, `tags-ignore`, `paths`, `paths-ignore` |
-| `tag` | A pushed tag (any, without filters) | `tags`, `tags-ignore` |
+| `tag` | A pushed tag (any, without filters); a protected tag's pipelines get the protected variables | `tags`, `tags-ignore` |
 | `merge_request` | A merge request opened, updated or reopened | `branches` (its target), `branches-ignore`, `paths`, `paths-ignore`, `types` (`opened`, `updated`, `reopened`) |
 | `manual` | **Run pipeline** in the web, and the schedules made in **Pipelines > Schedules** (their variables are the inputs) | `inputs` (`type`: `string`, `boolean`, `number`, `choice`; `description`, `required`, `default`, `options`) |
 | `schedule` | Its times, on the default branch | A list of `{ cron, timezone }` (5-field cron, `UTC` by default) or cron lines |
@@ -99,6 +99,7 @@ A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actio
 | `outputs` | Values the jobs that need it read as `needs.<job>.outputs.NAME`. |
 | `environment` | Where it deploys: a name, or `{ name, url, action, on-stop, auto-stop-in, deployment-tier }`. Protected environments apply, and the job gets the `CI_ENVIRONMENT_*` variables. |
 | `id-tokens` | OIDC tokens for a cloud provider or Vault: `{ NAME: { aud } }`, each a masked variable holding a JWT the instance signs, its claims naming the project, the ref and the environment. |
+| `secrets` | What it reads from the instance's [secret storage](/docs/configuration/secret-storage#ci-jobs) when it starts, at most 50: `NAME: { path, field, role }`, used as `secrets.NAME`. Without a secret storage, the pipeline fails when it is created. |
 | `pages` | `true`, or `{ publish: dir }` (`public` by default): once the job passed on the default branch, that folder of its artifacts is the project's site. |
 | `release` | `{ tag-name, tag-message, name, description, ref, released-at, assets: { links: [...] } }`: the release is made, as the job's user, once the job passed. |
 | `concurrency` | A group's name, or `{ group }`: one job of the group runs at a time in the project, the others wait their turn. |
@@ -228,7 +229,7 @@ Other expressions are evaluated by the runner while the job runs, in a step's `r
 | `steps.<id>.outputs.NAME` | What an earlier step wrote to its output file. |
 | `steps.<id>.outcome`, `.conclusion` | `success`, `failure`, `cancelled` or `skipped`. |
 | `env.NAME` | The job's variables, with those of earlier steps. |
-| `secrets.NAME` | A masked CI variable; `secrets.GITHUB_TOKEN` is the job token. |
+| `secrets.NAME` | A masked CI variable, or one of the job's `secrets:`; `secrets.GITHUB_TOKEN` is the job token. |
 | `job.status` | `success`, `failure` or `cancelled`. |
 | `runner.os`, `runner.arch`, `runner.temp` | `Linux`; `X64` or `ARM64`; a temporary directory. |
 | `needs.<job>.outputs.NAME`, `needs.<job>.result` | An output of a job this one needs, and how it ended. |

@@ -18,6 +18,8 @@ The database and the repositories.
 
 `/var/lib/forgust/secret.key`, the SSH host key next to it, the S3 bucket, the code index.
 
+When [the secret storage wraps the secret key](/docs/configuration/secret-storage#the-root-key), there is no `secret.key`: the stored secrets can only be read with the transit key of OpenBao or Vault, so back that up too.
+
 ## Taking a backup
 
 `forgust backup --output DIR`, or from the UI.
