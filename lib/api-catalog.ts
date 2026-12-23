@@ -400,6 +400,7 @@ export const apiSections: ApiSection[] = [
           'DELETE /runners/{id}': 'Delete a runner',
           'POST /runners/{id}/reset_token': "Reset a runner's token",
           'GET /runners/{id}/jobs': "List a runner's latest jobs",
+          'GET /runners/{id}/running_jobs': 'List the jobs running on a runner',
         },
       },
       {
@@ -710,7 +711,7 @@ export const apiSections: ApiSection[] = [
         name: 'admin',
         title: 'Administration',
         description:
-          'The instance, for administrators: settings, users, storage, background jobs, backups, the audit log, runners, security scanning, Renovate, AI review and the Smart View.',
+          'The instance, for administrators: settings, users, storage, background jobs, backups, the audit log, runners, the secret storage, security scanning, Renovate, AI review and the Smart View.',
         icon: 'Wrench',
         operations: {
           'GET /admin/runners': 'List instance runners',
@@ -730,6 +731,7 @@ export const apiSections: ApiSection[] = [
           'PUT /admin/settings': 'Update the instance settings',
           'GET /admin/update': 'Check for a new release',
           'GET /admin/health': 'Check the instance health',
+          'GET /admin/secret_storage': 'Get the state of the secret storage',
           'POST /admin/health/email': 'Send a test email',
           'GET /admin/banner': 'Get the banner as set',
           'PUT /admin/banner': 'Set the banner',

@@ -39,6 +39,10 @@ Files, branches and tags.
 
 Who may push, merge and force-push.
 
+A rule on tags says who can create the matching ones, and run their pipelines: these get the
+[protected variables](/docs/ci-cd/variables-and-secrets), as a protected branch's do. Nobody moves or
+deletes such a tag by pushing; Maintainers can delete it on the project's **Tags** page.
+
 ## Push rules
 
 Rules checked on every push.

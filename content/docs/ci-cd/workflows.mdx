@@ -105,7 +105,7 @@ A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actio
 | `concurrency` | A group's name, or `{ group }`: one job of the group runs at a time in the project, the others wait their turn. |
 | `coverage` | `'/regex/'`: the job's [coverage](/docs/ci-cd/coverage), from the last line of its log that matches. |
 
-A service with `health: { cmd, interval, timeout, retries, start-period }` must report healthy before the first step; the job fails if it doesn't.
+A service with `health: { cmd, interval, timeout, retries, start-period }` must report healthy before the first step; the job fails if it doesn't. While it starts, the runner checks it more often than its `interval`, so the steps start as soon as it is ready.
 
 ## Steps
 
@@ -156,7 +156,7 @@ jobs:
 
 - **Artifacts** are packed after the job's steps (`when`: `on_success` by default, `on_failure`, `always`) and unpacked in the workspace of every job that `needs` the job. Paths are relative to the workspace, with `*`, `?` and `**`.
 - **Reports** take `junit`, `coverage` (Cobertura or JaCoCo), `dotenv` and `scip` files, and security findings (GitLab's JSON or SARIF) as `sast`, `dependency-scanning`, `container-scanning` and `secret-detection`. A `dotenv` report's `KEY=value` lines become variables of the jobs that need the job.
-- **Caches** are restored after checkout and saved after the `after:` steps (`policy`: `pull-push` by default, `pull`, `push`). A `files:` key changes whenever those files change; when the key has no cache yet, `fallback-keys` restore the newest cache whose key starts with one of them. A cache is kept on the runner's host and, when another runner could take the project's jobs, on the server too. Protected branches and tags never share caches with the others. A cache that can't be restored or saved is a warning, never a failure.
+- **Caches** are restored after checkout and saved after the `after:` steps (`policy`: `pull-push` by default, `pull`, `push`). A `files:` key changes whenever those files change; when the key has no cache yet, `fallback-keys` restore the newest cache whose key starts with one of them. A cache is kept on the runner's host and, when another runner could take the project's jobs, on the server too. Protected branches and tags never share caches with the others. A cache that can't be restored or saved is a warning, never a failure. One restored under its own key, whose files the job left as they were, is not saved again.
 
 ## Functions
 

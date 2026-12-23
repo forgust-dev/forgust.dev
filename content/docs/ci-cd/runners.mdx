@@ -171,12 +171,12 @@ pull_policy = "if-not-present" # or "always", "never"
 - **Network**: jobs without services share one network per runner, with traffic between their containers turned off: they reach the outside, not each other. A job with services gets a network of its own, where they answer to their names. On Podman, every job gets its own.
 - **Workspace**: a volume at `/workspace`, the steps' working directory. The checkout uses the image's `git`: use an image with git, or `checkout: false`.
 - **Git mirror**: the runner keeps a bare mirror of each project it checks out, in `[cache] dir`'s `.mirrors`, fetched into with the job's token and the host's `git` (the runner's image has it). Before a job's first checkout, it fetches what the mirror lacks, then copies the job's commit into the workspace, so the checkout fetches nothing; submodules and LFS files are still fetched by the job. No job sees a mirror or can write to one. A fetch that stalls for a minute gives up, and the job fetches by itself. Past `mirror_max_size_mb` the least recently used mirrors go, and so does one unused for `mirror_max_age_days`.
-- **Warm containers**: a job without services, on the shared network (not with `network_mode`, not on Podman), may start in a container the runner started ahead for its image, its agent waiting: as many per image as its jobs ran at once in the last `warm_idle_secs`, at most `slots` in all. One serves a single job and goes with it; they carry the `dev.forgust.warm` label and go when the runner stops, or when their image goes unused for `warm_idle_secs`.
+- **Warm containers**: a job (not on Podman) may start in a container the runner started ahead for its image, its agent waiting; one with services is moved to its own network first. There are as many per image as its jobs ran at once in the last `warm_idle_secs`, at most `slots` in all. One serves a single job and goes with it; they carry the `dev.forgust.warm` label and go when the runner stops, or when their image goes unused for `warm_idle_secs`.
 - **User**: steps run as the image's user, who owns the workspace.
 - **Variables**: given to the steps only, never in the job container's config, so `docker inspect` doesn't show them. A Docker action's container is the exception, as on GitHub: its variables are in its config while it runs, and it's removed when it ends. Masked values and the job token read `[MASKED]` before the log leaves the container.
 - **Node**: JavaScript actions run on the Node 24 the runner's image ships (its glibc and musl builds, about 260 MB). The runner copies it once into a volume of its own, `forgust-node-<runner id>-<digest>`, and mounts it read-only at `/forgust/node` in each job. When the copy can't be made, jobs run without it, saying so, and only JavaScript actions fail. Air-gapped hosts need nothing else.
 - **Docker actions**: the runner starts the action's container beside the job's, on its network, with its limits, the workspace at `/github/workspace`; no Docker socket, no host path. Its output goes through the agent, which masks it. A repository's action with a Dockerfile is built by the runner from its copy of the action's commit, without BuildKit and never on a job's network, and kept while that commit stays in the cache; a local action's is built from the workspace once per job. A timeout or a cancel stops the container, or its pull or build, and it never outlives its job.
-- **Artifacts and caches**: packed in the container, sent to the server over HTTP, or straight to object storage when the server uses S3.
+- **Artifacts and caches**: packed in the container, sent to the server over HTTP, or straight to object storage when the server uses S3. The job's result is reported before its changed caches are saved: what becomes of them is in the runner's own log, not the job's.
 - **Cleanup**: everything the job created (containers, networks, volumes, local actions' images) is removed when it ends. All of it carries the `dev.forgust.runner` and `dev.forgust.job` labels, so what a crash left behind is removed when the runner starts again.
 
 ## Reaching Forgust from jobs
@@ -189,4 +189,14 @@ A job's `runs-on:` names tags: it goes to a runner that has them all. A runner w
 
 ## Monitoring runners
 
-A runner's page shows whether it is connected, its machine, and its latest jobs. **CI analytics** show how long jobs waited for a runner, by tags, and how caches did. A runner that goes silent for three heartbeats is disconnected; its jobs wait for it [`ci.runner_grace_secs`](/docs/configuration/options#ci) before they fail.
+A runner's page shows whether it is connected, and:
+
+- **its machine**: its processors and memory, how much of them is used (by whatever runs there), and how full the disks with its jobs' files and its caches are;
+- **its limits**: how many jobs it runs at once, and the most each may use (in containers only);
+- **the jobs it runs**, each with its step and since when, then its latest ones;
+- **its caches**: what they are, and the ten projects that take the most, for those who manage the runner;
+- **what to look at**: a disk nearly full, a release older than the server's or one it refuses, jobs that may use more memory together than the machine has. The lists of runners say it too.
+
+A container engine reached over TCP only gives its processors and memory. A runner older than 0.15 gives none of this until it is upgraded.
+
+**CI analytics** show how long jobs waited for a runner, by tags, and how caches did. A runner that goes silent for three heartbeats is disconnected; its jobs wait for it [`ci.runner_grace_secs`](/docs/configuration/options#ci) before they fail.
