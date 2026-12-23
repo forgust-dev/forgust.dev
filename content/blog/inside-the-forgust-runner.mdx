@@ -29,7 +29,7 @@ A job without an image runs [on the machine itself](/docs/ci-cd/runners#runners-
 
 ### One connection, opened from the inside
 
-The runner connects to Forgust, never the other way around, so it works behind a NAT or a firewall with nothing to open. It keeps that one WebSocket for as long as it is up: jobs come down, logs and results go up. Caches and artifacts, which are large, go in HTTP requests of their own, or straight to the object storage when Forgust uses S3.
+The runner connects to Forgust, never the other way around, so it works behind a NAT or a firewall with nothing to open. It keeps that one [WebSocket](https://datatracker.ietf.org/doc/html/rfc6455) for as long as it is up: jobs come down, logs and results go up. Caches and artifacts, which are large, go in HTTP requests of their own, or straight to the object storage when Forgust uses S3.
 
 <RunnerConversation />
 
@@ -51,7 +51,7 @@ A runner cannot make your tests faster. It can take away what surrounds them, in
 
 Most runners ask for work, wait, and ask again: [every 3 seconds](https://docs.gitlab.com/runner/configuration/advanced-configuration/) by default for GitLab's, [every 2](https://code.forgejo.org/forgejo/runner/src/branch/main/internal/pkg/config/config.example.yaml) for Forgejo's, and [2 to 5](https://gitea.com/gitea/runner/src/branch/main/internal/pkg/config/config.example.yaml) for Gitea's. In a pipeline of four jobs in a row, that wait can come back four times.
 
-Forgust knows how many jobs each runner can take, and sends one as soon as it is queued. The claim is a single row, locked with `FOR UPDATE SKIP LOCKED`: two runners never get the same job, and neither waits for the other.
+Forgust knows how many jobs each runner can take, and sends one as soon as it is queued. The claim is a single row, locked with [`FOR UPDATE SKIP LOCKED`](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE): two runners never get the same job, and neither waits for the other.
 
 ### A container that is already there
 
@@ -67,7 +67,7 @@ Each container serves **one job, then goes**. Reusing it would be faster still, 
 - **Actions.** Each is downloaded once per commit, and the image of a repository's Docker action is built once.
 - **Caches.** They stay on the runner's disk, and go to the server only if another runner could take the project's jobs. One that a job left unchanged is not saved again.
 
-What does leave a container goes through Docker's archive API. It used to go through the standard output, as a log does, at about 80 MB/s: saving the 630 MB cache of a Rust build went from **9.2 s to 1.1 s**.
+What does leave a container goes through the archive endpoint of [Docker's API](https://docs.docker.com/reference/api/engine/). It used to go through the standard output, as a log does, at about 80 MB/s: saving the 630 MB cache of a Rust build went from **9.2 s to 1.1 s**.
 
 ### The result first
 
@@ -99,7 +99,7 @@ A rule like that is only fair if encryption takes no work. Forgust's own port an
 
 Forgust makes its own certificate authority, and the runner's token carries its fingerprint. The runner checks it **before it sends the secret**, and from then on trusts that authority alone for this server.
 
-Encrypted traffic can also be recorded today and opened by a quantum computer later, and a deploy key may well be the same in ten years. Over Forgust's own TLS, the runner accepts one key exchange only, **X25519MLKEM768**, which holds as long as either its classical or its post-quantum half does. Behind a reverse proxy that serves https, the runner uses that instead, and offers the same exchange first.
+Encrypted traffic can also be recorded today and opened by a quantum computer later, and a deploy key may well be the same in ten years. Over Forgust's own TLS, the runner accepts one key exchange only, [**X25519MLKEM768**](https://datatracker.ietf.org/doc/rfc10024/), which holds as long as either its classical or its post-quantum half does. Behind a reverse proxy that serves https, the runner uses that instead, and offers the same exchange first.
 
 ### What a job can reach
 
@@ -107,7 +107,7 @@ Encrypted traffic can also be recorded today and opened by a quantum computer la
 - **Not the runner's copies.** No job sees the git mirror, so none can plant something in it for the next. And the mirror serves a job only after a fetch with that job's own token.
 - **Not the secrets of a log.** Masked values are replaced in the container, before the log leaves it.
 
-The runner itself does hold Docker's socket, which gives root on its machine. Give it a machine meant for CI, or use rootless Podman.
+The runner itself does hold Docker's socket, which [gives root](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) on its machine. Give it a machine meant for CI, or use [rootless Podman](https://github.com/podman-container-tools/podman/blob/main/docs/tutorials/rootless_tutorial.md).
 
 ## What it adds up to
 
@@ -115,7 +115,7 @@ The same six pipelines on four forges, each with its own runner on the same 12-v
 
 <ForgeTimes />
 
-The shorter the job, the larger the gap. The test shards and the 20 jobs of `sleep 2` have work of their own, which no runner can take away, and Forgust is about twice as fast there. In the cache pipeline, Gitea and Forgejo only restore, since `actions/cache` does not save a key it already has. Forgust and GitLab restore and save.
+The shorter the job, the larger the gap. The test shards and the 20 jobs of `sleep 2` have work of their own, which no runner can take away, and Forgust is about twice as fast there. In the cache pipeline, Gitea and Forgejo only restore, since [`actions/cache`](https://github.com/actions/cache) does not save a key it already has. Forgust and GitLab restore and save.
 
 These numbers come from a development machine, with Forgust 0.14.0 and the other forges as of 19 December, so they are a guide, not a promise. The runner's TLS, its new key and the latest of the speed work come with the next release, and are not in them.
 
