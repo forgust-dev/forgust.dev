@@ -5,7 +5,7 @@ icon: Server
 published: true
 ---
 
-A runner runs jobs on a machine of yours: those with an image in Docker or rootless Podman, those without one on the machine itself, with its shell. It opens one connection to Forgust (a WebSocket), so it needs no inbound port: jobs reach it at once, logs stream back live, and a cancel arrives within milliseconds. It ships as one image, `ghcr.io/forgust-dev/forgust-runner`, and as an archive for machines without Docker, both released with Forgust under the same version.
+A runner runs jobs on a machine of yours: those with an image in Docker or rootless Podman, those without one on the machine itself, with its shell. It opens one connection to Forgust (a WebSocket), so it needs no inbound port: jobs reach it at once, logs stream back live, and a cancel arrives within milliseconds. It ships as one image, `ghcr.io/forgust-dev/forgust-runner`, and as an archive for machines without Docker, both released with Forgust under the same version. How it works, and what makes it fast and safe, is in [Inside the Forgust runner](/blog/inside-the-forgust-runner).
 
 ## Instance, group and project runners
 

@@ -13,6 +13,10 @@ const posts = defineCollections({
   // the text of a post with its headings and code, for its reading time
   postprocess: { includeProcessedMarkdown: true },
   schema: pageSchema.extend({
+    /** The title search engines show, whole, where the post's own says too little out of its context. */
+    metaTitle: z.string().optional(),
+    /** The description search engines show, in place of the post's own. */
+    metaDescription: z.string().optional(),
     /** The day it was published: `2026-11-30`, which YAML reads as a date already. */
     date: z.coerce.date(),
     /** GitHub handles: their avatars and profiles are shown. Each once, in their order. */
