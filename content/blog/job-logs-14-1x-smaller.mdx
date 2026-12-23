@@ -18,15 +18,15 @@ A CI writes a lot and deletes little: logs never expire and old jobs are never p
 
 A job's runner sends its log a piece at a time, whatever was printed since the last update. Until Forgust 0.5, it went into chunks of 128 KiB, each update added to the end of the last chunk with `data = data || $3`.
 
-That reads like an append, but Postgres never changes a value in place. An update writes a new version of the row, and the old one stays on disk, dead, until vacuum takes it away. A chunk filled by 32 updates of 4 KiB was written 32 times, a little longer each time: 2 MiB through [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) and the write-ahead log for 128 KiB of log.
+That reads like an append, but Postgres never changes a value in place. An update writes a new version of the row, and the old one stays on disk, dead, until vacuum takes it away. A chunk filled by 32 updates of 4 KiB was written 32 times, a little longer each time: 2 MiB through [TOAST](https://www.postgresql.org/docs/current/storage-toast.html) and the [write-ahead log](https://www.postgresql.org/docs/current/wal-intro.html) for 128 KiB of log.
 
 <ChunkRewrite />
 
-A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone. The Forgust runner sends what was printed up to five times a second, which only works because an update now costs its own bytes and no more.
+A live log is now a row per update, keyed by the byte offset it starts at, and a row is never written again. An update larger than 128 KiB is cut into rows of that size, so a read knows where to start: the row an offset falls in starts less than 128 KiB before it. The job page asks for what follows the last byte it has, and reads those rows alone. The [Forgust runner](/blog/inside-the-forgust-runner) sends what was printed up to five times a second, which only works because an update now costs its own bytes and no more.
 
 Each update also set `contacted_at` on the job's row in `ci_builds`, the time its runner was last heard from. That column was in one of the table's indexes, so no log update could be [HOT](https://www.postgresql.org/docs/current/storage-hot.html), a _heap-only tuple_ update, the kind that stays on its page and leaves the indexes alone: each one wrote a new version of the row and an entry in every index of the table. In a development database, 16 of the table's 107 updates were HOT.
 
-The index now holds the job's status alone, all that the search for silent runners used it for. The table keeps a tenth of each page free (`fillfactor = 90`), so the new version of a row fits next to the old one, and vacuum starts at 2% of dead rows rather than 20%: a table of ten million jobs would otherwise wait for two million.
+The index now holds the job's status alone, all that the search for silent runners used it for. The table keeps a tenth of each page free ([`fillfactor = 90`](https://www.postgresql.org/docs/current/sql-createtable.html#RELOPTION-FILLFACTOR)), so the new version of a row fits next to the old one, and [vacuum](https://www.postgresql.org/docs/current/routine-vacuuming.html) starts at 2% of dead rows rather than 20%: a table of ten million jobs would otherwise wait for two million.
 
 ## When it ends, zstd
 
@@ -34,7 +34,7 @@ Once the job ends, its log moves from Postgres to the blob store, a directory or
 
 <CompressionBars />
 
-Level 9 is not zstd's fastest, but a log is compressed once, in the background, after its job ends, so it costs little. Reading it back is what repeats, and zstd decompresses many times faster than it compresses, whatever the level.
+Level 9 is not [zstd](https://github.com/facebook/zstd)'s fastest, but a log is compressed once, in the background, after its job ends, so it costs little. Reading it back is what repeats, and zstd decompresses many times faster than it compresses, whatever the level.
 
 Compressing a log is easy. Compressing it and still reading a piece from its middle is the part that matters, so the best number above is not the one stored. In one piece, the cargo log is 16.9 times smaller, but a zstd stream, like a gzip file, is read from its start: line 40,000 costs the 39,999 before it. And Forgust never needs a whole log at once. The log page reads one in pieces of 1 MiB, the coverage of a job comes from the last 1 MiB of its log, where coverage tools print their totals, and an agent asking the MCP server about a job gets the last 256 KiB, where jobs fail.
 
@@ -42,7 +42,7 @@ So the log is cut in frames of 1 MiB, each compressed on its own. They keep most
 
 ## A table at the end
 
-The frames follow each other in the file, and a table of their sizes comes last. That is zstd's [seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md): the table is a _skippable frame_, a kind of frame zstd decoders pass over. Here are the first and the last bytes of a log of 5.5 MiB, in six frames:
+The frames follow each other in the file, and a table of their sizes comes last. That is zstd's [seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md): the table is a [_skippable frame_](https://datatracker.ietf.org/doc/html/rfc8878#section-3.1.2), a kind of frame zstd decoders pass over. Here are the first and the last bytes of a log of 5.5 MiB, in six frames:
 
 <SeekTable />
 
@@ -70,7 +70,7 @@ Postgres would not compress it for us. [TOAST](https://www.postgresql.org/docs/c
 
 ## Stored once
 
-Definitions now live in `ci_job_definitions`, one per project and content, and a job holds the id of its own. The key is the SHA-256 of the definition as `jsonb` prints it. `jsonb` keeps the keys of an object in an order of its own, so two definitions whose keys were written in another order are the same one.
+Definitions now live in `ci_job_definitions`, one per project and content, and a job holds the id of its own. The key is the SHA-256 of the definition as `jsonb` prints it. [`jsonb`](https://www.postgresql.org/docs/current/datatype-json.html) keeps the keys of an object in an order of its own, so two definitions whose keys were written in another order are the same one.
 
 <DefinitionGrid />
 
@@ -80,7 +80,7 @@ What reads a job gets its definition as before: `coalesce(spec, …)` takes the 
 
 ## Upgrading without a rewrite
 
-`ci_builds` is the busiest table of the CI: every new job, log update and status change writes to it. The upgrade rewrites none of its rows. The constraints that tie a job to its definition are added `NOT VALID`, which skips checking the rows already there, and the new indexes are built `CONCURRENTLY`, which does not hold writes while they build.
+`ci_builds` is the busiest table of the CI: every new job, log update and status change writes to it. The upgrade rewrites none of its rows. The constraints that tie a job to its definition are added [`NOT VALID`](https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-DESC-ADD-TABLE-CONSTRAINT), which skips checking the rows already there, and the new indexes are built [`CONCURRENTLY`](https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY), which does not hold writes while they build.
 
 The jobs made before keep their definition in their row, and read as before, until the sweep moves it: 5,000 a minute at most, skipping the rows other transactions hold rather than waiting for them. The live logs of jobs running during the upgrade carry on too: their chunks become rows at their chunk's index times 128 KiB. Only logs not archived yet are in that table, so rewriting it is quick.
 

@@ -7,7 +7,7 @@ tags: [Code search, Performance]
 cover: [pri, rin, int, ntl, tln, ln!]
 ---
 
-Searching the Linux kernel, about 100,000 files, for a function name takes **35 ms** at the median. In a project of a couple thousand files, **5 ms**. Regular expressions work too, and a search covers every project you may read on the instance.
+Searching the [Linux kernel](https://github.com/torvalds/linux), about 100,000 files, for a function name takes **35 ms** at the median. In a project of a couple thousand files, **5 ms**. Regular expressions work too, and a search covers every project you may read on the instance.
 
 None of this comes from a clever trick. It comes from splitting the work in two: a small index that answers a cheap question, and git that answers the exact one.
 
@@ -17,7 +17,7 @@ None of this comes from a clever trick. It comes from splitting the work in two:
 
 A search for `println!` wants every line that contains it. The obvious index for that, one that records where each word sits in each file, is large and still misses what code search needs: `rintln` is not a word, and neither is `.unwrap()?;`.
 
-So the index answers an easier question: **which files could contain it?** For each file, it keeps the set of its _trigrams_, every run of three characters.
+So the index answers an easier question: **which files could contain it?** For each file, it keeps the set of its [_trigrams_](https://en.wikipedia.org/wiki/Trigram), every run of three characters.
 
 <TrigramWindow text="println!" />
 
@@ -32,7 +32,7 @@ A few choices keep the index small and correct:
 
 ## tantivy, as a filter
 
-The index is [tantivy](https://github.com/quickwit-oss/tantivy), the Rust search library, holding one document per file of each project's default branch. We use little of it: no scoring, no positions, no stored text. Trigrams go in pre-cut, with the most basic record option, the document ids alone, and no field norms. What is left is what we need: for each trigram, the sorted list of files that have it, read from memory-mapped segments.
+The index is [tantivy](https://github.com/quickwit-oss/tantivy), the Rust search library, holding one document per file of each project's default branch. We use little of it: no scoring, no positions, no stored text. Trigrams go in pre-cut, with the most basic [record option](https://docs.rs/tantivy/latest/tantivy/schema/enum.IndexRecordOption.html), the document ids alone, and no field norms. What is left is what we need: for each trigram, the sorted list of files that have it, read from memory-mapped segments.
 
 A search for `println!` becomes an intersection of six of those lists:
 
@@ -54,7 +54,7 @@ A long query does not ask for every trigram it has: past 24, more of them barely
 
 ## Regular expressions
 
-A regular expression has no trigrams of its own, but it often has text every match must contain. We parse it with `regex-syntax` and walk the tree:
+A regular expression has no trigrams of its own, but it often has text every match must contain. We parse it with [`regex-syntax`](https://docs.rs/regex-syntax/latest/regex_syntax/) and walk the tree:
 
 - a literal needs its trigrams;
 - a sequence needs what each of its parts needs;
@@ -76,7 +76,7 @@ A pattern with nothing required, like `\w+`, would mean reading every file. It i
 
 ## Then, git
 
-The index hands back candidates, files that _may_ match. Each is then read from the repository by its blob id, in batches of 16, and checked line by line with Rust's `regex` crate, built case-insensitive unless asked otherwise. That check is the answer: the index can only make a search faster, never wrong.
+The index hands back candidates, files that _may_ match. Each is then read from the repository by its [blob id](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects), in batches of 16, and checked line by line with Rust's [`regex`](https://docs.rs/regex/latest/regex/) crate, built case-insensitive unless asked otherwise. That check is the answer: the index can only make a search faster, never wrong.
 
 Reading the blob by its id matters. The index stores the blob it saw, so a search does not resolve the branch, walk trees or look up paths: it opens objects it already knows. tantivy's document store is read in the order it is stored, block after block, and the candidates come back sorted by project and path, which is what the cursor follows. The matching runs on blocking threads, out of the way of the requests the server is answering.
 
@@ -88,7 +88,7 @@ A search box people can type into is a way to make the server work. Each search 
 
 - At most **20,000 candidates** from the index.
 - A **deadline**, 2 seconds by default (`query_timeout_ms`). Past it, the search answers with what it found, marked partial, with a cursor to go on.
-- Files over 1 MiB (`max_file_bytes`), binary files and LFS pointers are never indexed, so never read either.
+- Files over 1 MiB (`max_file_bytes`), binary files and [LFS pointers](https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md) are never indexed, so never read either.
 - A regular expression is compiled with a size limit, and a query is at most 500 characters on one line.
 
 ## Permissions, twice
