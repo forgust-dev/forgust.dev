@@ -1,0 +1,45 @@
+---
+title: Workflow converter
+description: Turn a GitHub Actions workflow or a .gitlab-ci.yml into a Forgust workflow.
+icon: ArrowRightLeft
+full: true
+published: true
+---
+
+Paste a file: the Forgust workflow is written as you type, with a list of what is left to do by hand. It all happens in your browser, and the file is sent nowhere.
+
+<CiConverter />
+
+## Using the result
+
+1. Save it in `.forgust/workflows/`, one file per workflow.
+2. Go through **To do by hand**: what the converter removed, or couldn't tell from the file alone. **Written another way** is what it changed, to read over.
+3. Make the CI variables it names, in **Settings > CI/CD > Variables**: secrets aren't in the file, so they don't come along.
+4. Push it to a branch. A workflow that doesn't read or plan makes a failed pipeline, with the error at its line.
+
+It is written for Forgust 0.15. An older version may refuse some of it.
+
+## From GitHub Actions
+
+- **Services** answer at their name, since jobs run in containers: `localhost:5432` becomes `postgres:5432` where the port is written next to it.
+- **A job's `if:`** is decided when the pipeline is created. A condition on `needs.*` moves to the job's steps.
+- **Expressions** can't mix what is known at the creation (`github`, `matrix`) with what the runner knows (`steps`, `secrets`, `always()`): the first part becomes a variable of the job, `IF_1`.
+- **`ubuntu-latest`** is a plain image with compilers and git, not GitHub's machine with its tools. Add `setup-*` actions, or an `image:`.
+- **Reusable workflows** and the jobs that call them are removed.
+
+Comments are kept.
+
+## From GitLab CI
+
+- **Stages** become `needs:`. A job waits for those of the stages before its own.
+- **`rules:`, `only:` and `except:`** become the workflow's `on:` and the jobs' `if:`. A job has one `when:`: when its rules give several, the most careful one is kept, `manual` first.
+- **`extends:`, `!reference`, anchors and `default:`** are written out in each job.
+- **`include:`** isn't read, since the converter has this file only. Paste what it includes first: **Build > Pipeline editor > Full configuration** in GitLab gives the whole file.
+- **`$VARIABLES`** outside of scripts become expressions: Forgust expands none there.
+- **A variable of the file, in `rules:`**, is a default: a CI variable of the same name takes its place, `vars.NAME || 'default'`.
+- **`$CI_DEFAULT_BRANCH`** becomes the name in **Default branch**, above.
+- **Docker-in-Docker** has no equivalent: jobs have no Docker daemon.
+
+Comments are lost.
+
+The tables of [Coming from GitLab CI](/docs/ci-cd/workflows#coming-from-gitlab-ci) and [Coming from GitHub Actions](/docs/ci-cd/workflows#coming-from-github-actions) have the keys side by side.

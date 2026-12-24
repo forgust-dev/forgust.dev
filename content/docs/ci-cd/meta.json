@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "workflows",
+    "converter",
     "runners",
     "coverage",
     "variables-and-secrets",
