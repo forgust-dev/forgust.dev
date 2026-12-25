@@ -114,7 +114,7 @@ function Part({ icon: Icon, name, does }: { icon: LucideIcon; name: string; does
 /** Forgust, the connection a runner opens to it, and the machine where the jobs run. */
 export function RunnerArchitecture() {
   return (
-    <Figure caption="The dashed frame is your machine. The runner opens the connection, so nothing there listens for one.">
+    <Figure caption="The dashed frame is your machine: the runner, and an agent in the container of each job.">
       <div className="grid gap-3 md:grid-cols-[10.5rem_7.5rem_1fr] md:items-stretch">
         <div className="rounded-lg border border-fd-border bg-fd-background p-4">
           <p className="mb-4 text-sm font-semibold">Forgust</p>
