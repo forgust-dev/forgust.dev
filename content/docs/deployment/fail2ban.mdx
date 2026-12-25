@@ -1,0 +1,94 @@
+---
+title: fail2ban
+description: Ban the addresses that keep failing to sign in, over HTTP and SSH.
+icon: ShieldBan
+published: true
+---
+
+Forgust writes one line to its log for each refused sign-in, and ships a [fail2ban](https://github.com/fail2ban/fail2ban) filter and jail that read it. It needs a Forgust later than 0.15.
+
+It is optional. Forgust already limits password guessing by itself, and SSH only takes keys, which can't be guessed. What fail2ban adds is quiet: an address that insists is dropped by the firewall, before it costs a connection.
+
+## What counts
+
+```txt
+sign-in refused from 203.0.113.7 over http
+sign-in refused from 203.0.113.7 over ssh
+```
+
+| | Counted | Not counted |
+| --- | --- | --- |
+| **HTTP**: the web, Git, the container registry | A wrong password, second factor or passkey; an attempt refused because there were too many | Tokens, valid or not: one that expired in a forgotten script would ban its whole office. Git's first request, always sent without credentials |
+| **SSH** | A connection that tried to sign in and ended without, once, however many keys it tried | A key that Forgust knows but that expired; a connection that never tried to sign in, such as a health check |
+
+Do not ban on the `401`s of your proxy's log instead: every `git clone` of a private project starts with one.
+
+## Set it up
+
+This is for Forgust in [Docker](/docs/deployment/docker), on a host with systemd and nftables, with fail2ban installed on the host (tested with 1.1, Debian 13's).
+
+**1. Send the container's log to the journal**, under a tag fail2ban can find:
+
+```yaml title="compose.override.yml"
+services:
+  forgust:
+    logging:
+      driver: journald
+      options:
+        tag: forgust
+```
+
+Then `docker compose up -d`. `docker compose logs` works as before.
+
+**2. Install the filter and the jail:**
+
+```bash
+base=https://raw.githubusercontent.com/forgust-dev/forgust/main/deploy/fail2ban
+sudo curl -fsSL $base/filter.d/forgust.conf -o /etc/fail2ban/filter.d/forgust.conf
+sudo curl -fsSL $base/jail.d/forgust.conf -o /etc/fail2ban/jail.d/forgust.conf
+```
+
+**3. Check the addresses before you turn it on.** Fail to sign in once from another network, over HTTP and over SSH (`ssh root@git.example.com -p 2222`), then read what Forgust saw:
+
+```bash
+sudo journalctl CONTAINER_TAG=forgust --since -5m | grep 'sign-in refused'
+```
+
+Each line must show the address you came from. If it doesn't, see [below](#the-wrong-address).
+
+**4. Start it:**
+
+```bash
+sudo systemctl restart fail2ban
+sudo fail2ban-client status forgust
+```
+
+Ten refused sign-ins in ten minutes ban an address for an hour, on every port of the host. To change that, write only what differs in `/etc/fail2ban/jail.d/forgust.local`:
+
+```ini title="/etc/fail2ban/jail.d/forgust.local"
+[forgust]
+maxretry = 5
+bantime  = 1d
+```
+
+To let an address back in: `sudo fail2ban-client set forgust unbanip 203.0.113.7`.
+
+## The wrong address
+
+- **HTTP shows your proxy's address.** Forgust doesn't trust it: set `FORGUST_TRUSTED_PROXIES`, see [Trust only your proxy](/docs/deployment/docker#exposing-it-safely). The jail never bans private addresses (`ignoreip`), so a mistake here bans no one rather than everyone.
+- **SSH shows an address of Docker's**, such as `172.18.0.1`. Docker hides the client's in some setups: rootless, or IPv6 clients reaching a network without IPv6.
+- **On a private network**, take its range out of `ignoreip`: the jail ignores them all.
+
+## Behind a CDN
+
+The firewall only sees the CDN's addresses, so a ban does nothing for HTTP: ban at the CDN, with one of fail2ban's actions for it. It still works for SSH, which doesn't go through the CDN.
+
+## Nothing is counted
+
+- `telemetry.log_format` must be `json`, as it is in the image unless you changed it.
+- `telemetry.log_filter`, when you set it, must let the lines pass: add `forgust::sign_in=info`.
+- `sudo fail2ban-regex systemd-journal forgust` says how many lines of the journal the filter reads.
+
+## Without Docker
+
+Set `telemetry.log_format` to `json`, and in the jail `journalmatch = _SYSTEMD_UNIT=forgust.service` (your unit's name). The filter reads JSON only, the image's default: in the text format, a client could write a line of the log with someone else's address, and have it banned.
