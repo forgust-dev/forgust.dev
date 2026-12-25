@@ -1,0 +1,132 @@
+---
+title: Inside the Forgust runner
+description: The program that runs Forgust's CI jobs, from the inside. How it is built, why a pipeline finishes up to 7 times sooner than on the next fastest forge, and how it keeps your code and secrets safe.
+metaTitle: "Inside the Forgust runner: a self-hosted CI runner in Rust"
+metaDescription: How Forgust's self-hosted CI runner works, why its pipelines finish up to 7 times sooner than on GitLab, Gitea or Forgejo, and how it protects secrets.
+date: 2026-12-25
+authors: [d3vyce]
+tags: [CI/CD, Performance, Security]
+header: runner-slots
+---
+
+Forgust runs its CI jobs on a runner of its own, written in Rust and released with it under the same version. From `git push` to the pipeline done, a one-line job takes **1.0 s** on it, where the next fastest forge takes 4.6 s.
+
+All a runner does around a job is time someone waits for, so it must be quick. It is also handed the code, the secrets and a token of every job, so it must be careful.
+
+## How it works
+
+### Three programs
+
+**Forgust** reads the workflow files, keeps the queue and stores the logs. **The runner** sits on a machine of yours, takes jobs and prepares what they need. **The agent**, a small static program, runs the steps where the job runs, and talks to the runner over its standard input and output.
+
+<RunnerArchitecture />
+
+The runner never reads a workflow file. It gets a job ready to run, with the actions it names pinned to a commit or a digest, so a retry runs the same ones. A step can be a script, a function, or a GitHub-style action.
+
+### In a container, or on the machine
+
+A job with an image runs in **Docker**, or rootless Podman. The agent is copied into the container through the engine's API and nothing of the machine is mounted there, so the runner works the same when it runs in a container itself.
+
+A job without an image runs [on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself), as a user of its own, with the same agent. That is for trusted code on a machine without Docker, a bench machine for instance: nothing isolates its jobs from each other.
+
+For code you don't trust, a third way is coming soon: a [micro-VM](/roadmap) per job, made for it and gone with it. A job will have a kernel of its own, a stronger wall than a container's, which shares the machine's.
+
+### One connection, opened from the inside
+
+The runner connects to Forgust, never the other way around, so it works behind a NAT or a firewall with nothing to open. It keeps that one [WebSocket](https://datatracker.ietf.org/doc/html/rfc6455) for as long as it is up: jobs come down, logs and results go up. Caches and artifacts, which are large, go in HTTP requests of their own, or straight to the object storage when Forgust uses S3.
+
+<RunnerConversation />
+
+A runner has 10 seconds to accept a job, or the job goes back to the queue for any runner to take.
+
+### When the connection drops
+
+A server restarts for an upgrade, a network blinks. The jobs run on, and the runner keeps their logs. Once back, it lists the jobs it holds, Forgust answers with how much of each log it has stored, and the runner sends the rest from there.
+
+<LogResume />
+
+The runner also reports the end of a job until Forgust answers that it is recorded. A runner has two minutes to come back by default ([`ci.runner_grace_secs`](/docs/configuration/options#ci)), after which its jobs fail.
+
+## What makes it fast
+
+A runner cannot make your tests faster, only what surrounds them. It does that work before the job needs it, while something else runs, after the result, or not at all.
+
+### Jobs are pushed
+
+Most runners ask for work, wait, and ask again: [every 3 seconds](https://docs.gitlab.com/runner/configuration/advanced-configuration/) by default for GitLab's, [every 2](https://code.forgejo.org/forgejo/runner/src/branch/main/internal/pkg/config/config.example.yaml) for Forgejo's, and [2 to 5](https://gitea.com/gitea/runner/src/branch/main/internal/pkg/config/config.example.yaml) for Gitea's. In a pipeline of four jobs in a row, that wait can come back four times.
+
+Forgust knows how many jobs each runner can take, and sends one as soon as it is queued. The claim is a single row, locked with [`FOR UPDATE SKIP LOCKED`](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE): two runners never get the same job, and neither waits for the other.
+
+### A container that is already there
+
+Making and starting a container was the largest part of a small job. So for each image used in the last ten minutes, the runner keeps some started ahead: as many as its jobs ran at once, and never more than its slots in all. That is with Docker: on Podman, each job's container is made when it comes.
+
+<WarmPool />
+
+Each container serves **one job, then goes**. Reusing it would be faster still, but a job would find what the last one left behind.
+
+### Nothing fetched twice
+
+- **Code.** The runner keeps a mirror of each repository and fetches only what it lacks, while the images are pulled. The checkout itself has nothing left to download but submodules and LFS files.
+- **Actions.** Each is downloaded once per commit, and the image of a repository's Docker action is built once.
+- **Caches.** They stay on the runner's disk, and go to the server only if another runner could take the project's jobs. One that a job left unchanged is not saved again.
+
+What does leave a container goes through the archive endpoint of [Docker's API](https://docs.docker.com/reference/api/engine/). It used to go through the standard output, as a log does, at about 80 MB/s: saving the cache of a Rust build went from **9.2 s to 1.1 s**.
+
+### The result first
+
+A job is over when its last step is, not when the runner has tidied up. So the result goes out at once, and the next job of the pipeline can start.
+
+<JobOverlap />
+
+Services are checked after 100 ms, then less and less often, where a fixed interval of 5 seconds would find a database that is up in one second ready after five. And the slot takes another job as soon as the last one's containers are gone.
+
+### Logs that hold up nothing
+
+Masking secrets used to get slower with each one. The agent now passes over nearly all of a log on the first two bytes of the secrets alone: with 100 of them, 57 MiB/s instead of 5. In Forgust, each job's log has a writer of its own, so a job that prints without end does not delay the seven beside it. How those logs are stored, then made 14 times smaller, is the subject of [Job logs 14.1× smaller](/blog/job-logs-14-1x-smaller).
+
+## What keeps it safe
+
+### A key, not a password
+
+The token shown when you add a runner works **once**. The runner uses it to register a key it made, whose private half never leaves its machine. On every connection, Forgust sends 32 random bytes, and the runner signs them together with the server's address: the signature is good for one connection, and for one server.
+
+The key is [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final), a signature made to resist quantum computers. It is bulky, 1,952 bytes for the public half where Ed25519 takes 32, but a runner signs once per connection, not once per message.
+
+### Never in clear
+
+A self-hosted forge often starts as `http://` and an IP address, with no domain and so no certificate. For a runner, that would mean secrets readable by anyone on the way. So it refuses to connect in clear to anything but its own machine, and no setting allows it.
+
+There is nothing to set up for it: Forgust's own port answers TLS as well as http, and the first byte of a connection says which it is:
+
+<OnePort />
+
+Forgust makes its own certificate authority, and the runner's token carries its fingerprint. The runner checks it **before it sends the secret**, and from then on trusts that authority alone for this server.
+
+Encrypted traffic can also be recorded today and opened by a quantum computer later, and a deploy key may well be the same in ten years. Over Forgust's own TLS, the runner accepts one key exchange only, [**X25519MLKEM768**](https://datatracker.ietf.org/doc/rfc10024/), which holds as long as either its classical or its post-quantum half does. Behind a reverse proxy that serves https, the runner uses that instead, and offers the same exchange first.
+
+### What a job can reach
+
+- **Not the other jobs.** On Docker, jobs without services share a network where traffic between containers is turned off, and the others get a network of their own. On Podman, which cannot turn that traffic off, every job gets its own.
+- **Not the runner's copies.** No job sees the git mirror, so none can plant something in it for the next. And the mirror serves a job only after a fetch with that job's own token.
+- **Not the secrets of a log.** Masked values are replaced in the container, before the log leaves it.
+
+The runner itself does hold Docker's socket, which [gives root](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) on its machine. Give it a machine meant for CI, or use [rootless Podman](https://github.com/podman-container-tools/podman/blob/main/docs/tutorials/rootless_tutorial.md).
+
+## What it adds up to
+
+The same six pipelines on four forges, each with its own runner on the same 12-vCPU machine: Docker, 8 jobs at once, the same image already pulled, defaults otherwise.
+
+<ForgeTimes />
+
+The gap is what surrounds the jobs, so it adds up when they wait for each other: it is the largest for four jobs in a row. The test shards and the 20 jobs of `sleep 2` have work of their own, which no runner can take away, and Forgust is about twice as fast there. In the cache pipeline, Gitea and Forgejo only restore, since [`actions/cache`](https://github.com/actions/cache) does not save a key it already has. Forgust and GitLab restore and save.
+
+These numbers come from a development machine, with Forgust 0.14.0 and the other forges as of 19 December, so they are a guide, not a promise. The runner's TLS, its new key and the latest of the speed work came after them, by Forgust 0.16.0, and are not in them.
+
+## What it does not do, yet
+
+- An image is pulled when a job **first needs it**, not while the job waits in the queue.
+- A job goes to **any runner that can take it**, even if another one already holds its image and its cache.
+- Jobs run in **Docker, rootless Podman or a shell**: the micro-VMs are still to come.
+
+The code is in [`crates/forgust-runner`](https://github.com/forgust-dev/forgust/tree/v0.16.0/crates/forgust-runner), and [Runners](/docs/ci-cd/runners) says how to add one.
