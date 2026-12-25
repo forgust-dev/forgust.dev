@@ -298,6 +298,8 @@ Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`
 
 ## Coming from GitLab CI
 
+The [converter](/docs/ci-cd/converter?from=gitlab) rewrites a `.gitlab-ci.yml` and says what is left to do by hand.
+
 | `.gitlab-ci.yml` | `.forgust/workflows` |
 | --- | --- |
 | `stages`, `stage` | No stages: order jobs with `needs:` |
@@ -320,6 +322,8 @@ Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`
 | `allow_failure`, `start_in`, `expire_in`... | `allow-failure`, `start-in`, `expire-in`... |
 
 ## Coming from GitHub Actions
+
+The [converter](/docs/ci-cd/converter?from=github) rewrites a workflow and says what is left to do by hand.
 
 | GitHub Actions | `.forgust/workflows` |
 | --- | --- |
