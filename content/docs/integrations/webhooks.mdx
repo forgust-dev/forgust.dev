@@ -14,6 +14,8 @@ Webhooks post events to other services.
 
 Events, secret token.
 
+**Generate a secret** makes one for the webhook, shown once: copy it to the receiver.
+
 ## Chat formats
 
 Slack, Discord, Matrix, Mattermost and Teams.
@@ -25,6 +27,24 @@ Confidential issues and internal comments only go to hooks that ask for them.
 ## Payloads
 
 GitLab-compatible payloads.
+
+## Checking that a delivery is genuine
+
+A delivery of the JSON payload is signed in up to three ways: check the one that suits the receiver. Chat formats are not signed by the instance's keys.
+
+| Signature | Headers | When |
+| --- | --- | --- |
+| **HMAC-SHA256** of the body, with the webhook's secret | `X-Forgust-Signature: sha256=…` | The webhook has a secret |
+| **[Standard Webhooks](https://www.standardwebhooks.com)**, for which most languages have a library | `webhook-id`, `webhook-timestamp`, `webhook-signature` | The secret starts with `whsec_`, as generated ones do |
+| **HTTP Message Signatures** ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)), with the instance's own keys, `ed25519` and `ml-dsa-44` (post-quantum) | `Content-Digest`, `Signature-Input`, `Signature` | Always |
+
+The instance's public keys are at `/.well-known/http-message-signatures-directory`, so the receiver holds no secret. A receiver that relies on them:
+
+- **checks `X-Forgust-Hook-Id`**, which is signed, against the webhook it expects. The keys prove which instance sent a request, not which project: anyone who administers a project there can point a webhook at any address, and it is signed as well;
+- **requires the signature it wants** (or both), whichever others are there;
+- **compares `Content-Digest`** with the body, refuses an old `created`, and an `X-Forgust-Delivery` it has already handled.
+
+The `ml-dsa-44` signature takes 3 KB of headers. A receiver that refuses them (uWSGI takes 4 KB by default) needs a larger header buffer, or an administrator sets [`webhooks_post_quantum = false`](/docs/configuration/options#features), which leaves `ed25519` alone. A delivery that could not be signed goes out all the same, and the list of deliveries says why.
 
 ## Private addresses
 

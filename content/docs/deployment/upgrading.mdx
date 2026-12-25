@@ -29,6 +29,17 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.15 to 0.16
+
+This release also fixes [a denial of service](https://github.com/forgust-dev/forgust/security/advisories/GHSA-q553-j7xf-mr84) that affects every earlier one: highlighting some TypeScript or TSX code never ended.
+
+- **Runners**: upgrade them right after the server. It refuses runners of 0.15 or older, and their jobs wait until then.
+- **Runners registered at an `http://` URL**, unless on the same machine as Forgust: they no longer connect in clear. [Move each one](/docs/ci-cd/runners#moving-a-runner-registered-over-http) to Forgust's own TLS with `forgust-runner trust`, and change the `http://` entries of `ci.runner_urls` to `https://`.
+- **Backups**: add `runner-ca.pem`, which the server makes in its data directory at its first start. Runners without an https URL trust Forgust by it.
+- **Actions**: one that isn't from the checkout no longer gets the job's token by default. [Give it](/docs/ci-cd/workflows#the-jobs-token) to those that need it, with `with: { token: "${{ github.token }}" }`.
+- **Git**: without the container image, install Git 2.54.1 or later on the server.
+- **Webhooks** carry 3 KB more of headers, for their post-quantum signature. If a receiver refuses them, set [`webhooks_post_quantum = false`](/docs/configuration/options#features) under `[features]`.
+
 ### From 0.14 to 0.15
 
 - **Protected tags** now count as protected: their pipelines get the protected variables, the runners kept for protected branches and tags, and the protected caches. Only those a rule lets create the tag may run, retry, play or cancel them, so a Developer who reran a release job may no longer be able to. A pipeline schedule on such a tag turns itself off when its owner may not create the tag.
@@ -36,7 +47,7 @@ Change the tag in `compose.yml` to the new version, or download the file of the 
 
 ## Runners
 
-Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile. A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).
+Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile (but 0.16 refuses those of 0.15). A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).
 
 ## Database migrations
 

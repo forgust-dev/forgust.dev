@@ -21,7 +21,7 @@ export const gitConfig = {
 /** The Forgust repository itself. */
 export const productRepoUrl = 'https://github.com/forgust-dev/forgust';
 export const quickStartUrl = `${docsRoute}/getting-started/quick-start`;
-export const currentVersion = '0.15';
+export const currentVersion = '0.16';
 
 /** The host shown in API examples: the OpenAPI document names no server. */
 export const apiExampleServer = 'https://forgust.example.com';

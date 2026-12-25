@@ -14,6 +14,8 @@ Importers bring whole projects over: repositories, merge requests, issues, label
 
 Confidential issues stay confidential, internal notes stay internal.
 
+The links a project's texts make to itself, at the address it was imported from (its issues, merge requests, commits, files, releases), lead to the same thing here. The texts are not rewritten: what was not imported, or what the reader may not see, keeps its original address. Projects imported before 0.16 have this too.
+
 ## Dry run
 
 Seeing what will happen first.
@@ -21,6 +23,10 @@ Seeing what will happen first.
 ## Running an import
 
 Tokens, scopes, mapping users.
+
+The project to import is suggested as you type: the token's own projects, an owner's after `owner/`, or by name. Its path or its URL can be typed whole too.
+
+People are matched to accounts here by email. The import's page says how many were matched, and **Show their names** lists them. What the others wrote keeps their name, marked “imported”, and becomes theirs once they have an account here with that email.
 
 ## Resuming
 

@@ -5,7 +5,7 @@ icon: ShieldCheck
 published: true
 ---
 
-Forgust speaks plain HTTP on port 8080. A reverse proxy in front of it adds TLS, and is the only thing that reaches that port: the [Compose file](/docs/deployment/docker) publishes it on `127.0.0.1` for a proxy on the same host.
+Forgust speaks plain HTTP on port 8080 (and, to runners alone, [a TLS of its own](/docs/ci-cd/runners#encryption)). A reverse proxy in front of it adds TLS, and is the only thing that reaches that port: the [Compose file](/docs/deployment/docker) publishes it on `127.0.0.1` for a proxy on the same host.
 
 ## Why https
 
