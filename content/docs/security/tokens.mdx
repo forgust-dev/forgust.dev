@@ -14,12 +14,28 @@ Tokens let scripts, tools and deployments act on Forgust.
 
 Scopes and expiry.
 
-## Project tokens
+## Machine access
 
-A bot of the project.
+**Settings > Machine access** of a project or a group lists the servers, scripts and services that reach it without a person's account, whatever they connect with: what each one does, when it was last used, and until when. Maintainers manage a project's, Owners a group's, whose accesses reach every project in it.
 
-## Deploy tokens
+**Give access** asks what the machine needs to do (pull or push code, pull or push images, call the API), then makes what fits and shows the commands to run on it:
 
-Read access for deployments and registries.
+- a **deploy token**, with a username of its own, for code and images over HTTPS;
+- a **deploy key**, an SSH key made on the machine, for the code of one project;
+- an **access token**, held by a bot with a role in the project or group, for the API, or to push to protected branches over HTTPS.
 
-## Revoking tokens
+Give each machine its own: you can then stop one without the others. A CI job of another project needs none of them: allow its project in **Settings > CI/CD > Job token access**.
+
+### Expiry
+
+Each can have an expiry date, a deploy key too, for each project it serves. A week before it, Forgust emails the person who gave the access, or everyone who manages the project or group when that person no longer does. This needs an SMTP server ([`[email]`](/docs/configuration/options#email)).
+
+### Rotating a secret
+
+**Rotate** gives a deploy token or an access token a new secret, shown once, under the same name and with the same rights. The old one works for 24 more hours, for 7 more days, or stops at once, as you choose: time to put the new one on the machine without cutting it off. Rotating again stops the older secret. The API does it too, from a signed-in browser session, not with a token.
+
+A deploy key has no secret on Forgust's side: add the new key, then revoke the old one.
+
+### Revoking
+
+**Revoke** stops an access at once, both its secrets if it was just rotated.
