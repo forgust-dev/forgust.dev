@@ -99,6 +99,7 @@ Every key, `s3_allow_http` for an endpoint without TLS included, is in [`[blobs]
 
 - **Plain HTTP stays local.** The HTTP port is published on `127.0.0.1` only, for a reverse proxy on the same host. Set `FORGUST_HTTP_BIND=0.0.0.0` when the proxy runs on another machine, and firewall the port: Docker's published ports bypass ufw.
 - **Trust only your proxy.** Forgust believes `X-Forwarded-For` only from `FORGUST_TRUSTED_PROXIES`. In Docker the proxy never connects from loopback: a proxy on the host comes through the gateway of Forgust's network, one in a container from that container's address (both in `docker network inspect forgust_default`). List that one address, not a whole range: any container in a trusted range can name its own client address. Left out, every visitor shares the proxy's address, and one client's failed sign-ins lock everyone out. The server logs a warning when it sees forwarding headers from a proxy it does not trust.
+- **Ban who insists.** Forgust limits password guessing by itself; [fail2ban](/docs/deployment/fail2ban) can drop those addresses at the firewall.
 - **Read the warnings at start.** When `FORGUST_URL` is not on `localhost`, the server warns if it is plain HTTP (sign-ins unencrypted, no HSTS, no passkeys) or if the database password is still `forgust`.
 
 ## The first administrator

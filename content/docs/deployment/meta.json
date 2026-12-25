@@ -1,6 +1,6 @@
 {
   "title": "Deployment",
   "icon": "Server",
-  "pages": ["requirements", "docker", "kubernetes", "reverse-proxy", "upgrading"],
+  "pages": ["requirements", "docker", "kubernetes", "reverse-proxy", "fail2ban", "upgrading"],
   "defaultOpen": true
 }
