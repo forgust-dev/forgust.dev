@@ -47,12 +47,12 @@ Pipelines run on the Forgust runner, which runs jobs in Docker (or rootless Podm
 In **Admin > Runners**, **Add a runner**, its jobs **In containers**: a runner without tags takes every untagged job. Forgust gives the command that registers and starts it, with its token, and waits for the machine to answer; pin the image to your server's version, as below. On the machine that runs the jobs, register it once (the token is spent: from then on the runner proves itself with a key of its own), then start it:
 
 ```bash
-docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.15 \
+docker run --rm -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.16 \
   register --url https://git.example.com --token <the runner's token>
 
 docker run -d --name forgust-runner --restart unless-stopped --stop-timeout 3600 \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.15
+  -v forgust-runner:/etc/forgust-runner ghcr.io/forgust-dev/forgust-runner:0.16
 ```
 
 Mounting the Docker socket gives root on that machine: use one meant for CI, or rootless Podman. The runner then shows as connected in **Admin > Runners**. A runner of one organization or one project only is added the same way, from its settings; there, a runner can also run jobs without an image on a machine without Docker, installed by one command. See [Runners](/docs/ci-cd/runners).
