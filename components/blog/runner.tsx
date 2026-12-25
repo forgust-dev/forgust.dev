@@ -19,7 +19,7 @@ const forges = ['Forgust', 'Forgejo', 'Gitea', 'GitLab CE'];
 
 /**
  * From a push to its pipeline done, in milliseconds, the median of 10, in the order of `forges`
- * (scripts/forge-bench/results/ci-<forge>.json of 2026-12-19, on the branch feat/ci-bench).
+ * (scripts/forge-bench/results/ci-<forge>.json of 2026-12-19).
  */
 const pipelines: { label: string; note: string; done: number[] }[] = [
   { label: 'A one-line job', note: 'echo hello', done: [1012, 4553, 6723, 9057] },
