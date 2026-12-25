@@ -210,7 +210,7 @@ class GitHubConverter {
       Object.assign(root.env, this.carry(scope.carried, 'env'));
       for (const [source, name] of scope.carried) this.carried.set(source, name);
     }
-    this.convertConcurrency(root, { ...scope, at: 'concurrency' }, true);
+    this.convertConcurrency(root, { ...scope, at: 'concurrency' });
     // what a step runs in when it says nothing: GitHub's own default
     const defaults = isDict(root.defaults) ? root.defaults : {};
     const run = isDict(defaults.run) ? defaults.run : {};
@@ -721,7 +721,7 @@ class GitHubConverter {
     }
     this.fixedNumber(job, 'timeout-minutes', at);
     this.fixed(job, 'name', scope);
-    this.convertConcurrency(job, { ...scope, at: `${at}.concurrency` }, false);
+    this.convertConcurrency(job, { ...scope, at: `${at}.concurrency` });
     this.convertEnvironment(job, scope);
     if (isDict(job.env)) this.rewriteAll(job.env, { ...scope, at: `${at}.env` }, 'runtime');
 
@@ -772,14 +772,8 @@ class GitHubConverter {
     if (!('strategy' in job)) return;
     const at = `${scope.at}.strategy`;
     const strategy = isDict(job.strategy) ? job.strategy : {};
-    for (const key of ['fail-fast', 'max-parallel']) {
-      if (key in strategy && !(key === 'fail-fast' && strategy[key] === false)) {
-        notes.info(
-          `${at}.${key}`,
-          'Removed: the other jobs of a matrix always go on, as many at once as the runners take.',
-        );
-      }
-    }
+    if ('max-parallel' in strategy)
+      notes.info(`${at}.max-parallel`, 'Removed: as many jobs of a matrix run at once as the runners take.');
     let { matrix } = strategy;
     if (typeof matrix === 'string') {
       // `fromJSON('{ … }')`: written out after all
@@ -834,7 +828,20 @@ class GitHubConverter {
       this.fillMatrix(job, matrix, axes, at);
       for (const key of [...Object.keys(axes), ...toList(matrix.include).filter(isDict).flatMap(Object.keys)])
         scope.matrix.add(key);
+      this.failFast(matrix, strategy['fail-fast'], `${at}.fail-fast`);
     }
+  }
+
+  /** On unless told otherwise on GitHub, off in Forgust: written out. After the axes, which it sits beside. */
+  private failFast(matrix: Dict, given: unknown, at: string) {
+    if (given === false) return;
+    if (given === undefined || given === null || given === true) {
+      matrix['fail-fast'] = true;
+      if (given !== true) this.notes.info(at, 'Written out: it is on by default on GitHub, and off in Forgust.');
+
+      return;
+    }
+    this.notes.todo(at, `Removed: it is \`true\` or \`false\`, not \`${String(given)}\`. Without it, it is off.`);
   }
 
   /** A matrix value some of the jobs lack is empty on GitHub, and an error in Forgust: gives it to them. */
@@ -877,7 +884,7 @@ class GitHubConverter {
         : '';
       this.notes.todo(
         `${at}.container`,
-        `Removed ${code(gone)}: a job’s image has a name and an entrypoint only.${login}`,
+        `Removed ${code(gone)}: a job’s image has a name, an entrypoint, a pull policy and a platform only.${login}`,
       );
     }
     rename(job, 'container', 'image', container.image);
@@ -1036,7 +1043,7 @@ class GitHubConverter {
     }
   }
 
-  private convertConcurrency(map: Dict, scope: Scope, workflow: boolean) {
+  private convertConcurrency(map: Dict, scope: Scope) {
     const { concurrency } = map;
     if (concurrency === undefined) return;
     if (!isDict(concurrency)) {
@@ -1046,11 +1053,7 @@ class GitHubConverter {
     }
     this.fixed(concurrency, 'group', scope);
     const cancel = concurrency['cancel-in-progress'];
-    if (cancel !== undefined && !workflow) {
-      delete concurrency['cancel-in-progress'];
-      if (cancel !== false)
-        this.notes.todo(scope.at, 'Removed `cancel-in-progress`: only the workflow’s `concurrency:` has it.');
-    } else if (typeof cancel === 'string') {
+    if (typeof cancel === 'string') {
       // the event that cancels, if that is what it says: the others are left to finish
       concurrency['cancel-in-progress'] = false;
       this.notes.todo(
@@ -1278,6 +1281,15 @@ class GitHubConverter {
     if (typeof step.uses !== 'string') return true;
     const trouble = troubles.find(([pattern]) => pattern.test(action));
     if (trouble) this.notes.todo(`${scope.at}.uses`, `\`${action}\` ${trouble[1]}.`);
+    else if (
+      !action.startsWith('./') &&
+      !/github\.token|secrets\.GITHUB_TOKEN/i.test(JSON.stringify(step.with ?? ''))
+    ) {
+      this.notes.info(
+        'uses',
+        `An action from another repository doesn’t get the job’s token by itself: one that calls Forgust takes it as an input, \`${wrap('github.token')}\`, and one that calls github.com a token made there, from a masked CI variable.`,
+      );
+    }
     if (isDict(step.with)) this.rewriteAll(step.with, { ...scope, at: `${scope.at}.with` }, 'runtime');
 
     return true;
@@ -1294,12 +1306,28 @@ class GitHubConverter {
     if (action === 'actions/checkout') {
       if (typeof given.repository === 'string' && !/github\.repository\s*\}\}$/.test(given.repository)) {
         const { repository, ref, path } = given;
-        const branch = ref ? ` --branch "${this.text(String(ref), { ...scope, at }, 'runtime')}"` : '';
+        const env: Dict = {};
+        // an expression goes through a variable: in the script, what it gives would be read as shell
+        const read = (value: unknown, name: string) => {
+          const text = this.text(String(value), { ...scope, at }, 'runtime');
+          if (!text?.includes('${{')) return text?.replace(/["$`\\]/g, '\\$&');
+          env[name] = text;
+
+          return `$${name}`;
+        };
+        const branch = ref ? read(ref, 'CLONE_REF') : undefined;
         // in the workspace itself, as on GitHub, unless it says where
-        const folder = path ? ` "${this.text(String(path), { ...scope, at }, 'runtime')}"` : ' .';
-        const from = this.text(repository, { ...scope, at }, 'runtime');
-        rename(step, 'uses', 'run', `git clone --depth 1${branch} "https://github.com/${from}"${folder}`);
+        const folder = path ? read(path, 'CLONE_PATH') : undefined;
+        const from = read(repository, 'CLONE_REPOSITORY') ?? 'OWNER/NAME';
+        const option = branch ? ` --branch="${branch}"` : '';
+        rename(
+          step,
+          'uses',
+          'run',
+          `git clone --depth 1${option} -- "https://github.com/${from}" ${folder ? `"${folder}"` : '.'}`,
+        );
         delete step.with;
+        if (Object.keys(env).length > 0) step.env = env;
         notes.todo(
           scope.at,
           `Checks out another repository, \`${repository}\`: written as a \`git clone\`, check its address.`,

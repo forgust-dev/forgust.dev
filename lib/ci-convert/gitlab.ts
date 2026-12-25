@@ -52,6 +52,7 @@ const jobKeys = [
   'needs',
   'if',
   'paths',
+  'exists',
   'when',
   'start-in',
   'manual-confirmation',
@@ -136,7 +137,7 @@ type Job = {
   condition: Expr;
 };
 
-type Rules = { condition: Expr; when?: string; startIn?: string; extra: Dict; paths?: string[] };
+type Rules = { condition: Expr; when?: string; startIn?: string; extra: Dict; paths?: string[]; exists?: string[] };
 
 class GitLabConverter {
   readonly notes = new Notes();
@@ -492,7 +493,7 @@ class GitLabConverter {
       if ('changes' in rule || 'exists' in rule) {
         this.notes.todo(
           'workflow.rules',
-          'A rule’s `changes` or `exists` is left out: filter with `paths:` under `on:`.',
+          'A rule’s `changes` or `exists` is left out: filter with `paths:` under `on:`, or `exists:` on the jobs.',
         );
       }
       if ('variables' in rule)
@@ -526,9 +527,12 @@ class GitLabConverter {
       let holds = 'if' in rule ? this.condition(rule.if, variables, here) : literal(true);
       if (never && ('changes' in rule || 'exists' in rule)) {
         // it can't be told: the job runs rather than not
-        notes.todo(here, 'A `when: never` rule on `changes` or `exists` is left out: see `paths-ignore:`.');
+        notes.todo(
+          here,
+          'A `when: never` rule on `changes` or `exists` is left out: see `paths:` and `exists:`, on the job.',
+        );
         holds = literal(false);
-      } else if ('exists' in rule) notes.todo(here, 'A rule’s `exists` is left out, as if the files were there.');
+      }
       condition = never ? and(negate(holds), condition) : or(holds, condition);
     }
 
@@ -543,6 +547,8 @@ class GitLabConverter {
         'Only some of its rules have `changes`: they are left out, and the job runs whatever changed. `paths:` filters a whole job.',
       );
     }
+
+    const exists = this.exists(running, here);
 
     // one `when` for the job: the most careful one
     const whens = [...new Set(running.map((r) => String(r.when ?? when ?? 'on_success')))];
@@ -567,6 +573,7 @@ class GitLabConverter {
       when: chosen,
       startIn: delayed ? String(delayed.start_in) : startIn,
       paths: same ? changes[0] : undefined,
+      exists,
       extra: {
         ...extra,
         ...(chosen === 'manual' && !('allow_failure' in raw) && !('allow_failure' in extra)
@@ -574,6 +581,26 @@ class GitLabConverter {
           : {}),
       },
     };
+  }
+
+  /** The files its rules want, when every way to run wants the same, in this repository. */
+  private exists(running: Dict[], at: string): string[] | undefined {
+    if (!running.some((r) => 'exists' in r)) return undefined;
+    const wanted = running.map(({ exists }) => {
+      if (isDict(exists) && 'project' in exists) return undefined;
+
+      return toStrings(isDict(exists) ? exists.paths : exists).map((p) => p.replace(/^\.?\//, ''));
+    });
+    const [first] = wanted;
+    // a pattern is written out, and names files
+    const fits = first?.length && first.every((p) => p && !/[$!]|\/$/.test(p));
+    if (fits && wanted.every((w) => String(w) === String(first))) return first;
+    this.notes.todo(
+      at,
+      'The `exists` of its rules is left out, as if the files were there. `exists:` is for a whole job: files of this repository, without variables.',
+    );
+
+    return undefined;
   }
 
   private onlyExcept(job: Job, workflowRules: boolean): { condition: Expr; paths?: string[] } {
@@ -796,6 +823,7 @@ class GitLabConverter {
       : simplest(job.condition, reached);
     if (condition) out.if = printExpr(condition);
     if (rule.paths && rule.paths.length > 0) out.paths = rule.paths.map((p) => fixed(p, 'changes'));
+    if (rule.exists) out.exists = rule.exists;
 
     if (rule.when && rule.when !== 'on_success') {
       out.when = rule.when;
@@ -851,7 +879,8 @@ class GitLabConverter {
       return (
         facts.length === reached.length &&
         reached.every((f) => holds(assume(other.condition, f))) &&
-        !rules.get(other)?.paths
+        !rules.get(other)?.paths &&
+        !rules.get(other)?.exists
       );
     };
     const wanted = 'dependencies' in raw ? toStrings(raw.dependencies) : undefined;
@@ -949,12 +978,28 @@ class GitLabConverter {
     }
     const proxied = String(given.name).replace(/\$\{?CI_DEPENDENCY_PROXY(_DIRECT)?_GROUP_IMAGE_PREFIX\}?\//, '');
     const name = this.expand(proxied, scope, 'creation', `${at}.image`);
-    out.image = 'entrypoint' in given ? { name, entrypoint: toStrings(given.entrypoint) } : name;
+    const more = this.imageOptions(given, scope, `${at}.image`);
+    if ('entrypoint' in given) out.image = { name, entrypoint: toStrings(given.entrypoint), ...more };
+    else out.image = Object.keys(more).length > 0 ? { name, ...more } : name;
     if (/(^|\/)docker:/.test(name))
       this.notes.todo(
         `${at}.image`,
         'Jobs have no Docker daemon: build images with a tool that needs none, such as Buildah or Kaniko.',
       );
+  }
+
+  /** What an image, or a service's, says of how it is pulled. */
+  private imageOptions(given: Dict, scope: Parameters<typeof this.expand>[1], at: string): Dict {
+    const out: Dict = {};
+    const policies = toStrings(given.pull_policy);
+    if (policies.length > 0) out['pull-policy'] = policies[0];
+    if (policies.length > 1)
+      this.notes.info(at, `Its pull policy is \`${policies[0]}\`, the first of ${code(policies)}: an image has one.`);
+    const docker = isDict(given.docker) ? given.docker : {};
+    if (docker.platform) out.platform = this.expand(String(docker.platform), scope, 'creation', at);
+    if ('user' in docker) this.notes.todo(at, 'Removed `docker:user`: a job runs as the user of its image.');
+
+    return out;
   }
 
   private services(raw: Dict, job: Job, out: Dict, scope: Parameters<typeof this.expand>[1]) {
@@ -1001,8 +1046,9 @@ class GitLabConverter {
           ),
         ]),
       );
+      const more = this.imageOptions(spec, scope, at);
       const service: Dict = {
-        image: name,
+        image: Object.keys(more).length > 0 ? { name, ...more } : name,
         ...(Object.keys(env).length > 0 ? { env } : {}),
         ...('entrypoint' in spec ? { entrypoint: toStrings(spec.entrypoint) } : {}),
         ...('command' in spec ? { command: toStrings(spec.command) } : {}),
@@ -1018,7 +1064,7 @@ class GitLabConverter {
         service.health = { cmd: 'pg_isready' };
       else if (/^(redis|redis-stack|redis-stack-server|valkey)$/.test(image))
         service.health = { cmd: `${image === 'valkey' ? 'valkey' : 'redis'}-cli ping` };
-      services[alias] = Object.keys(service).length === 1 ? name : service;
+      services[alias] = Object.keys(service).length === 1 && service.image === name ? name : service;
     }
     if (Object.keys(services).length === 0) return;
     out.services = services;
@@ -1354,7 +1400,7 @@ class GitLabConverter {
     if (some.length < jobs.length) {
       this.notes.todo(
         'interruptible',
-        'Only some jobs are `interruptible`, and Forgust cancels whole pipelines: add a `concurrency:` to the workflow if they all may be.',
+        'Only some jobs are `interruptible`: add a `concurrency:` with `cancel-in-progress: true` to these, each with a group of its own, or to the workflow if they all may be cancelled.',
       );
 
       return;

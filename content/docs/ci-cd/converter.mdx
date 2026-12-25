@@ -17,7 +17,7 @@ Paste a file: the Forgust workflow is written as you type, with a list of what i
 3. Make the CI variables it names, in **Settings > CI/CD > Variables**: secrets aren't in the file, so they don't come along.
 4. Push it to a branch. A workflow that doesn't read or plan makes a failed pipeline, with the error at its line.
 
-It is written for Forgust 0.15. An older version may refuse some of it.
+It is written for Forgust 0.16. An older version may refuse some of it.
 
 ## From GitHub Actions
 
@@ -25,6 +25,7 @@ It is written for Forgust 0.15. An older version may refuse some of it.
 - **A job's `if:`** is decided when the pipeline is created. A condition on `needs.*` moves to the job's steps.
 - **Expressions** can't mix what is known at the creation (`github`, `matrix`) with what the runner knows (`steps`, `secrets`, `always()`): the first part becomes a variable of the job, `IF_1`.
 - **`ubuntu-latest`** is a plain image with compilers and git, not GitHub's machine with its tools. Add `setup-*` actions, or an `image:`.
+- **`fail-fast`** is written out: it is on by default on GitHub, and off in Forgust.
 - **Reusable workflows** and the jobs that call them are removed.
 
 Comments are kept.
@@ -33,6 +34,7 @@ Comments are kept.
 
 - **Stages** become `needs:`. A job waits for those of the stages before its own.
 - **`rules:`, `only:` and `except:`** become the workflow's `on:` and the jobs' `if:`. A job has one `when:`: when its rules give several, the most careful one is kept, `manual` first.
+- **`changes` and `exists`** become the job's `paths:` and `exists:`, when all its rules have the same.
 - **`extends:`, `!reference`, anchors and `default:`** are written out in each job.
 - **`include:`** isn't read, since the converter has this file only. Paste what it includes first: **Build > Pipeline editor > Full configuration** in GitLab gives the whole file.
 - **`$VARIABLES`** outside of scripts become expressions: Forgust expands none there.
