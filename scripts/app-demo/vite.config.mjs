@@ -6,6 +6,20 @@ import { defineConfig } from 'vite';
 
 const base = '/app-demo/';
 
+/** Where the app compares the address of the window with its router's: here, the router's alone. */
+const addresses = [
+  {
+    file: '/src/shell/arrive.ts',
+    from: '!shown || new URL(window.location.origin + shown.pathname).pathname !== window.location.pathname',
+    to: '!shown',
+  },
+  {
+    file: '/src/shell/heading.ts',
+    from: '() => written(window.location).href',
+    to: '() => at.href',
+  },
+];
+
 export default defineConfig({
   root: process.env.WEB,
   base,
@@ -28,6 +42,22 @@ export default defineConfig({
         }
 
         return patched;
+      },
+    },
+    {
+      // from 0.16 a page waits for the next one: the app tells that it is being left by the address of
+      // the window, which the router in memory never changes. Every page would be one being left, and
+      // stay as first drawn: empty
+      name: 'recording-address',
+      enforce: 'pre',
+      transform(code, id) {
+        const patch = addresses.find(({ file }) => id.endsWith(file));
+        if (!patch) return null;
+        if (!code.includes(patch.from)) {
+          throw new Error(`${patch.file} no longer reads the address as scripts/app-demo/vite.config.mjs expects`);
+        }
+
+        return code.replace(patch.from, () => patch.to);
       },
     },
     react(),
