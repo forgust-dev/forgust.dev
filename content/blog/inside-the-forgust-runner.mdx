@@ -3,7 +3,7 @@ title: Inside the Forgust runner
 description: The program that runs Forgust's CI jobs, from the inside. How it is built, why a pipeline finishes up to 7 times sooner than on the next fastest forge, and how it keeps your code and secrets safe.
 metaTitle: "Inside the Forgust runner: a self-hosted CI runner in Rust"
 metaDescription: How Forgust's self-hosted CI runner works, why its pipelines finish up to 7 times sooner than on GitLab, Gitea or Forgejo, and how it protects secrets.
-date: 2026-12-23
+date: 2026-12-25
 authors: [d3vyce]
 tags: [CI/CD, Performance, Security]
 header: runner-slots
@@ -57,7 +57,7 @@ Forgust knows how many jobs each runner can take, and sends one as soon as it is
 
 ### A container that is already there
 
-Making and starting a container was the largest part of a small job. So for each image used in the last ten minutes, the runner keeps some started ahead: as many as its jobs ran at once, and never more than its slots in all.
+Making and starting a container was the largest part of a small job. So for each image used in the last ten minutes, the runner keeps some started ahead: as many as its jobs ran at once, and never more than its slots in all. That is with Docker: on Podman, each job's container is made when it comes.
 
 <WarmPool />
 
@@ -69,7 +69,7 @@ Each container serves **one job, then goes**. Reusing it would be faster still, 
 - **Actions.** Each is downloaded once per commit, and the image of a repository's Docker action is built once.
 - **Caches.** They stay on the runner's disk, and go to the server only if another runner could take the project's jobs. One that a job left unchanged is not saved again.
 
-What does leave a container goes through the archive endpoint of [Docker's API](https://docs.docker.com/reference/api/engine/). It used to go through the standard output, as a log does, at about 80 MB/s: saving the 630 MB cache of a Rust build went from **9.2 s to 1.1 s**.
+What does leave a container goes through the archive endpoint of [Docker's API](https://docs.docker.com/reference/api/engine/). It used to go through the standard output, as a log does, at about 80 MB/s: saving the cache of a Rust build went from **9.2 s to 1.1 s**.
 
 ### The result first
 
@@ -105,7 +105,7 @@ Encrypted traffic can also be recorded today and opened by a quantum computer la
 
 ### What a job can reach
 
-- **Not the other jobs.** Jobs without services share a network where traffic between containers is turned off. The others get a network of their own.
+- **Not the other jobs.** On Docker, jobs without services share a network where traffic between containers is turned off, and the others get a network of their own. On Podman, which cannot turn that traffic off, every job gets its own.
 - **Not the runner's copies.** No job sees the git mirror, so none can plant something in it for the next. And the mirror serves a job only after a fetch with that job's own token.
 - **Not the secrets of a log.** Masked values are replaced in the container, before the log leaves it.
 
@@ -117,9 +117,9 @@ The same six pipelines on four forges, each with its own runner on the same 12-v
 
 <ForgeTimes />
 
-The shorter the job, the larger the gap. The test shards and the 20 jobs of `sleep 2` have work of their own, which no runner can take away, and Forgust is about twice as fast there. In the cache pipeline, Gitea and Forgejo only restore, since [`actions/cache`](https://github.com/actions/cache) does not save a key it already has. Forgust and GitLab restore and save.
+The gap is what surrounds the jobs, so it adds up when they wait for each other: it is the largest for four jobs in a row. The test shards and the 20 jobs of `sleep 2` have work of their own, which no runner can take away, and Forgust is about twice as fast there. In the cache pipeline, Gitea and Forgejo only restore, since [`actions/cache`](https://github.com/actions/cache) does not save a key it already has. Forgust and GitLab restore and save.
 
-These numbers come from a development machine, with Forgust 0.14.0 and the other forges as of 19 December, so they are a guide, not a promise. The runner's TLS, its new key and the latest of the speed work come with the next release, and are not in them.
+These numbers come from a development machine, with Forgust 0.14.0 and the other forges as of 19 December, so they are a guide, not a promise. The runner's TLS, its new key and the latest of the speed work came after them, by Forgust 0.16.0, and are not in them.
 
 ## What it does not do, yet
 
@@ -128,4 +128,4 @@ These numbers come from a development machine, with Forgust 0.14.0 and the other
 - The **certificates** are signed with ECDSA, which is not post-quantum. Breaking one takes a quantum computer at the time of the connection, not years later, so the key exchange came first.
 - Jobs run in **Docker, rootless Podman or a shell**. A micro-VM per job is on the [roadmap](/roadmap).
 
-The code is in [`crates/forgust-runner`](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-runner), and [Runners](/docs/ci-cd/runners) says how to add one.
+The code is in [`crates/forgust-runner`](https://github.com/forgust-dev/forgust/tree/v0.16.0/crates/forgust-runner), and [Runners](/docs/ci-cd/runners) says how to add one.
