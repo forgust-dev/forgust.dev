@@ -1,26 +1,47 @@
 ---
 title: Code search
 description: The index behind search inside files.
+icon: FileSearch
+published: true
 ---
 
-Settings for this page live in the `[code_search]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+Settings for this page live in the `[code_search]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#code_search).
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Code search finds text inside the files of every project you can read. It is on by default, and there is nothing to set up.
+
+<Screenshot name="code-search" alt="A search in the code of every project, with its filters" className="rounded-xl border" />
 
 ## How the index works
 
-Each project's default branch, on this server's disk, updated after pushes.
+Forgust keeps an index of the files of each project's **default branch**, on the server's disk. A push to that branch updates it in the background, with the files that changed. An hourly check catches up with what was missed.
+
+The index only says which files may match. Forgust reads those from the repository to check them, and searches only the projects the person may read. [How code search stays fast](/blog/how-code-search-stays-fast) has the details.
+
+**Admin > Storage** shows the size of the index, and how many projects are in it.
 
 ## Options
 
-`index_dir`, `max_file_bytes`, `query_timeout_ms`.
+```toml title="forgust.toml"
+[code_search]
+max_file_bytes = 2097152    # 2 MiB
+query_timeout_ms = 5000
+```
+
+- **`max_file_bytes`** (1 MiB): larger files are left out. They are often generated, and make the index larger. After a change, [rebuild the index](#rebuilding-the-index): files already seen are not looked at again until they change.
+- **`query_timeout_ms`** (2 seconds): how long one search may read files. Past it, the search shows what it found, and can go on from there. Raise it if searches often stop early on a slow disk.
+- **`index_dir`** (`<data_dir>/code-index`): put it on a fast local disk. Give it a directory of its own: Forgust doesn't start on one that holds something else.
+- **`enabled = false`** turns code search off, and stops indexing.
 
 ## Rebuilding the index
 
-Safe to delete; rebuilt in the background, or Admin > Background jobs > `reindex_code`.
+Run the task `reindex_code` in **Admin > Jobs**. Forgust indexes every project again in the background, and a project can be searched again once its turn has come.
+
+The index holds nothing that is not in the repositories. Backups leave it out, and you can delete its directory while Forgust is stopped: it is made again at the next start.
 
 ## Limits
 
-Only the default branch, not other branches or tags.
+- **The default branch only**, not other branches or tags.
+- **Text files only**: binary files, Git LFS objects and symbolic links are left out.
+- **200,000 files per project.** Past it, the rest is not indexed, and the server logs a warning.
+- **3 characters at least, 500 at most**, on one line.
+- **Regular expressions** need 3 characters in a row that every match has, such as `Error` in `\w+Error`. Without them, search in one project.

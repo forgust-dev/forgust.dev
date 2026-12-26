@@ -1,30 +1,99 @@
 ---
 title: Logs and telemetry
 description: Logs, metrics, traces and error reporting.
+icon: Activity
+published: true
 ---
 
-Settings for this page live in the `[telemetry]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+Settings for this page live in the `[telemetry]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#telemetry).
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Forgust sends nothing to anyone by default: traces and error reports only leave for the addresses you give here.
 
 ## Logs
 
-`log_format`: text or JSON.
+Forgust logs to its standard output. `docker compose logs -f forgust` follows them.
+
+```toml title="forgust.toml"
+[telemetry]
+log_format = "json"
+log_filter = "info,sqlx=warn,graphile_worker=warn,russh=warn,tower_http=info"
+```
+
+- **`log_format`**: `text` to read them, `json` for a tool that collects them. The Docker image sets `json`.
+- **`log_filter`**: a level (`error`, `warn`, `info`, `debug`, `trace`), then exceptions per module. To look into a problem, add `forgust_server=debug` to the default above, rather than set everything to `debug`. The `RUST_LOG` environment variable wins over it.
+
+On an instance without an account, the log holds the link that creates the first administrator: don't share it before you have used it.
+
+## Health check
+
+`/health` answers `200`, or `503` when the database can't be reached. It needs no token: use it for a load balancer or an uptime check. In the container, `forgust health` asks it and exits with 0 when all is well.
+
+**Admin > Health** checks more: the blob store, email, Git, background jobs, runners and backups.
 
 ## Prometheus metrics
 
-`/metrics` and `metrics_token`. Since 0.9.1 the token is needed as soon as `external_url` is not on
-`localhost`: without it `/metrics` answers `403`. With no token, on a `localhost` instance, only a
-scraper on this host or a private network reads it, connecting directly: never through the reverse
-proxy nor from an address in `trusted_proxies`. A Maintainer can add the analytics of a project to it; see
-[Analytics](/docs/guides/analytics#prometheus-metrics).
+`/metrics` serves them, to whoever sends the token:
+
+```toml title="forgust.toml"
+[telemetry]
+metrics_token = "a-long-random-token"
+```
+
+`openssl rand -hex 32` makes one. With the [Compose file](/docs/deployment/docker#settings), it is `FORGUST_METRICS_TOKEN`. On Prometheus' side:
+
+```yaml title="prometheus.yml"
+scrape_configs:
+  - job_name: forgust
+    scheme: https
+    authorization:
+      credentials: a-long-random-token
+    static_configs:
+      - targets: [git.example.com]
+```
+
+**Without a token, `/metrics` answers `403`**, except on an instance whose `external_url` is on `localhost`: there, a scraper on the same machine or a private network can read it, as long as it connects directly and not through a proxy. `metrics = false` turns them off.
+
+| Metric | |
+| --- | --- |
+| `forgust_http_request_duration_seconds` | Duration of requests, by `route`, `method` and `status` |
+| `forgust_git_requests_total` | Git requests, by `service` and `transport` (`http`, `ssh`) |
+| `forgust_pushes_total`, `forgust_push_rejected_total` | Pushes, and those refused |
+| `forgust_ci_jobs_finished_total` | Finished jobs, by `status` |
+| `forgust_ci_artifact_bytes_total`, `forgust_ci_cache_bytes_total` | Bytes of artifacts and caches stored |
+| `forgust_lfs_uploaded_bytes_total`, `forgust_uploaded_bytes_total` | Bytes of LFS objects and attachments received |
+| `forgust_webhook_deliveries_total` | Webhooks, by `result` (`delivered`, `failed`) |
+| `forgust_cache_requests_total` | Uses of the response cache, by `result` (`hit`, `miss`) |
+| `forgust_catfile_processes` | `git cat-file` processes kept open |
+| `forgust_code_index_files_total`, `forgust_code_index_seconds` | Files indexed for code search, and the time it took |
+| `forgust_repo_maintenance_seconds`, `forgust_smart_view_map_seconds` | Time of repository maintenance, and of Smart View maps |
+
+A metric appears once there is something to count. Counters start again from zero with Forgust, which `rate()` and `increase()` expect.
+
+### A project's analytics
+
+A Maintainer can add a project's analytics to `/metrics`, in the project's **Settings > Integrations > Prometheus metrics**: open issues and merge requests, time to merge, pipeline durations, coverage. They are named `forgust_project_*`, have a `project` label, and are worked out every 15 minutes.
+
+Whoever holds the token reads them, private projects included.
 
 ## OpenTelemetry traces
 
-`otlp_endpoint`.
+Give the address of a collector that takes OTLP over gRPC (the OpenTelemetry Collector, Tempo, Jaeger...):
+
+```toml title="forgust.toml"
+[telemetry]
+otlp_endpoint = "http://otel-collector:4317"
+```
+
+Traces come under the service name `forgust`. `log_filter` applies to them too: what it leaves out of the logs is not traced.
 
 ## Error reporting
 
-`sentry_dsn` (Sentry, GlitchTip, or anything speaking its protocol).
+Forgust can send its errors to [Sentry](https://sentry.io), [GlitchTip](https://glitchtip.com) or anything that speaks their protocol:
+
+```toml title="forgust.toml"
+[telemetry]
+sentry_dsn = "https://<key>@sentry.example.com/1"
+sentry_environment = "production"
+```
+
+It sends crashes, what stops the server, and the logs of level `error`, with the version of Forgust. Never the other logs, nor the body of requests. The text of an error can still name hosts, paths, people and repositories: choose a service you trust with that.
