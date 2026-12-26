@@ -93,6 +93,6 @@ On a public instance, crawlers like the pages that cost the most: blame, history
 anonymous_heavy_reads_per_minute = 60
 ```
 
-Past it they get a `429`, for a minute at most. People who are signed in are not limited. The limit can't be turned off: `0` counts as 1. It counts by address, so it needs [`trusted_proxies`](/docs/configuration/server#trusted-proxies) to be right.
+Past it they get a `429`, for a minute at most. People who are signed in are not limited. The limit can't be turned off: with `0`, Forgust doesn't start. Set a high number instead. It counts by address, so it needs [`trusted_proxies`](/docs/configuration/server#trusted-proxies) to be right.
 
 The sizes of uploads, LFS objects and CI files have limits too, in [`[limits]`](/docs/configuration/options#limits) and [`[ci]`](/docs/configuration/options#ci).

@@ -1,58 +1,74 @@
 ---
 title: Projects
-description: The overview of a project, stars, and the menu that tells you what needs attention.
+description: Create a project, read its overview, and the menu that tells you what needs attention.
 icon: FolderGit2
+published: true
 ---
 
-A project opens on its **Overview**. Its menu leads to each section, and tells you what
-needs attention.
+A project holds a repository, and what goes with it: issues, merge requests, pipelines, releases. It lives in an [organization, a group](/docs/guides/groups-and-permissions) or your own account.
+
+## Creating a project
+
+**New project**, under **+** at the top of every page, asks for a name, an address, and who can see it: **private**, unless you choose otherwise. The project starts empty, and its page says how to push to it. Its default branch is protected as soon as it exists: only Maintainers push to it.
+
+<Callout title="A project is not created by a push">
+  Pushing to an address that doesn't exist is refused. Create the project first.
+</Callout>
+
+**Import projects** brings them from GitLab, GitHub, Gitea or Forgejo, with their issues, merge requests, labels, Git LFS files and protected branches. It first shows what it would do, without doing it. CI/CD variables and members come too when you are an Owner of the group they go to; members are matched by their email address.
 
 ## The overview
 
-- **For you**: a production deployment to start or run again, critical and high security
-  findings to triage, and commits or a tag that are not released yet.
-- **Code**: the files at the root, the last commit, then the README. When the
-  [Smart View](/docs/guides/smart-view) has two or more main parts, **Files | Main parts**
-  shows those instead, what is broken first, with who to ask.
+A project opens on its **Overview**:
+
+<Screenshot name="code" alt="The overview of a project: what is for you, its files and its README, and where it is" className="rounded-xl border" />
+
+- **For you**: a production deployment to start or run again, critical and high security findings to triage, and commits or a tag that are not released yet.
+- **Code**: the files at the root, the last commit, then the README. When the [Smart View](/docs/guides/smart-view) has two or more main parts, you can choose **Main parts** instead of **Files**: what is broken first, with who to ask.
 - **Activity**: the commits on the default branch over 20 weeks.
-- **Where it is**: the pipeline of the default branch and the parts it has broken now, with
-  who to ask, the latest release and the next milestone.
+- **Where it is**: the pipeline of the default branch and the parts it has broken now, the production environments, the [Pages](/docs/ci-cd/pages) site, the latest release and the next milestone.
 - **About** and **Languages**.
 
-The branches you just pushed that no merge request follows are one thin line at the top of
-the overview, of Files and of the open merge requests: yours only, the latest two, gone once
-dismissed until your next push.
+After you push a branch, a line at the top of the overview, of Files and of the merge requests offers to open a merge request from it. It is there for four hours, for your own branches only, the latest two.
 
-When you cannot read the code (a Guest, or an empty repository), the overview tells you
-why, and shows the latest release and the next milestone.
+When you cannot read the code (a Guest, or an empty repository), the overview tells you why, and shows the latest release and the next milestone.
 
 ## Stars
 
-The **Star** button, in the header of the overview, shows how many people starred the
-project. The projects that you star come first in the project switcher, and in a
-**Starred** section of your Projects page.
+The **Star** button, in the header of the overview, shows how many people starred the project. The projects that you star come first in the project switcher, and in a **Starred** section of your Projects page.
 
 ## The menu
 
-A section with more than one page (Code, Issues, Pipelines, Deploy, Security, Analytics,
-Settings) opens its own menu. **Back** returns to the project menu.
+A section with more than one page (Code, Issues, Deploy, Settings...) opens its own menu. The button at the top, **Overview**, returns to the project's.
 
 The menu shows notes on its sections, for what needs attention now:
 
 | Note | When |
 | --- | --- |
-| `main failed` | The newest pipeline of the default branch failed |
+| `main failed` | The newest pipeline of the default branch failed, or a job that failed there has not passed since |
 | `N to review` | Merge requests wait for your review |
 | `N assigned to you` | Open issues are assigned to you |
-| `N critical · N high` | Open security findings (Developers and above) |
+| `N critical · N high` | Open critical and high security findings (Developers and above) |
 | `v1.2 in N days`, `v1.2 is late` | A milestone is due in the next 14 days, or is late |
 
-Forgust also notes a production environment that failed or waits, and failed pipeline
-schedules (for members who can push). You see only the notes about what you can read.
+Forgust also notes a production environment that failed or waits, and failed pipeline schedules (for members who can push). You see only the notes about what you can read.
 
-The web app is in English and in French: the language is chosen from the menu of your avatar, or at
-the top of the sign-in page, and kept in that browser. The server's own messages (errors, emails)
-are in English.
+On a phone, the sections are in a bar at the bottom of the screen, the last ones under **More**, and a dot shows a note.
 
-On a phone, the sections are in a bar at the bottom of the screen (five, then **More**),
-and a dot shows a note.
+The web app is in English and in French: the language is chosen from the menu of your avatar, or at the top of the sign-in page, and kept in that browser. The server's own messages (errors, emails) are in English.
+
+## Settings
+
+A Maintainer sees **Settings**, at the bottom of the menu:
+
+| Page | What it has |
+| --- | --- |
+| **General** | Name, description, picture, visibility, storage; for Owners, the address and the danger zone |
+| **Repository** | [Protected branches and tags, push rules](/docs/guides/repositories#protected-branches-and-tags), locked files, mirroring |
+| **Merge requests** | [Merge checks and approvals](/docs/guides/merge-requests#merge-checks) |
+| **CI/CD** | Pipelines, [runners](/docs/ci-cd/runners), [variables](/docs/ci-cd/variables-and-secrets), Pages, protected environments, the coverage badge |
+| **Automation** | [Dependency updates](/docs/ci-cd/dependency-updates), security scanning, the [Smart View](/docs/guides/smart-view), [AI review](/docs/configuration/ai-review), the bot |
+| **Machine access** | Deploy keys, deploy tokens and access tokens |
+| **Integrations** | Webhooks, [Prometheus metrics](/docs/guides/analytics#prometheus-metrics) |
+
+Only an Owner can change the visibility. [Moving, archiving and deleting](/docs/guides/groups-and-permissions#archiving-and-transferring-projects) a project are for Owners too.

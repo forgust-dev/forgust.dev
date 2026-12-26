@@ -29,6 +29,18 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.16 to the next version
+
+- **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key).
+- **Rate limits**: `anonymous_heavy_reads_per_minute = 0` is refused at the start. Set at least 1.
+- **Merge trains**: where they are on, the API no longer merges beside the train, and auto-merge is refused.
+- **Requested changes**: the author no longer lifts them by asking for another review. Someone else does, or the reviewer approves.
+- **Auto-merge**: a failed pipeline no longer cancels it where pipelines don't have to succeed.
+- **Signed commits**: GPG keys that expired or were revoked no longer pass the push rule. If you extended yours, add it again.
+- **Notifications**: people who stopped a project's emails before have its bell off too, until they choose a level again.
+- **Subgroups**: the policy that let Developers create them, which had no effect, becomes Maintainers. The API refuses `developer`.
+- **Git**: `git push -o` now fails, instead of being accepted and ignored.
+
 ### From 0.15 to 0.16
 
 This release also fixes [a denial of service](https://github.com/forgust-dev/forgust/security/advisories/GHSA-q553-j7xf-mr84) that affects every earlier one: highlighting some TypeScript or TSX code never ended.

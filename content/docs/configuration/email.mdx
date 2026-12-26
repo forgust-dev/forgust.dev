@@ -33,7 +33,7 @@ Percent-encode special characters in the user and the password: `git@example.com
 
 ## Sender address
 
-`from` is an address, with a name if you like: `Forgust <git@example.com>`. It is required with `smtp_url`: when it is empty or not an address, Forgust doesn't start (`Error: Invalid input`).
+`from` is an address, with a name if you like: `Forgust <git@example.com>`. It is required with `smtp_url`: when it is empty or not an address, Forgust doesn't start, and the error names `email.from`.
 
 Use an address your mail provider lets this account send from, on a domain whose SPF and DKIM records cover the provider. Otherwise the emails end up in spam, or are refused.
 

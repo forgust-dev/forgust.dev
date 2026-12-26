@@ -2,71 +2,59 @@
 title: Analytics
 description: The health, CI and coverage of a project or a group over a period, and their export to Prometheus.
 icon: ChartLine
+published: true
 ---
 
-**Analytics**, at the bottom of the menu of a project or a group, shows how the work
-moves: reviews, merges, releases, pipelines and coverage.
+**Analytics**, in the menu of a project or a group, shows how the work moves: reviews, merges, releases, pipelines and coverage.
+
+<Screenshot name="analytics-health" alt="The Health page of a project's analytics: time to respond, to review and to merge" className="rounded-xl border" />
 
 ## Who sees it
 
-Everyone who can read the code of a project: Reporters and above, and everyone on a
-public project.
+Everyone who can read the code of a project: Reporters and above, everyone with an account on an internal project, and everyone on a public one.
 
-The analytics of a group include the projects of the group and of its subgroups whose
-code you can read (at most the 200 most active). Administrators see every project.
+The analytics of a group include the projects of the group and of its subgroups whose code you can read, at most the 200 most active.
 
 ## The period
 
-**30 days**, **90 days** (the default) or **1 year**. The address keeps the period
-(`?days=`), so a link opens the same view.
+**30 days**, **90 days** (the default) or **1 year**. The address keeps the period (`?days=`), so a link opens the same view.
 
 ## Health
 
-- The median and the 90th percentile of the time to the first response on an issue, to
-  the first review of a merge request, and to merge, with the number of items that still
-  wait.
-- Merge requests and issues per week, the time to merge per week, and the open issues and
-  merge requests by age.
-- Releases: how often, the latest, and the median time from a merge to its release (and
-  for fixes alone: a merge request whose title starts with `fix`, or with a `bug` label).
-- **Contributors**: authors and their commits on the default branch (merges are not
-  counted), new and returning authors, the top authors, and how many people wrote half of
-  the commits.
+- **Times**: the median and the 90th percentile of the time to the first response on an issue, to the first review of a merge request, and to merge, with the number of items that still wait.
+- **Merge requests and issues** per week, the time to merge per week, and the open ones by age.
+- **Releases**: how often, the latest, and the median time from a merge to its release, for everything and for fixes alone. A fix is a merge request whose title starts with `fix:`, `bugfix:` or `hotfix:` (`fix(cart):` too), or that has a `bug` label.
+- **Contributors**: authors and their commits on the default branch (merges are not counted), new and returning authors, the top authors, and how many people wrote half of the commits.
 - **Reviews**: the top reviewers, and how many people did half of the reviews.
 
-Confidential issues, internal notes and bots are not counted. Forgust counts the commits
-of the default branch in the background, after a push to it, a new tag or a release.
+Confidential issues, internal notes and bots are not counted. Forgust counts the commits of the default branch in the background, after a push to it, a new tag or a release.
 
 ## CI
 
+<Screenshot name="analytics" alt="The CI page of a project's analytics: pipelines passed and failed, their duration, the slowest jobs" className="rounded-xl border" />
+
 - Pipelines passed and failed, and the success rate.
 - The median and the 95th percentile of the pipeline duration.
-- The failing jobs, the slowest jobs, and the duration of each stage.
+- The failing jobs and the slowest jobs.
+- What jobs spend their time on with the Forgust runner: preparing, pulling the image, starting services, restoring caches, running the steps.
 - The time that jobs wait for a runner, by runner tags.
 - Artifacts uploaded per week.
+- Caches: how many restores came from the runner's own machine, from the server, or found nothing.
 - On a project: the critical path of the newest passing pipeline of the default branch.
 
-A filter shows the pipelines of the default branch, of merge requests, of tags or of
-other refs. Child pipelines and the pipelines that Forgust runs for itself are not
-counted. A retried job counts once, by its latest attempt.
+**Pipelines of** chooses every ref, the default branch, merge requests, tags or other branches. Child pipelines and the pipelines that Forgust runs for itself are not counted. A retried job counts once, by its latest attempt.
 
 ## Coverage
 
-On a project: the coverage of the default branch per day, per job and per tag. See
-[Test coverage](/docs/ci-cd/coverage).
+On a project: the coverage of the default branch per day, per job when several report it, and for the latest 20 tags. See [Test coverage](/docs/ci-cd/coverage).
 
 ## Projects
 
-On a group: its projects side by side. For each project: merges, time to merge, open
-issues and merge requests, pipelines passed, and coverage.
+On a group: its projects side by side. For each project: merges, time to merge, open issues and merge requests, pipelines passed, and coverage.
 
 ## Prometheus metrics
 
-A Maintainer can put the analytics of a project in the instance's `/metrics`:
-**Settings > Integrations > Prometheus metrics**. This is off by default. Forgust
-calculates the values over the last 30 days, every 15 minutes. Each metric has the label
-`project="<group>/<project>"`. See
-[Logs and telemetry](/docs/configuration/telemetry#prometheus-metrics).
+A Maintainer can put the analytics of a project in the instance's `/metrics`: **Settings > Integrations > Prometheus metrics**. This is off by default, and needs an instance that serves [its metrics](/docs/configuration/telemetry#prometheus-metrics). Forgust calculates the values over the last 30 days, every 15 minutes. Each metric has the label `project="<group>/<project>"`.
 
 | Metric | |
 | --- | --- |
