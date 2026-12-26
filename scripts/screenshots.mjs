@@ -22,8 +22,14 @@ const options = { baseURL: base, viewport: { width: 1440, height: 900 }, deviceS
 const context = await browser.newContext(options);
 // for the pages of someone signed out
 const anonymous = await browser.newContext(options);
-const signedIn = await context.request.post('/api/v1/auth/login', { data: { login, password } });
-if (!signedIn.ok()) throw new Error(`sign-in as ${login}: ${signedIn.status()} (is the instance seeded?)`);
+// for the pages of the admin area: the seed's administrator, with the same password
+const admin = await browser.newContext(options);
+
+async function signIn(who, as) {
+  const r = await who.request.post('/api/v1/auth/login', { data: { login: as, password } });
+  if (!r.ok()) throw new Error(`sign-in as ${as}: ${r.status()} (is the instance seeded?)`);
+}
+await signIn(context, login);
 
 async function api(path) {
   const r = await context.request.get(`/api/v1${path}`);
@@ -73,8 +79,14 @@ async function job() {
   return jobs.reduce((a, b) => ((b.duration ?? 0) > (a.duration ?? 0) ? b : a)).id;
 }
 
-// name, path (or what finds it), signed out, the folded part to open: the landing page's (app/(home)/page.tsx) and the docs'
-// (<Screenshot name=...> in content/docs)
+/** A sign-in provider, which the seeded instance has none of: the page only asks for its name. */
+const withProvider = (page) =>
+  page.route('**/api/v1/auth/providers', (route) =>
+    route.fulfill({ json: [{ name: 'company', display_name: 'Company SSO' }] }),
+  );
+
+// name, path (or what finds it), signed out, as the administrator, the folded part to open, what to do before the page
+// loads: the landing page's (app/(home)/page.tsx) and the docs' (<Screenshot name=...> in content/docs)
 const SHOTS = [
   ['code', P],
   ['merge-request', async () => `${P}/-/merge_requests/${await mergeRequest()}`],
@@ -93,16 +105,25 @@ const SHOTS = [
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
+  // content/docs/configuration
+  ['sign-in', 'login', { signedOut: true, before: withProvider }],
+  ['admin-settings', 'admin/settings', { asAdmin: true, before: withProvider }],
+  ['admin-storage', 'admin/storage', { asAdmin: true }],
+  ['admin-health', 'admin/health', { asAdmin: true }],
+  ['code-search', 'search?scope=code&q=price&lang=Python'],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
 if (unknown.length) throw new Error(`no such shot: ${unknown.join(', ')}`);
 
-for (const [name, where, { signedOut = false, open } = {}] of SHOTS) {
-  if (only.length && !only.includes(name)) continue;
+const wanted = SHOTS.filter(([name]) => !only.length || only.includes(name));
+if (wanted.some(([, , { asAdmin } = {}]) => asAdmin)) await signIn(admin, 'root');
+
+for (const [name, where, { signedOut = false, asAdmin = false, open, before } = {}] of wanted) {
   const path = typeof where === 'function' ? await where() : where;
   for (const scheme of ['light', 'dark']) {
-    const page = await (signedOut ? anonymous : context).newPage();
+    const page = await (signedOut ? anonymous : asAdmin ? admin : context).newPage();
+    if (before) await before(page);
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`/${path}`);
     await page.waitForLoadState('networkidle');
