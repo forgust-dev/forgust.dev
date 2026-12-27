@@ -33,7 +33,7 @@ url = "postgres://forgust:ChangeMe2Something@db.example.com:5432/forgust"
 
 Percent-encode special characters in the password: `@` is `%40`, `/` is `%2F`. The URL can also stay in a [secret storage](/docs/configuration/secret-storage#the-configurations-secrets).
 
-When Forgust can't connect within 10 seconds, it stops with `pool timed out while waiting for an open connection`: check the host, the port and the firewall.
+When Forgust can't connect within 10 seconds, it stops with `cannot connect to PostgreSQL at`, the host and the port, then the reason. `no answer` often means a firewall.
 
 ### Over TLS
 

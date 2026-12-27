@@ -3,7 +3,7 @@ title: API reference
 description: Every operation of Forgust's REST API (v1), grouped by what it works on.
 ---
 
-One page per group of operations, drawn from the OpenAPI document of Forgust 0.16.0, the one `forgust openapi`
+One page per group of operations, drawn from the OpenAPI document of Forgust 0.17.0, the one `forgust openapi`
 prints. Forgust also answers a GitLab-compatible subset of `/api/v4`, enough for Renovate and `glab`: it is
 not listed here.
 
@@ -32,7 +32,8 @@ curl -H "Authorization: Bearer fgpat-…" https://forgust.example.com/api/v1/use
 
 ## Lists
 
-Paginated lists take `page`, from 1, and `per_page`: 20 by default, 100 at most. Some, such as branches
+Paginated lists take `page`, from 1, and `per_page`: 20 by default for most, and 100 at most,
+or 1000 for branches and tags without `details`. Some, such as branches
 and releases, also send the total in an `X-Total` header.
 
 ## Errors

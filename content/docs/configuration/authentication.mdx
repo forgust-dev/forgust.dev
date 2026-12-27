@@ -127,7 +127,7 @@ docker compose exec forgust forgust admin local-sign-in on
 Forgust encrypts the secrets it stores with one key: two-factor seeds, CI variables, credentials of mirrors. It makes the key at the first start, in `<data_dir>/secret.key`.
 
 <Callout type="warn" title="Back it up, apart from the database">
-  If the file is missing at a start, Forgust makes a new key, and can't read any of the secrets stored before. Passwords are not affected; two-factor codes, CI variables and mirrors are.
+  If the file is missing while secrets are stored, Forgust doesn't start until you put it back. Two-factor codes, CI variables and mirrors can't be read without it. Passwords are not affected.
 </Callout>
 
 To give the key yourself, set `security.secret_key` to 32 random bytes in base64, before the first start:
@@ -137,3 +137,20 @@ openssl rand -base64 32
 ```
 
 A [secret storage](/docs/configuration/secret-storage#the-root-key) can keep it instead, and change it.
+
+### When the key is lost
+
+Look for it in your backups first. If it is gone for good, the secrets it encrypted are too, and have to be entered again:
+
+1. Back up the database, and stop Forgust.
+2. Set `security.secret_key` to a new key, as above.
+3. Run `forgust admin forget-secrets`:
+
+   ```bash
+   docker compose run --rm forgust admin forget-secrets
+   ```
+
+   It lists what the new key can't open, and asks before it takes it away. Note the list.
+4. Start Forgust, and enter those secrets again.
+
+People who had two-factor codes sign in with their password, and set them up again. Webhooks and pipeline schedules that lost a secret are off until someone gives them another.

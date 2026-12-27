@@ -72,9 +72,15 @@ The environments list groups names that share a folder, `review/…`.
 
 ## The Environments page
 
-**Deploy > Environments** lists a project's environments, production first, under **Available** and **Stopped**. Each shows its tier, its latest deployment (its number, status, ref and commit, who and when), **Open** and **Stop**.
+**Deploy > Environments** lists a project's environments, production first, under **Available** and **Stopped**. Each says what runs there now, then how many commits that is behind the default branch, and how many of them are breaking. A deployment that waits, runs or failed is said after it, and doesn't take its place. **Open** and **Stop** are at the side.
 
-An environment's page lists its last 100 deployments, the live one marked, each with its pipeline, its merge request and its job. A deploy job waiting for someone shows there with **Start**, and a failed one with **Run again**.
+An environment's page lists its last 100 deployments, the live one marked, each with its pipeline, its merge request and its job, and how many commits it brought or took back.
+
+### What a deployment brings
+
+A deploy job waiting for someone shows there with **Start**, and a failed one with **Run again**. Before you start it, the card says what it changes: "What it brings: 26 commits, 2 breaking", with what breaks first, then the features, the fixes and the dependency updates. When it goes back to an older version, it lists what it takes away. The project's Overview has the same card for production.
+
+A merge request counts as one commit. Commits are sorted by their [conventional](https://www.conventionalcommits.org) titles: `feat:`, `fix:`, and `!` or `BREAKING CHANGE:` for what breaks. When the environment and the new version each have commits that the other lacks, as after a hotfix, the card doesn't say.
 
 ## Stopping an environment
 

@@ -57,6 +57,14 @@ async function project() {
   return projectId;
 }
 
+/** The issue of the shots: the one deploy/seed.py gives a due date and a discussion. */
+async function issue() {
+  const { issues } = await api(`/projects/${await project()}/issues?state=opened`);
+  const found = issues.find((i) => /discount codes at checkout/i.test(i.title)) ?? issues[0];
+  if (!found) throw new Error(`no open issue in ${P}: is the instance seeded?`);
+  return found.iid;
+}
+
 /** The pipeline of the CI shots: of the latest pipelines of main (not a child), the one with the widest graph. */
 let ciSubject;
 async function pipeline() {
@@ -77,6 +85,28 @@ async function job() {
   const jobs = (await pipeline()).jobs.filter((j) => !j.retried && j.status === 'success');
   if (!jobs.length) throw new Error('no successful job in the pipeline of the CI shots');
   return jobs.reduce((a, b) => ((b.duration ?? 0) > (a.duration ?? 0) ? b : a)).id;
+}
+
+/** A merge request old enough to be in production (deploy/seed.py with SEED_HISTORY=1). */
+async function merged() {
+  const mrs = await api(`/projects/${await project()}/merge_requests?state=merged&per_page=100`);
+  const found = mrs.find((m) => m.title === 'Compute the total once');
+  if (!found) throw new Error(`no merge request of the history in ${P}: was it seeded with SEED_HISTORY=1?`);
+  return found.iid;
+}
+
+/** The first container image of the project. */
+async function image() {
+  const { repositories } = await api(`/projects/${await project()}/registry`);
+  if (!repositories.length) throw new Error(`no container image in ${P}: is the instance seeded?`);
+  return repositories[0].id;
+}
+
+/** The first Python package of the project. */
+async function pythonPackage() {
+  const [found] = await api(`/projects/${await project()}/packages`);
+  if (!found) throw new Error(`no package in ${P}: is the instance seeded?`);
+  return found.id;
 }
 
 /** A sign-in provider, which the seeded instance has none of: the page only asks for its name. */
@@ -105,12 +135,30 @@ const SHOTS = [
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
+  ['workflow-check', `${P}/-/pipelines/lint`],
+  ['registry-image', async () => `${P}/-/container_registry/${await image()}`],
+  ['package', async () => `${P}/-/python_packages/${await pythonPackage()}`],
   // content/docs/configuration
   ['sign-in', 'login', { signedOut: true, before: withProvider }],
   ['admin-settings', 'admin/settings', { asAdmin: true, before: withProvider }],
   ['admin-storage', 'admin/storage', { asAdmin: true }],
   ['admin-health', 'admin/health', { asAdmin: true }],
   ['code-search', 'search?scope=code&q=price&lang=Python'],
+  // content/docs/guides
+  ['home', ''],
+  ['issue', async () => `${P}/-/issues/${await issue()}`],
+  ['members', `${P}/-/members`],
+  ['protected-branches', `${P}/-/settings/repository#protected-branches`, { asAdmin: true }],
+  ['merge-settings', `${P}/-/settings/merge_requests`, { asAdmin: true }],
+  ['notification-settings', 'profile/notifications'],
+  ['smart-view', 'acme/platform/marketplace/-/smart_view'],
+  ['releases', `${P}/-/releases`],
+  ['commits', `${P}/-/commits/main?view=list`],
+  ['commits-tree', `${P}/-/commits/main?view=tree`],
+  ['compare', `${P}/-/compare/v1.0.0...main`],
+  ['merged', async () => `${P}/-/merge_requests/${await merged()}`],
+  // content/docs/ci-cd/packages.mdx, content/docs/security/tokens.mdx
+  ['machine-access', `${P}/-/settings/machine_access?give=pull_packages`],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));

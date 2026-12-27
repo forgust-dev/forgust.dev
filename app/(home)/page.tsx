@@ -575,7 +575,7 @@ const features = [
     items: [
       'Workflows in .forgust/workflows, on the Forgust runner',
       'Needs graphs, live logs, JUnit and coverage reports',
-      'Environments, Pages and a container registry',
+      'Environments, Pages, container images and Python packages',
       'Built-in Renovate, no bot account to set up',
     ],
   },

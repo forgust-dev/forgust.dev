@@ -13,7 +13,7 @@ An image is named after its project, lowercase: `git.example.com/acme/shop`, or 
 
 ## Pushing and pulling images
 
-**Deploy > Container registry** gives the commands:
+**Registries > Containers** gives the commands:
 
 ```bash
 docker login git.example.com
@@ -23,7 +23,7 @@ docker push git.example.com/acme/shop:1.0
 
 Sign in with:
 
-- **Your username and a personal access token**: one with `read_repository` (or `read_api`, `api`) pulls, one with `write_repository` (or `api`) pushes. Project and group access tokens work the same way.
+- **Your username and a personal access token**: one with `read_registry` (or `read_api`, `api`) pulls, one with `write_registry` (or `api`) pushes. Project and group access tokens work the same way. A token for the code alone (`read_repository`, `write_repository`) doesn't open the images, unless it was made before 0.17.
 - **Your password**, only while two-factor authentication is off.
 - **A deploy token**, with its own username: `read_registry` pulls, `write_registry` pushes.
 
@@ -48,23 +48,30 @@ The job's token pushes to its own project's registry, when the job's user is a D
 
 Jobs run unprivileged, with no Docker daemon inside: build and push images with a tool that needs none.
 
-## The registry page
+## The registry pages
 
-**Deploy > Container registry** lists the project's images with their tags and sizes. A tag shows its digest and age; anyone who may push can delete it, and Maintainers can delete a whole image with its tags.
+**Registries > Containers** lists the project's images. Helm charts, pushed to the same addresses with `helm push`, are under **Registries > Helm** once there is one.
+
+<Screenshot name="registry-image" alt="An image of the container registry: how to pull it, its tags, their platforms and where they come from" className="rounded-xl border" />
+
+- **An image** has the command that pulls it and its tags, the last pushed first: their platforms, their size, and who pushed them, or the job and the commit they came from. Tags that only say a commit's SHA are listed apart.
+- **A tag** says how to pull it by name or by digest, what it starts, its ports and its labels, and its layers, each with the build step that made it. Environment variables are not shown.
+
+Anyone who may push can delete a tag; Maintainers can delete a whole image with its tags.
 
 ## Cleaning up
 
-The **Cleanup policy**, set by Maintainers on the same page, runs every day and removes the tags you no longer need:
+The **Cleanup**, set by Maintainers on the same pages, runs every day and removes the images you no longer need. An image goes with all its tags:
 
 | Setting | Default | |
 | --- | --- | --- |
 | **Clean up tags every day** | off | |
-| **Keep the newest** | `10` | Tags of each image always kept (empty: no minimum) |
-| **Remove tags older than, in days** | `90` | Empty: any age |
+| **Keep the newest** | `10` | Images always kept, each with all its tags (empty: no minimum). Helm charts and build caches are counted apart |
+| **Remove tags older than (days)** | `90` | Empty: any age |
 | **Tags that may be removed** | `.*` | A regular expression over the whole tag |
 | **Tags always kept** | empty | E.g. `main\|stable\|v\d+\.\d+\.\d+` |
 
-`latest` is always kept. **Run now** applies the policy at once.
+What is tagged `latest` is always kept. The tags it would remove now are listed as you change the settings, before you save them. **Run now** applies the cleanup at once, and asks first.
 
 Garbage collection needs no command: untagged manifests nothing refers to go after an hour, and layers nothing refers to after a day.
 

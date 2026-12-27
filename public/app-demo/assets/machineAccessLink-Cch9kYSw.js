@@ -1,1 +1,0 @@
-var e=[`pull_code`,`push_code`,`pull_images`,`push_images`,`api`,`other`],t=(e,t)=>`${e}/-/settings/machine_access?give=${t}`;export{t as n,e as t};

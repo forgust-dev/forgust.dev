@@ -38,6 +38,7 @@ const events: Record<string, string> = {
   pull_request_target: 'merge_request',
   workflow_dispatch: 'manual',
   schedule: 'schedule',
+  workflow_run: 'workflow',
 };
 
 /** What Forgust fills of the `github` context. */
@@ -278,6 +279,10 @@ class GitHubConverter {
         if (options) this.convertInputs(options);
         out[event] = value;
         rename(out, event, 'manual');
+      } else if (target === 'workflow') {
+        if (!this.convertWorkflowRun(options, at)) continue;
+        out[event] = value;
+        rename(out, event, 'workflow');
       } else out[event] = value;
     }
     if (Object.keys(out).length === 0) {
@@ -312,6 +317,63 @@ class GitHubConverter {
     }
     if (kept.length > 0) options.types = kept;
     else delete options.types;
+
+    return true;
+  }
+
+  /** Returns false when it can't start on the end of a workflow. */
+  private convertWorkflowRun(options: Dict | undefined, at: string): options is Dict {
+    const types = toStrings(options?.types);
+    if (!options || toStrings(options.workflows).length === 0) {
+      this.notes.todo(at, 'Removed: it names no workflow to follow (`workflows:`).');
+
+      return false;
+    }
+    if (types.length > 0 && !types.includes('completed')) {
+      this.notes.todo(at, `Removed: it runs on ${code(types)}, and a workflow only starts when another one ends.`);
+
+      return false;
+    }
+    delete options.types;
+    for (const key of ['branches', 'branches-ignore']) {
+      if (!(key in options)) continue;
+      this.notes.todo(`${at}.${key}`, 'Removed: test the branch in the workflow’s `if:`, with `github.ref_name`.');
+      delete options[key];
+    }
+    if (this.followsSuccess()) {
+      options.conclusions = ['success'];
+      this.notes.info(at, 'The test of `github.event.workflow_run.conclusion` is written as `conclusions:`.');
+    } else {
+      this.notes.todo(
+        at,
+        'It starts however the other workflow ended: for a success only, add `conclusions: [success]`.',
+      );
+    }
+    this.notes.todo(
+      at,
+      'It runs on the commit of the workflow it follows, with the file of that commit, not on the default branch.',
+    );
+
+    return true;
+  }
+
+  /**
+   * Whether nothing runs unless the workflow it follows succeeded, as each first job's `if:` says: that
+   * test is then taken away. Only when it has no other event, for which the test is false on GitHub.
+   */
+  private followsSuccess(): boolean {
+    const on = this.root.on;
+    if (!isDict(on) || Object.keys(on).length !== 1) return false;
+    const test =
+      /^\s*(\$\{\{)?\s*github\.event\.workflow_run\.conclusion\s*==\s*'success'\s*(?:&&\s*([^|]+?)\s*)?(\}\})?\s*$/;
+    const jobs = Object.values(isDict(this.root.jobs) ? this.root.jobs : {}).filter(isDict);
+    const first = jobs.filter((job) => !job.needs);
+    if (first.length === 0 || !first.every((job) => typeof job.if === 'string' && test.test(job.if))) return false;
+    for (const job of first) {
+      const rest = test.exec(String(job.if))?.[2];
+      if (rest) job.if = rest;
+      else delete job.if;
+    }
 
     return true;
   }

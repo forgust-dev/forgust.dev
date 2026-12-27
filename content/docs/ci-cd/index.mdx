@@ -19,17 +19,22 @@ A pipeline's duration counts while one of its jobs runs or waits for a runner: n
 
 When a job fails (and isn't allowed to) or is canceled, the jobs that need it are skipped, then those that need them, to the end of the chain; see [`when`](/docs/ci-cd/workflows#jobs).
 
-A commit's CI is its pipelines together, the newest of each workflow: failed when one failed, running while one runs, passed once all passed. Commit lists and merge requests show it so, and the merge check **Merge requests can only be merged when the pipeline succeeds** (**Settings > Merge requests**) waits for every workflow's pipeline.
+A commit's CI is its pipelines together, the newest of each workflow: failed when one failed, running while one runs, passed once all passed. Commits and merge requests show it so, with the pipeline of each workflow, and the merge check **Merge requests can only be merged when the pipeline succeeds** (**Settings > Merge requests**) waits for every workflow's pipeline.
 
 <Screenshot name="pipelines" alt="A project's pipelines: status, duration, commit and jobs" className="rounded-xl border" />
 
-A workflow file that doesn't read, or doesn't plan, still makes a failed pipeline, with the error at its line and column. Keys that come in a later version, and GitLab or GitHub keys with a Forgust equivalent, are errors that say what to write instead: nothing is ignored silently.
+A workflow file that doesn't read, or doesn't plan, still makes a failed pipeline, with the error at its line and column. [Check it](/docs/ci-cd/workflows#checking-a-workflow) before you push. Keys that come in a later version, and GitLab or GitHub keys with a Forgust equivalent, are errors that say what to write instead: nothing is ignored silently.
+
+### A badge for the README
+
+`https://git.example.com/acme/shop/-/badges/main/pipeline.svg` says how a branch stands, and `?workflow=ci` after it how one of its workflows does. **Settings > CI/CD > Pipeline badge** gives the Markdown.
 
 ## Triggers
 
 - **Pushes** to branches and tags, filtered by branch, tag and changed paths.
 - **Merge requests**, opened, updated or reopened, filtered by target branch and changed paths.
 - **Manual runs**, from **Run pipeline** in the web: choose a workflow, and the form asks for its inputs, each by its type.
+- **Other workflows**: one starts [when another ends](/docs/ci-cd/workflows#after-another-workflow), by how it ended.
 - **Schedules**, in **Pipelines > Schedules**: the `schedule:` lines of a workflow on the default branch, and those made there, which run one workflow with its inputs, or all that run by hand.
 
 A workflow's [`if:`](/docs/ci-cd/workflows#the-workflow) can still decide that an event makes no pipeline. A job can also wait for someone (`when: manual`) or for a delay (`when: delayed`).

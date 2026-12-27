@@ -20,6 +20,7 @@ forgust [--config FILE] <COMMAND>
 | `forgust admin wrap-key` | Have the [secret storage](/docs/configuration/secret-storage#the-root-key) wrap the secret key. |
 | `forgust admin rotate-key` | Seal the stored secrets with a new key; needs the secret storage. |
 | `forgust admin unwrap-key` | Bring the secret key back to `secret.key`, to [stop using the secret storage](/docs/configuration/secret-storage#removing-the-secret-storage). Stop the servers first. |
+| `forgust admin forget-secrets` | Take away the stored secrets the secret key can't open, when the [old key is lost for good](/docs/configuration/authentication#when-the-key-is-lost). Stop the servers first. |
 | `forgust backup --output DIR` | Back up the database and all repositories into a new directory under `DIR`. |
 | `forgust restore --input DIR` | Restore a backup into an empty database and repositories directory. |
 | `forgust config` | Print the effective configuration. |
@@ -39,6 +40,16 @@ forgust admin create-user --username alice --email alice@example.com --admin
 | `--email` | The email address. |
 | `--password` | The password; or `FORGUST_ADMIN_PASSWORD`. |
 | `--admin` | Make the user an administrator. |
+
+## `forgust admin forget-secrets`
+
+```bash
+forgust admin forget-secrets
+```
+
+Lists the stored secrets that the secret key doesn't open, then takes them away once you type `forget`.
+`--yes` doesn't ask. They can't be read again afterwards, even with the old key put back: back up the
+database first.
 
 ## `forgust admin local-sign-in`
 
