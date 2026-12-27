@@ -17,7 +17,7 @@ const columns = [
   {
     title: 'Product',
     links: [
-      ['Highlights', '/#highlights'],
+      ['How it works', '/#path'],
       ['Documentation', docsRoute],
       ['Quick start', quickStartUrl],
       ['Roadmap', '/roadmap'],
