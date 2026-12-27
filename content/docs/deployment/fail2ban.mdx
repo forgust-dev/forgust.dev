@@ -5,7 +5,7 @@ icon: ShieldBan
 published: true
 ---
 
-Forgust writes one line to its log for each refused sign-in, and ships a [fail2ban](https://github.com/fail2ban/fail2ban) filter and jail that read it. It needs a Forgust later than 0.15.
+Forgust writes one line to its log for each refused sign-in, and ships a [fail2ban](https://github.com/fail2ban/fail2ban) filter and jail that read it. It needs Forgust 0.17 or later.
 
 It is optional. Forgust already limits password guessing by itself, and SSH only takes keys, which can't be guessed. What fail2ban adds is quiet: an address that insists is dropped by the firewall, before it costs a connection.
 
@@ -63,7 +63,7 @@ sudo systemctl restart fail2ban
 sudo fail2ban-client status forgust
 ```
 
-Ten refused sign-ins in ten minutes ban an address for an hour, on every port of the host. To change that, write only what differs in `/etc/fail2ban/jail.d/forgust.local`:
+Ten refused sign-ins in ten minutes ban an address for an hour, on every TCP port of the host. To change that, write only what differs in `/etc/fail2ban/jail.d/forgust.local`:
 
 ```ini title="/etc/fail2ban/jail.d/forgust.local"
 [forgust]
