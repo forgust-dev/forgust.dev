@@ -1,0 +1,114 @@
+---
+title: Python packages
+description: A Python package registry in each project, for uv, twine and pip.
+icon: Package
+published: true
+---
+
+Each project has a registry for its Python packages: wheels and source distributions, published with uv or twine, installed with uv or pip. **Registries > Python** lists them, with the commands to publish and to install.
+
+<Screenshot name="package" alt="A Python package: its README, how to install it, its versions and its files" className="rounded-xl border" />
+
+Its address is the project's, by number or by path (`acme%2Fshop`):
+
+| | |
+| --- | --- |
+| To publish | `https://git.example.com/api/v4/projects/42/packages/pypi` |
+| To install | `https://git.example.com/api/v4/projects/42/packages/pypi/simple/` |
+
+There is no index for a whole group, and none for other languages yet.
+
+## Signing in
+
+Installing takes the Reporter role, or nothing at all for a public project. Publishing takes Developer. Sign in with:
+
+- **Your username and an access token**: `read_package_registry` installs, `write_package_registry` publishes too. `read_api` and `api` do the same.
+- **A machine's own access**, for a server or a build outside Forgust: **Give access** in **Settings > Machine access**, with **Install** or **Publish** ticked on the **Packages** line. It gives the commands to paste.
+- **`gitlab-ci-token` and `$CI_JOB_TOKEN`**, in a CI job.
+
+<Screenshot name="machine-access" alt="Give access: Install ticked on the Packages line, among the boxes for the repository, the registries and the whole project" className="rounded-xl border" />
+
+## Publishing
+
+From your machine, with uv or twine:
+
+```bash
+uv build
+uv publish --publish-url https://git.example.com/api/v4/projects/42/packages/pypi \
+  --username alice --password "$TOKEN"
+```
+
+```bash
+TWINE_USERNAME=alice TWINE_PASSWORD="$TOKEN" twine upload \
+  --repository-url https://git.example.com/api/v4/projects/42/packages/pypi dist/*
+```
+
+### From CI
+
+A job publishes to its own project with its token, when the job's user is a Developer:
+
+```yaml title=".forgust/workflows/publish.yml"
+name: publish
+on: tag
+jobs:
+  publish:
+    image: ghcr.io/astral-sh/uv:python3.13-trixie
+    steps:
+      - run: uv build
+      - run: >-
+          uv publish --publish-url "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/pypi"
+          --username gitlab-ci-token --password "$CI_JOB_TOKEN"
+```
+
+uv doesn't trust an instance whose certificate comes from its own authority. Name that authority on the publish step alone, since `uv build` needs the usual ones for PyPI:
+
+```yaml
+        env: { SSL_CERT_FILE: "${{ env.CI_SERVER_TLS_CA_FILE }}" }
+```
+
+### A file is published once
+
+A published file is never replaced: a change needs a new version. The same file sent again is accepted, so a job can be retried, but other content under the same name is refused, even after the first one was deleted. twine's `--skip-existing` doesn't work here, and isn't needed.
+
+Forgust reads the name and the version in the file itself, and refuses one that says something else than its file name.
+
+## Installing
+
+With uv, name the index after the project. The package is then taken from it alone:
+
+```bash
+export UV_INDEX_ACME_SHOP_USERNAME=alice UV_INDEX_ACME_SHOP_PASSWORD="$TOKEN"
+uv add --index acme-shop=https://git.example.com/api/v4/projects/42/packages/pypi/simple/ shop-client
+```
+
+With pip:
+
+```bash
+pip install --index-url "https://alice:$TOKEN@git.example.com/api/v4/projects/42/packages/pypi/simple/" shop-client
+```
+
+<Callout type="warn" title="pip and packages from PyPI">
+  The index only has the project's packages: it never looks for others on PyPI. If yours depends on some, prefer uv. With `--extra-index-url`, pip may take a package of the same name from PyPI, where anyone can publish one.
+</Callout>
+
+A job of another project installs with its own token, once this project allows it in **Settings > CI/CD > Job token access**.
+
+## Yanking and deleting
+
+- **Yank** a version that is broken: installs stop picking it, but those that ask for exactly this version still get it, with a warning and the reason you gave. Developers can, and can undo it.
+- **Delete** a version, or a package, and it can't be installed any more. The names of its files can't be used again. This is for Maintainers.
+
+An archived project's packages are read-only.
+
+## Storage
+
+Files go to Forgust's [blob storage](/docs/configuration/storage) and count in the project's storage quota: a full quota refuses new ones. [Backups](/docs/deployment/upgrading#before-you-upgrade) don't hold them.
+
+## Settings
+
+The [`[packages]`](/docs/configuration/options#packages) section:
+
+| Key | Default | |
+| --- | --- | --- |
+| `enabled` | `true` | Off, the registry answers 404 |
+| `max_file_bytes` | 3 GiB | Largest file accepted |

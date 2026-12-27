@@ -87,6 +87,28 @@ async function job() {
   return jobs.reduce((a, b) => ((b.duration ?? 0) > (a.duration ?? 0) ? b : a)).id;
 }
 
+/** A merge request old enough to be in production (deploy/seed.py with SEED_HISTORY=1). */
+async function merged() {
+  const mrs = await api(`/projects/${await project()}/merge_requests?state=merged&per_page=100`);
+  const found = mrs.find((m) => m.title === 'Compute the total once');
+  if (!found) throw new Error(`no merge request of the history in ${P}: was it seeded with SEED_HISTORY=1?`);
+  return found.iid;
+}
+
+/** The first container image of the project. */
+async function image() {
+  const { repositories } = await api(`/projects/${await project()}/registry`);
+  if (!repositories.length) throw new Error(`no container image in ${P}: is the instance seeded?`);
+  return repositories[0].id;
+}
+
+/** The first Python package of the project. */
+async function pythonPackage() {
+  const [found] = await api(`/projects/${await project()}/packages`);
+  if (!found) throw new Error(`no package in ${P}: is the instance seeded?`);
+  return found.id;
+}
+
 /** A sign-in provider, which the seeded instance has none of: the page only asks for its name. */
 const withProvider = (page) =>
   page.route('**/api/v1/auth/providers', (route) =>
@@ -113,6 +135,9 @@ const SHOTS = [
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
+  ['workflow-check', `${P}/-/pipelines/lint`],
+  ['registry-image', async () => `${P}/-/container_registry/${await image()}`],
+  ['package', async () => `${P}/-/python_packages/${await pythonPackage()}`],
   // content/docs/configuration
   ['sign-in', 'login', { signedOut: true, before: withProvider }],
   ['admin-settings', 'admin/settings', { asAdmin: true, before: withProvider }],
@@ -128,6 +153,11 @@ const SHOTS = [
   ['notification-settings', 'profile/notifications'],
   ['smart-view', 'acme/platform/marketplace/-/smart_view'],
   ['releases', `${P}/-/releases`],
+  ['commits', `${P}/-/commits/main?view=list`],
+  ['commits-tree', `${P}/-/commits/main?view=tree`],
+  ['merged', async () => `${P}/-/merge_requests/${await merged()}`],
+  // content/docs/security/tokens.mdx
+  ['machine-access', `${P}/-/settings/machine_access?give=pull_packages`],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));

@@ -29,8 +29,14 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
-### From 0.16 to the next version
+### From 0.16 to 0.17
 
+- **Access tokens**: on new ones, `read_repository` and `write_repository` open the code alone. A script that makes a token to push images must ask for `write_registry` too. Tokens already made keep what they open.
+- **CI scripts that call Forgust's API** at `$GITHUB_API_URL` stop working: it is now the address of GitHub's API. Use `$GITHUB_SERVER_URL/api/v1`.
+- **Releases on a protected tag** follow its rule: only those who may create the tag can make, change or delete its release, in a CI job too.
+- **Renovate**: the login that pulls its image is no longer in its jobs. Whoever could change what Renovate runs in a project may have read it, so consider replacing it. If Renovate used it to look up images in that registry, [add the registry](/docs/ci-cd/dependency-updates#private-registries).
+- **Raw files**: `max_raw_bytes` can't go over 256 MiB. LFS files are not concerned.
+- **API**: the tags of an image (`GET .../registry/repositories/{repository_id}/tags`) come by pages of 50, and no longer have `created_at`.
 - **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key).
 - **Rate limits**: `anonymous_heavy_reads_per_minute = 0` is refused at the start. Set at least 1.
 - **Merge trains**: where they are on, the API no longer merges beside the train, and auto-merge is refused.
@@ -59,7 +65,7 @@ This release also fixes [a denial of service](https://github.com/forgust-dev/for
 
 ## Runners
 
-Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile (but 0.16 refuses those of 0.15). A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).
+Upgrade the runners once the server is: it takes runners of its own minor version and of the one before, so they keep taking jobs meanwhile. A runner in a container takes the new image tag (see [Runners](/docs/ci-cd/runners#registering-a-runner)); one installed on a machine without Docker is upgraded from the new release's archive (see [Runners on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself)).
 
 ## Database migrations
 

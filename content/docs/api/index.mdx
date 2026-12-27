@@ -32,7 +32,8 @@ curl -H "Authorization: Bearer fgpat-…" https://forgust.example.com/api/v1/use
 
 ## Lists
 
-Paginated lists take `page`, from 1, and `per_page`: 20 by default, 100 at most. Some, such as branches
+Paginated lists take `page`, from 1, and `per_page`: 20 by default for most, and 100 at most,
+or 1000 for branches and tags without `details`. Some, such as branches
 and releases, also send the total in an `X-Total` header.
 
 ## Errors

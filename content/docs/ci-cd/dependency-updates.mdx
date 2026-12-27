@@ -45,11 +45,11 @@ Renovate reaches the instance's container registry on its own. For another priva
 | Setting | |
 | --- | --- |
 | **Offer dependency updates to projects** | `enabled` |
-| **Renovate image** | `image`: the version Forgust is tested with by default |
+| **Renovate image** | `image`: the version Forgust is tested with by default. **Choose a version** lists those its registry has |
 | **Runner tags** | `tags`: empty, any instance runner taking untagged jobs |
 | **Runs at once** | `max_concurrent`, across the instance: projects that are due wait their turn |
 | **Timeout** | `timeout_secs`, also the run token's lifetime |
-| **Image pull credentials** | For a Renovate image in a private registry |
+| **Image pull credentials** | For a Renovate image in a private registry. Only the runner gets them, not the job: for Renovate to look up images there, add the registry too |
 | **Onboarding config** | `onboarding_config`: the `renovate.json` the onboarding merge request adds |
 | **More variables** | `extra_env`: shown in the job, so no secrets |
-| **github.com token** | `github_com_token`, for changelogs from github.com: a token with no scopes |
+| **github.com token** | `github_com_token`, for changelogs, and to find the tools that update lockfiles: a token with no scopes. Without one, GitHub may limit the runs, and merge requests then come with a lockfile that is not up to date. The page warns when it is missing |

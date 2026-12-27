@@ -54,7 +54,9 @@ jobs:
           sed -i -E "s#(ghcr\.io/forgust-dev/forgust-runner):[0-9]+\.[0-9]+#\1:$minor#g" content/docs/getting-started/first-steps.mdx content/docs/ci-cd/runners.mdx
           # and the runner's archive for a host, by its full version
           sed -i -E -e "s#(releases/download/v)[0-9]+\.[0-9]+\.[0-9]+/forgust-runner-[0-9]+\.[0-9]+\.[0-9]+-#\1$VERSION/forgust-runner-$VERSION-#g" \
-            -e "s#^v=[0-9]+\.[0-9]+\.[0-9]+; #v=$VERSION; #" content/docs/ci-cd/runners.mdx
+            -e "s#^v=[0-9]+\.[0-9]+\.[0-9]+(; |\$)#v=$VERSION\1#" content/docs/ci-cd/runners.mdx
+          # and the Smart View's command
+          sed -i -E "s#(ghcr\.io/forgust-dev/forgust-assay):[0-9]+\.[0-9]+\.[0-9]+#\1:$VERSION#g" content/docs/guides/smart-view.mdx
           if ! grep -q "currentVersion = '$minor';" lib/shared.ts || ! grep -q "Forgust $VERSION, " content/docs/api/index.mdx; then
             echo "::error::the version is no longer where this workflow writes it"
             exit 1

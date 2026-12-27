@@ -137,3 +137,20 @@ openssl rand -base64 32
 ```
 
 A [secret storage](/docs/configuration/secret-storage#the-root-key) can keep it instead, and change it.
+
+### When the key is lost
+
+Look for it in your backups first. If it is gone for good, the secrets it encrypted are too, and have to be entered again:
+
+1. Back up the database, and stop Forgust.
+2. Set `security.secret_key` to a new key, as above.
+3. Run `forgust admin forget-secrets`:
+
+   ```bash
+   docker compose run --rm forgust admin forget-secrets
+   ```
+
+   It lists what the new key can't open, and asks before it takes it away. Note the list.
+4. Start Forgust, and enter those secrets again.
+
+People who had two-factor codes sign in with their password, and set them up again. Webhooks and pipeline schedules that lost a secret are off until someone gives them another.
