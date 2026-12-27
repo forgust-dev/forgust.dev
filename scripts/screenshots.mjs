@@ -11,14 +11,19 @@ import { createRequire } from 'node:module';
 
 const deps = createRequire('/tmp/deps/');
 const { chromium } = deps('playwright');
+const { afternoon } = await import('./afternoon.mjs');
 const sharp = deps('sharp');
 
 const [base, login, password, ...only] = process.argv.slice(2);
 const out = '/out';
 const P = 'acme/shop';
+/** The project of scripts/app-demo/seed-tree.py, whose commits make a tree. */
+const TREE = 'acme/checkout';
 
 const browser = await chromium.launch();
-const options = { baseURL: base, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
+// the commit tree tells today and yesterday apart: a day with most of it behind
+const { id: timezoneId } = afternoon(new Date());
+const options = { baseURL: base, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, timezoneId };
 const context = await browser.newContext(options);
 // for the pages of someone signed out
 const anonymous = await browser.newContext(options);
@@ -115,8 +120,43 @@ const withProvider = (page) =>
     route.fulfill({ json: [{ name: 'company', display_name: 'Company SSO' }] }),
   );
 
-// name, path (or what finds it), signed out, as the administrator, the folded part to open, what to do before the page
-// loads: the landing page's (app/(home)/page.tsx) and the docs' (<Screenshot name=...> in content/docs)
+/** An account with its second factors: the app and a security key are on, as on an instance served over https. */
+const withKeys = async (page) => {
+  const at = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const key = (id, kind, name, added, used) => ({ id, kind, name, created_at: at(added), last_used_at: at(used) });
+  // a browser has none of this on plain http, as the seeded instance is
+  await page.addInitScript(() => {
+    window.PublicKeyCredential ??= class {};
+    if (!navigator.credentials) Object.defineProperty(navigator, 'credentials', { value: {} });
+  });
+  await page.route(/\/api\/v1\/(session|user)$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"(two_factor_enabled|totp_enabled)":false/g, '"$1":true');
+    await route.fulfill({ response, body });
+  });
+  await page.route('**/api/v1/user/webauthn', (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        credentials: [key(1, 'security_key', 'YubiKey 5C', 40, 2), key(2, 'passkey', 'Laptop', 12, 0.1)],
+      },
+    }),
+  );
+  await page.route('**/api/v1/user/two_factor/recovery_codes', (route) => route.fulfill({ json: { remaining: 9 } }));
+};
+
+/** The instance's address on the page, as people have one: the seeded instance's is this machine's. */
+const publicAddress = (page) =>
+  page.evaluate(() => {
+    const as = (text) => text.replaceAll(location.origin, 'https://git.example.com');
+    for (const input of document.querySelectorAll('input')) input.value = as(input.value);
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) texts.currentNode.data = as(texts.currentNode.data);
+  });
+
+// The landing page's shots (app/(home)/page.tsx) and the docs' (<Screenshot name=...> in content/docs): name, path (or
+// what finds it), then `signedOut`, `asAdmin` (as the administrator), `open` (the folded part to open), `click` (the
+// button to click), `before` and `after` (what to do before the page loads, and once it shows)
 const SHOTS = [
   ['code', P],
   ['merge-request', async () => `${P}/-/merge_requests/${await mergeRequest()}`],
@@ -153,10 +193,19 @@ const SHOTS = [
   ['notification-settings', 'profile/notifications'],
   ['smart-view', 'acme/platform/marketplace/-/smart_view'],
   ['releases', `${P}/-/releases`],
-  ['commits', `${P}/-/commits/main?view=list`],
-  ['commits-tree', `${P}/-/commits/main?view=tree`],
-  ['compare', `${P}/-/compare/v1.0.0...main`],
+  ['commits', `${TREE}/-/commits/main?view=list`],
+  ['commits-tree', `${TREE}/-/commits/main?view=tree`],
+  ['compare', `${TREE}/-/compare/v1.4.0...main`],
   ['merged', async () => `${P}/-/merge_requests/${await merged()}`],
+  // content/docs/integrations/importing.mdx
+  ['import', 'import'],
+  // content/docs/integrations
+  ['webhooks', `${P}/-/settings/integrations`, { asAdmin: true, click: 'Add a webhook' }],
+  ['assistants', 'profile/assistants', { after: publicAddress }],
+  // content/docs/security
+  ['two-factor', 'profile/security', { before: withKeys }],
+  ['access-token', 'profile/tokens', { click: 'Create a token' }],
+  ['audit-log', 'admin/audit', { asAdmin: true }],
   // content/docs/ci-cd/packages.mdx, content/docs/security/tokens.mdx
   ['machine-access', `${P}/-/settings/machine_access?give=pull_packages`],
 ];
@@ -167,7 +216,7 @@ if (unknown.length) throw new Error(`no such shot: ${unknown.join(', ')}`);
 const wanted = SHOTS.filter(([name]) => !only.length || only.includes(name));
 if (wanted.some(([, , { asAdmin } = {}]) => asAdmin)) await signIn(admin, 'root');
 
-for (const [name, where, { signedOut = false, asAdmin = false, open, before } = {}] of wanted) {
+for (const [name, where, { signedOut = false, asAdmin = false, open, click, after, before } = {}] of wanted) {
   const path = typeof where === 'function' ? await where() : where;
   for (const scheme of ['light', 'dark']) {
     const page = await (signedOut ? anonymous : asAdmin ? admin : context).newPage();
@@ -177,7 +226,10 @@ for (const [name, where, { signedOut = false, asAdmin = false, open, before } = 
     await page.waitForLoadState('networkidle');
     // a folded part of the page the shot is for
     if (open) await page.locator('summary', { hasText: open }).first().click();
+    // a window the shot is for
+    if (click) await page.getByRole('button', { name: click }).first().click();
     await page.evaluate(() => document.fonts.ready);
+    if (after) await after(page);
     const png = await page.screenshot({ animations: 'disabled' });
     await page.close();
     await sharp(png).webp({ lossless: true, effort: 6 }).toFile(`${out}/${name}-${scheme}.webp`);

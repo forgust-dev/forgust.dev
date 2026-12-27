@@ -2,28 +2,94 @@
 title: REST API
 description: Forgust's API and its GitLab-compatible /api/v4 subset.
 icon: Braces
+published: true
 ---
 
-Script Forgust over HTTP.
+Forgust answers two APIs, with the same tokens and the same rights:
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+| | For | Described in |
+| --- | --- | --- |
+| `/api/v1` | Your scripts. The web app uses it too, so it does everything the pages do | The [API reference](/api-reference) |
+| `/api/v4` | Tools made for GitLab, such as `glab` and Renovate | [Below](#the-gitlab-compatible-api) |
 
-## Authentication
+## A first request
 
-Tokens and headers.
+Make a [token](/docs/security/tokens#personal-access-tokens) with `read_api`, or `api` to change things too, and send it in a header:
 
-## The GitLab-compatible API
+```bash
+curl -H "PRIVATE-TOKEN: $TOKEN" https://git.example.com/api/v1/projects/acme%2Fshop
+```
 
-The `/api/v4` subset; Renovate and `glab` work.
+`Authorization: Bearer` works as well. A project is named by its number, or by its path with `/` written `%2F`.
 
-## Using glab
+To write, send JSON:
 
-Configuring the GitLab CLI for Forgust.
+```bash
+curl -H "PRIVATE-TOKEN: $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title": "Broken link on the home page"}' \
+  https://git.example.com/api/v1/projects/acme%2Fshop/issues
+```
+
+Public projects can be read without a token. For a script that runs on a server, give it [its own access](/docs/security/tokens#machine-access) instead of yours. In a CI job, `CI_JOB_TOKEN` opens [a few routes](/docs/ci-cd/variables-and-secrets#the-job-token).
+
+A few things ask for a signed-in browser and refuse every token: making tokens and keys, and changing a password or a second factor. A leaked token can't give itself a longer life.
+
+## Pages and errors
+
+Lists take `page` and `per_page`, 20 by default and 100 at most.
+
+An error has a status, a code for your script and a message for you:
+
+```json
+{ "error": "forbidden", "message": "token scope does not allow this request" }
+```
+
+| Status | Usually means |
+| --- | --- |
+| `401` | No token, or one that no longer works: the message says `token expired` or `token revoked` |
+| `403` | The token's scopes or your role don't allow it, or the organization [requires two-factor](/docs/security/two-factor#requiring-it) |
+| `404` | It doesn't exist, or you can't see it: Forgust doesn't say which |
+| `409` | It already exists, or something changed in between |
+| `429` | [Too many requests](#limits) |
 
 ## The OpenAPI document
 
-`forgust openapi`. Every operation of the document is in the [API reference](/api-reference).
+Your instance serves its own at `/api/v1/openapi.json`, for its exact version. Use it to generate a client, or to explore the API in a tool such as Bruno or Postman. `forgust openapi` prints the same.
 
-## Rate limits
+Forgust is before 1.0: read the [release notes](/changelog) before you upgrade if your scripts depend on the API.
+
+## The GitLab-compatible API
+
+`/api/v4` answers as GitLab does for projects, files, branches, commits, tags, issues, merge requests, pipelines, releases, labels, milestones, packages and the container registry. It is a part of GitLab's API, not all of it: a route that isn't there answers `404`. Lists give the next page in the `Link` and `X-Next-Page` headers.
+
+You don't need it for Renovate: Forgust [runs it for you](/docs/ci-cd/dependency-updates).
+
+### Using glab
+
+[`glab`](https://docs.gitlab.com/cli/), GitLab's command line, works for everyday tasks. Sign in with a token that has the `api` scope:
+
+```bash
+echo "$TOKEN" | glab auth login --hostname git.example.com --stdin
+```
+
+Then, in a clone of a project:
+
+```bash
+glab issue list
+glab mr create --fill
+glab mr merge 12
+glab ci status
+glab release create v1.2.0 --notes "What changed"
+```
+
+These don't work with Forgust 0.17: `glab mr diff`, `glab mr rebase`, `glab ci run`, `glab ci retry`, and the `variable`, `schedule`, `ssh-key` and `token` commands. `glab ci lint` looks for a `.gitlab-ci.yml`: check a [workflow](/docs/ci-cd/workflows) with `/api/v1/projects/{id}/workflow_lint` instead.
+
+## Limits
+
+Signed-in requests have no general limit. These do:
+
+- **Without a token**, 60 blames, histories and archives a minute from one address.
+- **Files uploaded**, 60 an hour for each person.
+- **The [MCP server](/docs/integrations/mcp)**, 120 calls a minute for each token.
+
+An administrator sets the first two in [`[limits]`](/docs/configuration/options#limits).

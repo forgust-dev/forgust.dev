@@ -1,28 +1,65 @@
 ---
 title: Tokens
-description: Personal, project and deploy tokens.
+description: Personal tokens, and access for servers and scripts.
 icon: KeyRound
+published: true
 ---
 
-Tokens let scripts, tools and deployments act on Forgust.
+A token stands in for a password, with fewer rights and an end date. Which one to use depends on who it is for:
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+| For | Use |
+| --- | --- |
+| Yourself: Git over HTTPS, a script, a command-line tool | A [personal access token](#personal-access-tokens) |
+| A server, a deployment, a bot: whatever has to outlive your account | [Machine access](#machine-access) |
+| A CI job | Nothing to make: each job has [its own token](/docs/ci-cd/variables-and-secrets#the-job-token) |
+| An AI assistant | Sign in from the assistant: see [MCP server](/docs/integrations/mcp) |
 
 ## Personal access tokens
 
-**Your settings > Access tokens** makes tokens that act as you, within their scopes and until the day you choose. A token is shown once.
+**Create a token**, in **Your settings > Access tokens**, makes one that acts as you. It never does more than you can, nor more than its scopes say.
+
+<Screenshot name="access-token" alt="Create a token: a name, an expiry date and the scopes" className="rounded-xl border" />
 
 | Scope | Opens |
 | --- | --- |
-| `api`, `read_api` | Everything you can do, or read, through the API; the code, the images and the packages too |
+| `api` | Everything you can do: the API, the code, the images and the packages |
+| `read_api` | The same, to read only |
 | `read_repository`, `write_repository` | The code, to clone, or to push too |
 | `read_registry`, `write_registry` | Container images and Helm charts, to pull, or to push too |
 | `read_package_registry`, `write_package_registry` | [Packages](/docs/ci-cd/packages), to install, or to publish too |
-| `mcp` | What an AI assistant reads |
+| `mcp` | What an [AI assistant](/docs/integrations/mcp) reads |
+| `admin_mode` | An administrator's powers, for administrators only. Without it, their token has the rights of an ordinary member |
 
-Tokens made before 0.17 keep what they opened then: those for the code also open the images.
+`read_user` is there for tools that insist on it. It opens nothing by itself.
+
+A token is shown once. The expiry date is optional: without one, the token works until you revoke it. With email set up, confirm your address before you make one. Tokens made before 0.17 keep what they opened then: those for the code also open the images.
+
+### Using a token
+
+It goes where a password would. Both of these ask for one:
+
+```bash
+git clone https://alice@git.example.com/acme/shop.git
+docker login git.example.com -u alice
+```
+
+In the [API](/docs/integrations/api), it goes in a header:
+
+```bash
+curl -H "PRIVATE-TOKEN: $TOKEN" https://git.example.com/api/v1/user/projects
+```
+
+A script can ask about its own token, whatever the scopes, and warn before the end:
+
+```bash
+curl -H "PRIVATE-TOKEN: $TOKEN" https://git.example.com/api/v1/user/tokens/self
+```
+
+### Revoking a token
+
+**Revoke** stops it at once. From then on, whatever still uses it is told `token revoked`, and the [audit log](/docs/security#the-audit-log) keeps the address it came from: a way to see if a token leaked. A revoked token moves to the archive after 7 days, an expired one after 45.
+
+Changing your password does not revoke your tokens. An administrator can revoke all of someone's in **Admin > Users**.
 
 ## Machine access
 
@@ -60,3 +97,18 @@ A deploy key has no secret on Forgust's side: add the new key, then revoke the o
 ### Revoking
 
 **Revoke** stops an access at once, both its secrets if it was just rotated.
+
+## If a token leaks
+
+1. **Revoke it**, or **Rotate** a machine's and choose to stop the old secret at once. Taking it out of the repository is not enough: it stays in the history.
+2. **Look at what it did**, in the [audit log](/docs/security#the-audit-log).
+3. **Turn on [secret scanning](/docs/security/scanners)** to be told of the next one.
+
+Forgust's secrets start with a prefix, which helps to search for them:
+
+| Prefix | Is |
+| --- | --- |
+| `fgpat-` | A personal access token, or a project's or group's |
+| `fgdt-` | A deploy token |
+| `fgcbt-` | A CI job's token, which ends with the job |
+| `fgrt-` | A runner's registration token |

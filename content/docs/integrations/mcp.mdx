@@ -2,30 +2,104 @@
 title: MCP server
 description: Let AI assistants read and act on Forgust over MCP, with OAuth sign-in.
 icon: Bot
+published: true
 ---
 
-Forgust includes a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI assistants can work with your projects with the permissions of the person who signs in.
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Forgust includes a [Model Context Protocol](https://modelcontextprotocol.io) server. An assistant such as Claude Code can then read your issues, review a merge request or find out why a pipeline failed, with your rights and never more. There is nothing to install.
 
 ## Connecting an assistant
 
-The server URL and OAuth sign-in.
+Its address is `https://git.example.com/api/v4/mcp`. **Your settings > AI assistants** gives the command or the configuration for yours, with the address filled in:
 
-**Your settings > AI assistants** gives the command or the config file for Claude Code, OpenCode, Codex CLI, VS Code (Copilot), Gemini CLI and Zed, signing in through the browser or with a token. Under it, each assistant connected: whether it may change things, its last calls (the tool, the project and what it was about, never the arguments), and a page with its calls of the last 7 days. Disconnecting one revokes its token.
+<Screenshot name="assistants" alt="Connect an assistant: its name, how it signs in, and the command to run" className="rounded-xl border" />
 
-## Available tools
+For instance:
 
-What an assistant can read and do.
+<Tabs items={['Claude Code', 'Codex CLI', 'OpenCode']}>
+  <Tab value="Claude Code">
+    ```bash
+    claude mcp add --transport http forgust https://git.example.com/api/v4/mcp
+    ```
 
-## Permissions
+    Then run `/mcp` in Claude Code, and choose `forgust` to sign in.
+  </Tab>
+  <Tab value="Codex CLI">
+    ```bash
+    codex mcp add forgust --url https://git.example.com/api/v4/mcp
+    codex mcp login forgust
+    ```
+  </Tab>
+  <Tab value="OpenCode">
+    ```bash
+    opencode mcp add forgust --url https://git.example.com/api/v4/mcp
+    opencode mcp auth forgust
+    ```
+  </Tab>
+</Tabs>
 
-An assistant acts as you, never more.
+The page also covers VS Code (Copilot), Gemini CLI and Zed. Any other assistant that supports remote MCP servers over HTTP connects with the address alone.
 
-Code mode's `search_api` and `execute_api` are listed only to a token that can call the API: an access
-token with `read_api` or `api`, or an OAuth client. A client signed in with OAuth reads through the API
-and, once you let it make changes, changes issues, merge requests and their reviews, commits, branches and
-tags, pipelines and jobs, releases, labels and milestones, and your to-dos: never settings, members or
-credentials. A client connected before Forgust 0.13.1 connects again to get code mode.
+Your browser opens on Forgust and asks what you allow. The assistant only reads, unless you tick **Also let it make changes as you**. The name on that page is the one the application gives itself: continue only if you started this.
+
+### With a token
+
+Where no browser can open, such as on a server, make a [token](/docs/security/tokens#personal-access-tokens) and choose **With a token** on the same page:
+
+| Scope | The assistant |
+| --- | --- |
+| `mcp` | Reads |
+| `read_api` | Reads, and can use [code mode](#code-mode) |
+| `api` | Reads and changes things |
+
+To give an assistant one project rather than all of yours, use a token from the project's [machine access](/docs/security/tokens#machine-access), with **Whole project**.
+
+## What it can do
+
+| | Read | Change, if you allow it |
+| --- | --- | --- |
+| **Code** | Files, commits, blame, comparisons, search, definitions and references | Create a branch, commit files |
+| **Issues** | Lists, one issue, its comments, labels, milestones | Create, edit, close, comment |
+| **Merge requests** | Description, diff, discussions, approvals, what blocks the merge | Open, edit, review, comment on a line, apply a suggestion, rebase, merge |
+| **CI/CD** | Pipelines, jobs and their logs, failed tests, artifacts, environments | Run, retry, cancel, start a manual job |
+| **Security** | Findings | Dismiss, reopen |
+| **Releases** | Releases and tags | Create |
+| **Your work** | What waits for you, across projects | Mark a to-do done |
+
+It also reads the [Smart View](/docs/guides/smart-view), to know a project's main parts before it opens files.
+
+Three prompts come with it: review a merge request, explain why a pipeline failed, and triage an issue.
+
+## What it can't do
+
+- **More than you.** Protected branches, approvals and push rules apply to it as they do to you.
+- **Settings, members and credentials**, when it signed in through the browser.
+- **Use an administrator's powers.** An administrator's assistant has the rights of an ordinary member, unless they give it a token with `admin_mode`.
+
+<Callout type="warn" title="What it reads can try to steer it">
+  Anyone who can open an issue or write a comment can put instructions in it, meant for assistants. Forgust marks these texts as data, but the assistant decides. Allow changes only to one that asks you before it acts.
+</Callout>
+
+## Following and stopping it
+
+**Your settings > AI assistants** lists the assistants connected to your account, whether each may change things, and its calls of the last 7 days: the tool, the project and what it was about, never what was read or written. Changes are in the [audit log](/docs/security#the-audit-log) too.
+
+**Disconnect** stops one at once. One that signed in through the browser and is not used for 30 days has to sign in again.
+
+## For administrators
+
+**Admin > Settings > MCP server** has two switches:
+
+- **Let AI assistants connect** is on by default. Off, every assistant is refused.
+- **Code mode** is off by default.
+
+### Code mode
+
+An assistant that has to read a hundred issues makes a hundred calls. With code mode, it writes a short script instead, which Forgust runs, and gets only the result. Two tools are added: `search_api`, to find a route of the [API](/docs/integrations/api), and `execute_api`, to call it.
+
+The script runs on your server in a sandbox, without files, network or programs. It can only call Forgust's API, as the person, for 30 seconds, 50 calls and 64 MB of memory at most. Signed in through the browser, it has the limits [above](#what-it-cant-do).
+
+It needs an assistant signed in through the browser, or a token with `read_api` or `api`. With `/api/v4/mcp?tools=code`, only these two tools are listed.
+
+### Limits
+
+Each token can make 120 calls a minute, those of scripts included.

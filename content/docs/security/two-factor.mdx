@@ -2,30 +2,76 @@
 title: Two-factor and passkeys
 description: Authenticator apps, security keys, passkeys and recovery codes.
 icon: FingerprintPattern
+published: true
 ---
 
-Protect accounts beyond a password.
+A stolen password is enough to get into an account that has nothing else. Everything here is in **Your settings > Password & 2FA**.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="two-factor" alt="Password and 2FA: the authenticator app, a security key and the recovery codes" className="rounded-xl border" />
 
-## Authenticator apps
+| | At sign-in | Counts as two-factor |
+| --- | --- | --- |
+| **Authenticator app** | Password, then a 6-digit code | Yes |
+| **Security key** | Password, then a touch of the key | Yes |
+| **Passkey** | The passkey alone, with your fingerprint, face or PIN | No: the password alone still works beside it |
 
-TOTP.
+An account can have all three. For the safest one, add two security keys, or a key and an app, so that losing one is not a problem.
+
+## Authenticator app
+
+1. Click **Set up an authenticator app**, and enter your password.
+2. Scan the QR code with any app: 1Password, Bitwarden, Google Authenticator, Aegis...
+3. Type the code it shows, then save the [recovery codes](#recovery-codes).
+
+If a code is refused, check the clock of your phone: codes last 30 seconds. Each one works once, so wait for the next to sign in again right away.
 
 ## Security keys and passkeys
 
-WebAuthn, and why they need https.
+**Add a security key** and **Add a passkey** ask for a name, to tell them apart, and for your password. Your browser does the rest. With email set up, Forgust writes to you each time one is added or removed.
+
+A security key only has to be touched. A passkey has to check that it is you, which is why no second step follows it. It stays on your device or in your password manager.
+
+They need Forgust on an address in `https://` with a host name, not an IP address. Otherwise the page says so, and [Authentication](/docs/configuration/authentication#passkeys) tells the administrator what to change.
+
+If your instance signs people in [through a provider alone](/docs/configuration/authentication#providers-alone), passkeys are off. Second factors still work: they are asked for after the provider.
+
+## What changes once it is on
+
+- **Git over HTTPS and `docker login`** no longer take your password: use an [access token](/docs/security/tokens#personal-access-tokens) in its place. Git says so when it refuses.
+- **SSH keys and tokens you already have** keep working.
+- **Five wrong answers in 10 minutes**, whatever the factor, and Forgust asks you to wait.
 
 ## Recovery codes
 
-Keeping them, using them.
+The first app or security key comes with 10 codes. Each one replaces the second factor once. They are shown a single time: keep them somewhere else than on your phone, and not with your password.
+
+To use one, choose **Use a recovery code** at the second step. With email set up, Forgust writes to you: if it wasn't you, change your password and make new codes.
+
+**New recovery codes** replaces them all. The page tells you how many are left.
 
 ## Lost access
 
-An administrator resets two-factor.
+Without the app, the key or any code, ask an administrator. In **Admin > Users**, **Reset two-factor authentication** removes the app, the security keys, the passkeys and the recovery codes, and signs the person out everywhere. They sign in with their password, and set it up again. Their access tokens and SSH keys stay.
 
-## Changing the instance's host
+<Callout type="warn" title="Check who is asking">
+  A reset leaves the password as the only protection. Make sure of the person by another way than the email address of the account.
+</Callout>
 
-Keys stop working: what people do next.
+If the only administrator is locked out, make another one on the server, and use it to reset the first:
+
+```bash
+docker compose exec forgust forgust admin create-user --admin \
+  --username rescue --email rescue@example.com --password 'a long password'
+```
+
+## Requiring it
+
+An Owner turns on **Two-factor authentication** in **Settings > Organization** of a top-level group. Members who don't have it lose access to everything under it, with their tokens and SSH keys too, until they set it up. A passkey is not enough.
+
+Two kinds of accounts are exempt: administrators, and the bots behind [machine access](/docs/security/tokens#machine-access). Ask your administrators to turn it on by themselves: **Admin > Users** has a **Without 2FA** filter.
+
+## Changing the instance's address
+
+Security keys and passkeys belong to the host name they were made on. When the host in [`external_url`](/docs/configuration/server#changing-the-address) changes, they all stop working, for good.
+
+Before you move, ask people who only have a security key to add an authenticator app, or to make sure they have recovery codes. After it, they add their keys again. For whoever is locked out, reset two-factor as above.
