@@ -155,6 +155,7 @@ const SHOTS = [
   ['releases', `${P}/-/releases`],
   ['commits', `${P}/-/commits/main?view=list`],
   ['commits-tree', `${P}/-/commits/main?view=tree`],
+  ['compare', `${P}/-/compare/v1.0.0...main`],
   ['merged', async () => `${P}/-/merge_requests/${await merged()}`],
   // content/docs/security/tokens.mdx
   ['machine-access', `${P}/-/settings/machine_access?give=pull_packages`],
