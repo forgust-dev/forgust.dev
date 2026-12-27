@@ -7,6 +7,8 @@ published: true
 
 The Smart View maps a project's code into blocks: what can be built, run or deployed apart (a package, an image, a service, a database's schema, a chart, infrastructure code, the CI, the docs), the links between them, and the people who know them. It reads manifests and the names of files, so it works on any repository, whatever its languages. The server makes the maps itself, in a process of its own: nothing leaves the instance, and no runner is needed.
 
+<Screenshot name="smart-view" alt="The Smart View of a project: its main parts, what each needs, one whose test fails and who to ask" className="rounded-xl border" />
+
 ## Turning it on
 
 A Maintainer turns it on in the project's **Settings > Automation > Smart View**, or with **Turn on the Smart View** on its empty page. The server then maps each new commit of the default branch and of the open merge requests, usually in a few seconds, and keeps the latest map of each. Turned off, the project's maps are removed; turned on again, the default branch is mapped anew.
@@ -17,20 +19,24 @@ An administrator can turn it off for the whole instance, and bound the time and 
 
 The project's **Smart View** opens on its main parts: a card for each of the biggest parts of the code, by its files, at most eight (nine when there are nine), an arrow to what each needs, what the code runs with (databases, caches, queues from its Compose files) under them, and what it is deployed with after. Tests, examples, docs, tools and code copied from elsewhere stand aside. A project with one part shows it as one large card.
 
-**All** shows every block of the map instead, by kind: services, images, infrastructure, code, schemas. **Find a part** (or **Find a block**) picks one by its name; Enter goes to the next.
+**All** shows every block of the map instead, from left to right: what runs, what it is built from, the code, its data. Blocks without a link are under them; on a narrow screen, it is a list by kind. **Find a part** (or **Find a block**) picks one by its name; Enter goes to the next.
 
-A block chosen shows its details: its languages, its links, the CI jobs that run for it, its test coverage, its tests, its open security findings, and the people who know it. Who knows a block: those who changed it in the last year of history (`.mailmap` applied, bots left out), its `CODEOWNERS` owners, and the referents `assay.toml` names (below).
+A block chosen shows its details: its languages, its links, the CI jobs that run for it, its test coverage, its tests, its open security findings (for Developers and above), and the people who know it. **If it changes** says what depends on it, and **Light them up** shows those on the map. Who knows a block: those who changed it, or reviewed its merge requests, in the last year (`.mailmap` applied, bots left out), its `CODEOWNERS` owners, and the referents `assay.toml` names (below).
+
+**Known by one person**, above the map, lists the parts that only one person knows, so that somebody else learns them: **Open an issue** to share one, or **I know it** when the map is wrong.
+
+When the default branch's map changed since your last visit, a line above it says so, and **Show them** marks what changed.
 
 ## What is broken now, and who to ask
 
-A block is broken when the last run of a job failed with tests in its files failing, or when a job that runs for it alone failed. A job of several blocks that fails, with no failing test to tell which, breaks none of them. A block stays broken until a job run again on its branch says otherwise. Each place says it in the same words, with who to ask:
+A block is broken when the last run of a job failed with tests in its files failing, or when a job that runs for it alone failed. A job of several blocks that fails, with no failing test to tell which, breaks none of them, and neither does a job that is allowed to fail. A block stays broken until a job run again on its branch says otherwise, or until the workflow no longer has the job. Each place says it in the same words, with who to ask:
 
-- **The map**: its card is red, and in view when the page opens (first, on a phone).
+- **The map**: its card is red, and in view when the page opens (first, on a phone). The blocks that need it say they wait on it, and **Ask** opens an issue already filled in.
 - **The pipeline and the job** that broke it.
-- **The project's Overview**, in **Where it is**, under the default branch's pipeline: three people to ask at most, the others counted.
+- **The project's Overview**, in **Where it is**, under the default branch's pipeline: three broken parts at most, each with who to ask, the others counted.
 - **Home**, before everything else, for whoever knows the part: those broken within the last week and still broken, the last to break first, five at most.
 
-A block that an open merge request may break is amber on the map (**May break**, by whose change), its details naming each merge request and leading to its map, until somebody who knows the block approves.
+A block that an open merge request may break is amber on the map (**May break**, by whose change): the merge request takes something away from an API the block uses, and doesn't change the block. Its details name each merge request and lead to its map, until somebody who knows the block approves.
 
 ## On the Overview
 
@@ -38,10 +44,10 @@ When the Smart View has two or more main parts, the code card of the project's O
 
 ## In a line, where it helps
 
-- **A folder**, in Files: beside it, which part of the project it is: its block's name, what fails in it, who to ask, what it needs and what uses it. A folder that is no part, or holds several, shows nothing.
+- **A folder**, in Files: beside it, which part of the project it is: its block's name, what fails in it, who to ask, what it needs and what uses it. A folder inside a part says which one it is a part of. A folder that is no part shows nothing.
 - **A security finding** ends with the block its file is in.
 - **The list of merge requests**: for each open one, what it changes most, what it may break, what it takes away and what it brings.
-- **A merge request's diff**: under the first line the change removes from a file that other blocks use, which of those blocks use it, and who knows them.
+- **A merge request's diff**: when the change removes lines from an API description that other blocks use (OpenAPI, Protocol Buffers, GraphQL), which blocks use it, and who knows them, under the lines removed.
 
 ## Merge requests
 
@@ -49,11 +55,13 @@ A merge request's own map draws what it changes: the blocks it adds, removes and
 
 ## History
 
-**N changes since …**, above the map, shows the map as it was after each commit of the default branch that changed it: what the commit brought in green, what it took away in red and dashed, said in words above it. A block chosen there keeps its panel beside the map with its history alone, a whole sentence for each thing a commit did to it, then **See the map on …** to go to that day, until **Back to now**. On a phone, the history is the words alone, without the map.
+**History**, above the map, shows the map as it was after each commit of the default branch that changed it: what the commit brought in green, what it took away in red and dashed, said in words above it. A block chosen there keeps its panel beside the map with its history alone, a whole sentence for each thing a commit did to it, then **See the map on …** to go to that day, until **Back to now**. **Play the history** runs through it all, with the releases marked. On a phone, the history is the words alone, without the map.
 
 ## Correcting the map: `assay.toml`
 
-The Smart View's engine is [assay](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-assay), which also runs as a command and as an image in any CI. Where it guesses wrong, an `assay.toml` at the top of the repository corrects it, and declares what no file tells. Blocks are named by their ids; an unknown key is an error.
+The Smart View's engine is [assay](https://github.com/forgust-dev/forgust/tree/main/crates/forgust-assay), which also runs as a command and as an image in any CI. Where it guesses wrong, an `assay.toml` at the top of the repository corrects it, and declares what no file tells.
+
+You don't have to write it by hand: **Correct the map**, in a block's details, has **Rename or describe**, **Merge into…**, **Not a block** and **I know it**. Each opens the file in the editor with the change made, to commit. This needs the right to push.
 
 ```toml title="assay.toml"
 version = 1
@@ -88,3 +96,38 @@ remove = true
 exclude = ["someone@example.com"]
 days = 180
 ```
+
+Blocks are named by their ids. Keys under `[blocks.<id>]`:
+
+| Key | |
+| --- | --- |
+| `name`, `description` | What the map shows |
+| `kind` | What it is, when the map is wrong |
+| `role` | `web`, `api`, `cli`, `library`, `database`, `cache`, `queue`, `search`, `storage` or `mail` |
+| `paths` | Its files. A block that was not found is created with them |
+| `referents` | Who to ask: `@user` or an email address |
+| `jobs` | The CI jobs that run for it; `*` matches anything |
+| `merge_into` | The block it is a part of |
+| `ignore` | `true`: not a block, its files go to the one around it |
+
+- **`exclude`** leaves files out, with the patterns of a `.gitignore`.
+- **`[[links]]`** adds a link, or takes one away with `remove = true`. Its `kind` is `uses`, `builds`, `runs`, `depends_on`, `connects` or `calls`; without a `kind`, `remove` takes them all.
+- **`[people]`**: `days` is how far back to look (365), `exclude` who to leave out. **Leave me out**, in a block's details, adds you there.
+
+An unknown key or a mistake in the file is an error, shown in place of the map. A merge request that would cause one says **Breaks the Smart View**.
+
+## Outside Forgust
+
+The `assay` command makes the same map of any Git repository. Its image runs without anything to install:
+
+```bash
+docker run --rm -v "$PWD:/repo:ro" ghcr.io/forgust-dev/forgust-assay:0.16.0
+```
+
+It prints the map as text. The command has three forms:
+
+- **`assay view`** writes the map as one HTML file, `<repository>.assay.html`, to open in a browser.
+- **`assay map`** prints it as JSON, or as text with `--text`.
+- **`assay history`** prints what each commit changed in it.
+
+In a CI job, check out the whole history (`checkout: { depth: 0 }`), or the map doesn't know who to ask.

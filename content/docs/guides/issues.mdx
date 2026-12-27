@@ -2,40 +2,89 @@
 title: Issues
 description: Plan work with issues, labels, milestones and templates.
 icon: CircleDot
+published: true
 ---
 
-Issues track the work around the code.
+Issues track the work around the code: bugs, ideas, tasks. Each has a number in its project, such as `#12`.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="issue" alt="An issue: its description, its activity, and its assignees, labels and milestone at the side" className="rounded-xl border" />
 
 ## Creating issues
 
-Templates, assignees, due dates.
+**New issue**, on the project's **Issues** page, is for anyone with an account who sees the project. A title is enough. Developers and above can also set its labels and its milestone.
+
+- **Assignees** are the people who work on it, 20 at most. They must be Reporters or above.
+- **Due date** shows on the issue and in the list.
+- **Files** are added by dropping or pasting them in the text.
+
+The author, and Developers and above, can edit an issue, close it and reopen it. An issue can't be deleted or moved to another project.
+
+### Templates
+
+A project can offer descriptions to start from. They are Markdown files on the default branch, in `.gitlab/issue_templates/` or `.github/ISSUE_TEMPLATE/`:
+
+```md title=".gitlab/issue_templates/Bug.md"
+## What happened
+
+## What should have happened
+
+## Version
+```
+
+**Description template** then lists them by name. The one named `Default.md` is filled in by itself. GitHub's form templates (`.yml`) are not read.
 
 ## Labels and milestones
 
-Organising and planning.
+Both belong to a project, are managed by Developers and above, and are shared with merge requests.
+
+- **Labels** sort issues. A name with `::`, such as `priority::high`, shows in two parts. That is only how it looks: an issue can have two labels that start the same.
+- **Milestones** gather issues and merge requests for a version or a date. One that is due within 14 days, or late, shows in the project's menu.
+
+The list filters by label, by milestone and by the words of the title.
 
 ## Confidential issues
 
-Only Reporters and up, the author and the assignees see them.
+**Confidential** hides an issue, for a security problem for instance. Only Reporters and above, its author and its assignees see it. For the others it doesn't exist, and a reference to it stays plain text.
+
+Anyone can create one, so people from outside can report a problem without telling everybody.
 
 ## Internal notes
 
-Comments only Reporters and up see, on issues and merge requests.
+**Internal comment** makes a comment that only Reporters and above see, on issues and merge requests. The author of the issue doesn't see it, unless they have that role. A comment can't be made internal, or public, afterwards.
 
 ## Replies
 
-A comment takes replies, which stay under it. A reply is as internal as the comment it answers, and
-deleting that comment deletes its replies. The activity shows everything, the comments alone or the
-history alone.
+A comment takes replies, which stay under it. A reply is as internal as the comment it answers, and deleting that comment deletes its replies. The activity shows **All**, the **Comments** alone or the **History** alone.
 
 ## References and mentions
 
-`#12`, `!45`, `@user`.
+| In a text | Links to |
+| --- | --- |
+| `#12` | The issue 12 of this project |
+| `!45` | The merge request 45 of this project |
+| `@alice` | The person, who gets a notification and a [to-do](/docs/guides/notifications#to-dos) if they can see it |
+
+The issue or merge request referred to says in its history where it was mentioned. For something in another project, paste its address.
+
+### Closing an issue with a merge request
+
+Write `Closes #12` in the **description of a merge request**. The issue closes when it is merged into the default branch. `Fixes`, `Resolves` and `Implements` do the same, and take several: `Closes #3, #4 and #5`.
+
+In the message of a commit, these words close nothing.
+
+## Commands
+
+A comment can hold commands for the Forgust bot, one per line:
+
+| Command | |
+| --- | --- |
+| `/assign @alice`, `/unassign @alice` | Change the assignees |
+| `/label ~bug`, `/unlabel ~bug` | Change the labels |
+| `/milestone %v1.1`, `/remove_milestone` | Change the milestone |
+| `/close`, `/reopen` | Close or reopen |
+
+You need the same rights as on the page. Merge requests have [more commands](/docs/guides/merge-requests#commands).
 
 ## Reactions
 
-Emoji reactions and shortcodes.
+Issues and comments take eight reactions, such as 👍 or 🎉. In a text, a shortcode such as `:rocket:` gives any emoji.

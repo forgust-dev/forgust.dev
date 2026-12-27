@@ -127,7 +127,7 @@ docker compose exec forgust forgust admin local-sign-in on
 Forgust encrypts the secrets it stores with one key: two-factor seeds, CI variables, credentials of mirrors. It makes the key at the first start, in `<data_dir>/secret.key`.
 
 <Callout type="warn" title="Back it up, apart from the database">
-  If the file is missing at a start, Forgust makes a new key, and can't read any of the secrets stored before. Passwords are not affected; two-factor codes, CI variables and mirrors are.
+  If the file is missing while secrets are stored, Forgust doesn't start until you put it back. Two-factor codes, CI variables and mirrors can't be read without it. Passwords are not affected.
 </Callout>
 
 To give the key yourself, set `security.secret_key` to 32 random bytes in base64, before the first start:

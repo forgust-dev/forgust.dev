@@ -57,6 +57,14 @@ async function project() {
   return projectId;
 }
 
+/** The issue of the shots: the one deploy/seed.py gives a due date and a discussion. */
+async function issue() {
+  const { issues } = await api(`/projects/${await project()}/issues?state=opened`);
+  const found = issues.find((i) => /discount codes at checkout/i.test(i.title)) ?? issues[0];
+  if (!found) throw new Error(`no open issue in ${P}: is the instance seeded?`);
+  return found.iid;
+}
+
 /** The pipeline of the CI shots: of the latest pipelines of main (not a child), the one with the widest graph. */
 let ciSubject;
 async function pipeline() {
@@ -111,6 +119,15 @@ const SHOTS = [
   ['admin-storage', 'admin/storage', { asAdmin: true }],
   ['admin-health', 'admin/health', { asAdmin: true }],
   ['code-search', 'search?scope=code&q=price&lang=Python'],
+  // content/docs/guides
+  ['home', ''],
+  ['issue', async () => `${P}/-/issues/${await issue()}`],
+  ['members', `${P}/-/members`],
+  ['protected-branches', `${P}/-/settings/repository#protected-branches`, { asAdmin: true }],
+  ['merge-settings', `${P}/-/settings/merge_requests`, { asAdmin: true }],
+  ['notification-settings', 'profile/notifications'],
+  ['smart-view', 'acme/platform/marketplace/-/smart_view'],
+  ['releases', `${P}/-/releases`],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));

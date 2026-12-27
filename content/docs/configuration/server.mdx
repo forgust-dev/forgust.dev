@@ -66,9 +66,8 @@ Forgust writes its files under `data_dir`: `/var/lib/forgust` in the Docker imag
 
 - `api`: the SSH server.
 - `worker`: the background jobs. They send the emails, update the mirrors, look after pipelines and clean up.
-- `storage`: accepted, and changes nothing yet.
 
-One process has them all by default, and that is how to run Forgust. Without a process that has `worker`, emails stay in the queue and pipelines are not looked after.
+A process has both by default, and that is how to run Forgust. `storage`, in older files, is accepted and does nothing. Without a process that has `worker`, emails stay in the queue and pipelines are not looked after.
 
 ## Commit identity
 

@@ -2,55 +2,127 @@
 title: Repositories
 description: Git hosting, browsing, LFS, protection rules and releases.
 icon: GitBranch
+published: true
 ---
 
-Everything about the code itself.
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+A project's code is under **Code** in its menu: **Files**, the [Smart View](/docs/guides/smart-view), **Commits**, **Branches** and **Tags**. Its rules are in **Settings > Repository**, for Maintainers.
 
 ## Cloning and pushing
 
-HTTP and SSH, tokens and keys.
+**Clone**, above the files, has the two addresses, a button to open the project in the editor of your computer, and the code as an archive. Reading the code of a private project takes the Reporter role, pushing takes Developer.
 
-The SSH server offers post-quantum key exchange: `mlkem768x25519-sha256` for OpenSSH 10, `sntrup761x25519-sha512` for OpenSSH 9.0 to 9.8. It refuses
-`ssh-rsa` signatures (SHA-1, off since OpenSSH 8.8): an RSA key signs in with `rsa-sha2-256` or `-512`,
-as any recent client does. DSA keys, RSA keys under 2048 bits and unknown key types are refused, both
-when added and at sign-in; use an Ed25519 key (`ssh-keygen -t ed25519`).
+### Over HTTPS
+
+Git asks for a username and a password. Use an **access token** as the password, from **Your settings > Access tokens**: with `read_repository` to clone, `write_repository` to push too. Your own password works as well, unless you have two-factor authentication, or the instance signs people in [through providers alone](/docs/configuration/authentication#providers-alone).
+
+### Over SSH
+
+Add your public key in **Your settings > SSH keys**. **Use for** says if it signs you in, signs your commits, or both. Then check it:
+
+```bash
+ssh -T -p 2222 git@git.example.com
+```
+
+It answers `Welcome to Forgust` with your username.
+
+Forgust refuses DSA keys, RSA keys under 2048 bits and `ssh-rsa` signatures (SHA-1, off since OpenSSH 8.8). When in doubt, make an Ed25519 key: `ssh-keygen -t ed25519`. The key exchange is post-quantum with OpenSSH 9.0 and later.
+
+### After a push
+
+A push of a new branch answers with the link that opens a merge request from it. To push without starting a pipeline, put `[skip ci]` in the message of the last commit.
+
+The address must be a project's: [a push doesn't create one](/docs/guides/projects#creating-a-project). When a project moved, its old address keeps working, and Git prints the new one.
 
 ## Browsing code
 
-Tree, blame, history, compare, syntax highlighting, Markdown with Mermaid, math and alerts.
+- **A file** has its **Preview**, its **Code** and its **Blame**, and its **History**. Markdown, images, CSV tables and 3D models (STL, OBJ, glTF) are previewed.
+- **Lines**: click one, or drag over several, to link to them. **Copy a permanent link** gives an address that stays on this commit.
+- **Definitions**: click a name in the code to go to where it is defined, or to **Find references**. They are found by searching (**Search-based**), or read from a SCIP index made by a CI job (**Exact**).
+- **Compare**, on the **Commits** page, shows what changed between two branches, tags or commits.
+
+Press `t` to find a file, and `?` for the other shortcuts.
+
+Markdown has tables, task lists, footnotes, alerts, [Mermaid](https://mermaid.js.org) diagrams and math.
 
 ## Code search
 
-Exact text or regular expressions, filters by path, file name and language.
+**Search** above the files looks in the project, and **Search or go to…**, or `Ctrl K`, everywhere. The **Code** tab finds exact text, or a **Regular expression**, with filters by path, file name and language. It searches default branches only: see [Code search](/docs/configuration/code-search).
 
 ## Git LFS
 
-Large files and file locking.
+[Git LFS](https://git-lfs.com) keeps large files out of the repository. There is nothing to turn on:
+
+```bash
+git lfs install
+git lfs track "*.psd"
+git add .gitattributes
+```
+
+`git lfs lock design.psd` keeps others from changing a file while you work on it. Forgust checks locks on pushes to the default branch only. A Maintainer can remove somebody else's lock, in **Settings > Repository > Locked files**.
+
+A file has 10 GiB at most by default, and counts in the project's storage.
 
 ## Editing in the browser
 
-Files, branches and tags.
+Editing a file opens the web editor on the whole project: change, add, rename and delete files, then commit them together, to the branch or to a new one with a merge request. The same rules apply as for a push. It takes text files up to 2 MiB, and doesn't edit LFS files.
+
+New branches and tags are made on their own pages, **Branches** and **Tags**.
 
 ## Protected branches and tags
 
-Who may push, merge and force-push.
+<Screenshot name="protected-branches" alt="A project's Repository settings: its protected branches, its protected tags and its push rules" className="rounded-xl border" />
 
-A rule on tags says who can create the matching ones, and run their pipelines: these get the
-[protected variables](/docs/ci-cd/variables-and-secrets), as a protected branch's do. Nobody moves or
-deletes such a tag by pushing; Maintainers can delete it on the project's **Tags** page.
+**A protected branch** says who can push to it, and if they can force-push. Nobody can delete it with a push. The default branch of a new project is protected: Maintainers push and merge, and nobody force-pushes.
+
+**Protect a branch** takes a name or a pattern, such as `release/*`:
+
+- **Allowed to push**: Maintainers, Developers and Maintainers, or no one. With no one, changes come through merge requests only.
+- **Allowed to merge**: the same choices, for merge requests into it.
+- **Allow force push**, and **Allow deploy keys to push**.
+- **Require approval from code owners**: see [Approvals and code owners](/docs/guides/merge-requests#approvals-and-codeowners).
+
+To change a rule, protect the same name again: the form fills in with what the rule says.
+
+When several rules match a branch, the most permissive one applies. If you change the default branch, the new one gets the protection of the one it replaces, unless a rule covers it already.
+
+**A protected tag** says who can create the tags that match, and run their pipelines: these get the [protected variables](/docs/ci-cd/variables-and-secrets), as a protected branch's do. Nobody moves or deletes such a tag by pushing; Maintainers can delete it on the **Tags** page. Deploy keys create one only if its rule has **Allow deploy keys to create them**.
 
 ## Push rules
 
-Rules checked on every push.
+**Settings > Repository > Push rules** are checked on the new commits of every push, and on those made in the browser:
+
+- **Refuse files that look like secrets**: private keys and credentials, by the name of the file. It doesn't read what is inside.
+- **Accept only verified signed commits**. A key that has expired doesn't pass. Commits made in the browser pass only when the administrator [gives Forgust a key](/docs/configuration/secret-storage#signed-commits).
+- **Largest file (MB)**: 0 for no limit. LFS files don't count.
+- **Advanced rules**: patterns that commit messages must match, or must not, and patterns for author emails and new branch names. They are regular expressions, and match anywhere in the text: start with `^` and end with `$` for the whole of it.
 
 ## Signed commits
 
-GPG and SSH signature verification.
+A commit signed with a GPG or an SSH key has a badge, **Verified** or **Unverified**. To be verified:
+
+- the key is in your settings: **GPG keys**, or **SSH keys** with a use that includes signing;
+- the committer's email address is one of yours, and confirmed. A GPG key must list it too.
+
+Removing a key from your account makes the commits it signed unverified. When a GPG key expires, what it signed before stays verified. If you extend or revoke one, add it again for Forgust to know: a revoked key verifies nothing. The commits that Forgust makes itself, for merges and in the browser, are signed when the administrator [gives it a key](/docs/configuration/secret-storage#signed-commits).
 
 ## Releases
 
-Notes and attached files.
+A release gives a tag its notes and its files. **New release**, in **Deploy > Releases**, is for Developers and above:
+
+<Screenshot name="releases" alt="A project's releases: what is not released yet, the latest release and its files" className="rounded-xl border" />
+
+- **Tag**: an existing one, or a new one that the release makes.
+- **Release notes**, in Markdown.
+- **Files**, uploaded or linked. The source code is added as archives.
+- **Release date**: in the future, the release shows as upcoming.
+
+A [CI job](/docs/ci-cd/workflows) can make them too. Deleting a release keeps its tag, but deleting the tag deletes its release.
+
+## Mirroring
+
+**Settings > Repository > Mirroring** keeps the repository in step with one elsewhere, over HTTPS:
+
+- **Push to** sends each change there, or those of protected branches only.
+- **Pull from** fetches it regularly, from every 15 minutes to once a day. The repository is then read-only here, and branches deleted there are deleted here.
+
+A mirror has the branches and the tags. LFS files, issues and merge requests don't follow.
