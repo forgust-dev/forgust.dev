@@ -2,30 +2,65 @@
 title: Notifications and to-dos
 description: Stay on top of what waits for you.
 icon: Bell
+published: true
 ---
 
-Forgust tells you what needs your attention, in the app and by email.
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Forgust tells you what needs your attention, in the app and by email. To-dos are what you have to do, and stay until it is done. Notifications are what happened.
 
 ## Home
 
-The page of what is waiting for you.
+**Home** gathers what is waiting for you, across your projects:
+
+<Screenshot name="home" alt="The Home page: what is waiting for you, your to-dos and your projects" className="rounded-xl border" />
+
+- **Waiting for you**: the parts of the code [you know that are broken](/docs/guides/smart-view#what-is-broken-now-and-who-to-ask), then what waits for you, the oldest first.
+- **Waiting for your review**, your to-dos, **Your merge requests** and **Issues assigned to you**.
+- The reviews you already did, and your projects.
+
+A list with nothing in it isn't shown, except your to-dos.
 
 ## To-dos
 
-Mentions, review requests, assignments.
+You get a to-do when someone:
+
+- assigns you an issue or a merge request;
+- asks you for a review;
+- mentions you, where you can see it, member of the project or not.
+
+It is done when you act on it: comment, approve, merge or close. You can also tick it, or tick them all. **Show done** lists them.
+
+Doing a to-do marks its notification as read. Reading a notification doesn't do the to-do.
 
 ## The inbox
 
-Live notifications in the app.
+The bell, at the top of every page, has your last 30 notifications, and shows new ones as they come. **Mark all read** empties its count. Forgust keeps those you read for 30 days, the others for 90.
+
+You are not told about what you do yourself, except for the pipelines you start.
 
 ## Watching and notification levels
 
-Per project.
+**Your settings > Notifications > What you hear about** is your level for every project:
+
+| Level | You hear about |
+| --- | --- |
+| **Watch** | Everything: new issues and merge requests, every comment and change |
+| **Participate** (the default) | What you take part in, are assigned to or asked to review, and mentions |
+| **On mention** | Only when someone mentions you |
+| **Disabled** | Nothing |
+
+For one project, the bell on its page sets another level. **Watch** as your default covers only the projects you are a member of: use that bell to watch another.
+
+New issues and merge requests are told to those who watch, and nobody else.
 
 ## Email preferences
 
-A switch per kind of notification, for the app and for email.
+**Where it goes**, on the same page, chooses for each kind of notification: the bell (**In app**), a message while Forgust is open (**On screen**), and an **Email**.
+
+<Screenshot name="notification-settings" alt="The notification settings: the level, and where each kind of notification goes" className="rounded-xl border" />
+
+Everything is on at first, except the emails for fixed pipelines.
+
+- Emails go to your address once you have confirmed it.
+- Each has a link that stops those of its project. The bell still shows what happens there. To get the emails again, choose a level with the bell on the project's page, even the same one.
+- You can't answer a notification by email.
+- Without the **Email** column, the instance [sends no email](/docs/configuration/email).

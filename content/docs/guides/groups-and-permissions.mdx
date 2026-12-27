@@ -2,32 +2,92 @@
 title: Groups and permissions
 description: Groups, members, roles and visibility.
 icon: Users
+published: true
 ---
 
 Who sees what, and who may do what.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
-
 ## Groups
 
-Organising projects.
+An **organization** holds projects and the people who work on them. It can have **subgroups**, for a team or a product, and these can have their own. Members of a group reach everything under it.
 
-A group's settings are pages, as a project's: **General** (name, place, deletion), **Organization** (a
-top-level group's policy and storage), **CI/CD** (runners, variables), **Automation** (dependency
-updates, security scanning) and **Integrations** (webhooks, access and deploy tokens).
+- **New organization**, under **+**, is for anyone with an account, except [external users](#visibility).
+- In a group, Maintainers can create projects, and Owners subgroups. An organization can change both.
+- Your own account holds personal projects too, unless the administrator turned them off.
+
+An Owner sees the group's **Settings**:
+
+| Page | What it has |
+| --- | --- |
+| **General** | Name, place, deletion |
+| **Organization** | For an organization: its [policy](#an-organizations-policy), its storage |
+| **CI/CD** | Runners and variables, shared with its projects |
+| **Automation** | Dependency updates, security scanning |
+| **Machine access** | Deploy keys, deploy and access tokens |
+| **Integrations** | Webhooks |
+
+## Members
+
+**Members**, in the menu of a project or a group, adds people with a role:
+
+<Screenshot name="members" alt="A project's members: those of the groups above it, and the groups it is shared with" className="rounded-xl border" />
+
+- **From the groups above** lists who comes from there, with their role and the group that gives it. The role is changed in that group.
+- **The highest role wins.** Someone who is a Developer in the group can't be a Guest in one of its projects.
+- **Share with a group** gives every member of another group access, **up to** a role: each has the lower of that role and their own.
+
+Maintainers manage members. Only Owners name other Owners, and a group always keeps one whose access doesn't end.
+
+Access can have an end date, which is set through the API (`expires_at`). **Members** shows it, and changing the role keeps it.
 
 ## Roles
 
-Guest, Reporter, Developer, Maintainer, Owner: what each may do.
+Each role can do what those before it can:
 
-A project's or a subgroup's **Members** page lists, after its own members, those who reach it through the groups above, each with their role there and the group that gives it. Their role is changed in that group.
+| Role | What it adds |
+| --- | --- |
+| **Guest** | See the issues and releases of a private project; create issues and comment |
+| **Reporter** | Read the code, merge requests, pipelines and job logs; confidential issues and internal comments; approve; assign |
+| **Developer** | Push to branches that are not protected; open and merge merge requests; run pipelines; edit and close any issue; manage labels, milestones and releases; security findings |
+| **Maintainer** | Push to protected branches; the project's settings: protection, CI/CD variables, runners, webhooks, deploy keys, members |
+| **Owner** | Change the visibility and the address; archive, move and delete. In a group: its settings |
+
+On a public project, everyone reads what a Reporter does, except confidential issues, internal comments and security findings. Anyone with an account can create issues and comment.
+
+Protected branches have their own rules on top: in a new project, only [Maintainers merge into the default branch](/docs/guides/repositories#protected-branches-and-tags).
+
+An archived project is read-only for everyone. Administrators act as Owners everywhere, and the audit log says so.
 
 ## Visibility
 
-Private, internal, public.
+| Visibility | Who sees the project |
+| --- | --- |
+| **Private** | Its members |
+| **Internal** | Everyone with an account, except external users |
+| **Public** | Everyone, without an account |
+
+A project can't be more visible than its group. An administrator marks someone as an **external user** to show them only the projects they are a member of, and the public ones.
+
+There is no button to ask for access: a Maintainer adds you.
+
+## An organization's policy
+
+In **Settings > Organization**, an Owner sets what applies to everything under it:
+
+- **Maximum visibility**: no project or subgroup can be more visible. It is refused if one already is.
+- **Two-factor authentication** for all members. Those who don't have it lose access, reading included, until they set it up.
+- **Who can create projects**, and **Who can create subgroups**.
 
 ## Archiving and transferring projects
 
-Renaming, moving, archiving, deleting.
+These are for Owners, in the project's **Settings > General**:
+
+- **Rename or move**, under **Path and place**. The old address leads to the new one, for the web and for Git, until another project takes it. To move into a group, you must be allowed to create projects there.
+- **Archive this project** makes it read-only. It can be undone.
+- **Delete** removes the project with its repository, issues and files.
+
+<Callout type="warn" title="Deleting is immediate">
+  There is no delay and no way back, except a [backup](/docs/deployment/upgrading#before-you-upgrade) of the whole instance. Archive the project if in doubt.
+</Callout>
+
+A group must be empty before it can be deleted.

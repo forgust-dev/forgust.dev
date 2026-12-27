@@ -1,22 +1,68 @@
 ---
 title: Email
-description: Send notifications, invitations and password resets over SMTP.
+description: Send notifications, confirmations and password resets over SMTP.
+icon: Mail
+published: true
 ---
 
-Settings for this page live in the `[email]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+Settings for this page live in the `[email]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#email).
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Without an SMTP server, Forgust works but sends nothing: no notifications, no confirmation of addresses, and nobody can reset a forgotten password themselves. An administrator then sets a new one for them.
+
+```toml title="forgust.toml"
+[email]
+smtp_url = "smtps://forgust:password@smtp.example.com:465"
+from = "Forgust <git@example.com>"
+```
+
+With the [Compose file](/docs/deployment/docker#email), these are `FORGUST_SMTP_URL` and `FORGUST_EMAIL_FROM`.
 
 ## SMTP URL
 
-`smtps://` (TLS), `smtp://…?tls=required` (STARTTLS), plain `smtp://` for a local relay only.
+The URL says how the connection is encrypted:
+
+| `smtp_url` | |
+| --- | --- |
+| `smtps://user:password@host:465` | TLS from the start |
+| `smtp://user:password@host:587?tls=required` | STARTTLS: starts in clear, then encrypts, or fails |
+| `smtp://host:25` | No encryption at all |
+
+Don't forget `?tls=required` on port 587: without it the password crosses the network in clear. Keep the last form for a relay on the same machine or a private network, without a password.
+
+Percent-encode special characters in the user and the password: `git@example.com` is `git%40example.com`. If a private authority signed the server's certificate, give it in [`security.ca_file`](/docs/configuration/options#security).
 
 ## Sender address
 
-`from`.
+`from` is an address, with a name if you like: `Forgust <git@example.com>`. It is required with `smtp_url`: when it is empty or not an address, Forgust doesn't start, and the error names `email.from`.
+
+Use an address your mail provider lets this account send from, on a domain whose SPF and DKIM records cover the provider. Otherwise the emails end up in spam, or are refused.
+
+## Checking it
+
+**Admin > Health** has a **Test email**, to your own address or another. It is sent at once, and the page shows the server's answer when it is refused:
+
+<Screenshot name="admin-health" alt="The admin area's Health page: its checks, and the test email" className="rounded-xl border" />
+
+The **Email** line above only says that a server is configured. The test is what proves it works.
+
+Other emails go through the background jobs, and are tried up to five times. Those that failed are in **Admin > Jobs**, as `send_email`, with the error and a **Retry**.
+
+The links in emails work once: for an hour to reset a password, for 24 hours to confirm an address.
 
 ## Testing with Mailpit
 
-The mail catcher in the development compose file.
+[Mailpit](https://mailpit.axllent.org) accepts every email and shows it in a web page, without sending it further. To try Forgust without a mail server, put it next to the Compose file:
+
+```yaml title="compose.override.yml"
+services:
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+```
+
+```bash title=".env"
+FORGUST_SMTP_URL=smtp://mail:1025
+```
+
+After `docker compose up -d`, the emails are at `http://localhost:8025`.

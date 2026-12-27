@@ -22,8 +22,14 @@ const options = { baseURL: base, viewport: { width: 1440, height: 900 }, deviceS
 const context = await browser.newContext(options);
 // for the pages of someone signed out
 const anonymous = await browser.newContext(options);
-const signedIn = await context.request.post('/api/v1/auth/login', { data: { login, password } });
-if (!signedIn.ok()) throw new Error(`sign-in as ${login}: ${signedIn.status()} (is the instance seeded?)`);
+// for the pages of the admin area: the seed's administrator, with the same password
+const admin = await browser.newContext(options);
+
+async function signIn(who, as) {
+  const r = await who.request.post('/api/v1/auth/login', { data: { login: as, password } });
+  if (!r.ok()) throw new Error(`sign-in as ${as}: ${r.status()} (is the instance seeded?)`);
+}
+await signIn(context, login);
 
 async function api(path) {
   const r = await context.request.get(`/api/v1${path}`);
@@ -51,6 +57,14 @@ async function project() {
   return projectId;
 }
 
+/** The issue of the shots: the one deploy/seed.py gives a due date and a discussion. */
+async function issue() {
+  const { issues } = await api(`/projects/${await project()}/issues?state=opened`);
+  const found = issues.find((i) => /discount codes at checkout/i.test(i.title)) ?? issues[0];
+  if (!found) throw new Error(`no open issue in ${P}: is the instance seeded?`);
+  return found.iid;
+}
+
 /** The pipeline of the CI shots: of the latest pipelines of main (not a child), the one with the widest graph. */
 let ciSubject;
 async function pipeline() {
@@ -73,8 +87,36 @@ async function job() {
   return jobs.reduce((a, b) => ((b.duration ?? 0) > (a.duration ?? 0) ? b : a)).id;
 }
 
-// name, path (or what finds it), signed out, the folded part to open: the landing page's (app/(home)/page.tsx) and the docs'
-// (<Screenshot name=...> in content/docs)
+/** A merge request old enough to be in production (deploy/seed.py with SEED_HISTORY=1). */
+async function merged() {
+  const mrs = await api(`/projects/${await project()}/merge_requests?state=merged&per_page=100`);
+  const found = mrs.find((m) => m.title === 'Compute the total once');
+  if (!found) throw new Error(`no merge request of the history in ${P}: was it seeded with SEED_HISTORY=1?`);
+  return found.iid;
+}
+
+/** The first container image of the project. */
+async function image() {
+  const { repositories } = await api(`/projects/${await project()}/registry`);
+  if (!repositories.length) throw new Error(`no container image in ${P}: is the instance seeded?`);
+  return repositories[0].id;
+}
+
+/** The first Python package of the project. */
+async function pythonPackage() {
+  const [found] = await api(`/projects/${await project()}/packages`);
+  if (!found) throw new Error(`no package in ${P}: is the instance seeded?`);
+  return found.id;
+}
+
+/** A sign-in provider, which the seeded instance has none of: the page only asks for its name. */
+const withProvider = (page) =>
+  page.route('**/api/v1/auth/providers', (route) =>
+    route.fulfill({ json: [{ name: 'company', display_name: 'Company SSO' }] }),
+  );
+
+// name, path (or what finds it), signed out, as the administrator, the folded part to open, what to do before the page
+// loads: the landing page's (app/(home)/page.tsx) and the docs' (<Screenshot name=...> in content/docs)
 const SHOTS = [
   ['code', P],
   ['merge-request', async () => `${P}/-/merge_requests/${await mergeRequest()}`],
@@ -93,16 +135,43 @@ const SHOTS = [
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
+  ['workflow-check', `${P}/-/pipelines/lint`],
+  ['registry-image', async () => `${P}/-/container_registry/${await image()}`],
+  ['package', async () => `${P}/-/python_packages/${await pythonPackage()}`],
+  // content/docs/configuration
+  ['sign-in', 'login', { signedOut: true, before: withProvider }],
+  ['admin-settings', 'admin/settings', { asAdmin: true, before: withProvider }],
+  ['admin-storage', 'admin/storage', { asAdmin: true }],
+  ['admin-health', 'admin/health', { asAdmin: true }],
+  ['code-search', 'search?scope=code&q=price&lang=Python'],
+  // content/docs/guides
+  ['home', ''],
+  ['issue', async () => `${P}/-/issues/${await issue()}`],
+  ['members', `${P}/-/members`],
+  ['protected-branches', `${P}/-/settings/repository#protected-branches`, { asAdmin: true }],
+  ['merge-settings', `${P}/-/settings/merge_requests`, { asAdmin: true }],
+  ['notification-settings', 'profile/notifications'],
+  ['smart-view', 'acme/platform/marketplace/-/smart_view'],
+  ['releases', `${P}/-/releases`],
+  ['commits', `${P}/-/commits/main?view=list`],
+  ['commits-tree', `${P}/-/commits/main?view=tree`],
+  ['compare', `${P}/-/compare/v1.0.0...main`],
+  ['merged', async () => `${P}/-/merge_requests/${await merged()}`],
+  // content/docs/ci-cd/packages.mdx, content/docs/security/tokens.mdx
+  ['machine-access', `${P}/-/settings/machine_access?give=pull_packages`],
 ];
 
 const unknown = only.filter((name) => !SHOTS.some(([n]) => n === name));
 if (unknown.length) throw new Error(`no such shot: ${unknown.join(', ')}`);
 
-for (const [name, where, { signedOut = false, open } = {}] of SHOTS) {
-  if (only.length && !only.includes(name)) continue;
+const wanted = SHOTS.filter(([name]) => !only.length || only.includes(name));
+if (wanted.some(([, , { asAdmin } = {}]) => asAdmin)) await signIn(admin, 'root');
+
+for (const [name, where, { signedOut = false, asAdmin = false, open, before } = {}] of wanted) {
   const path = typeof where === 'function' ? await where() : where;
   for (const scheme of ['light', 'dark']) {
-    const page = await (signedOut ? anonymous : context).newPage();
+    const page = await (signedOut ? anonymous : asAdmin ? admin : context).newPage();
+    if (before) await before(page);
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`/${path}`);
     await page.waitForLoadState('networkidle');

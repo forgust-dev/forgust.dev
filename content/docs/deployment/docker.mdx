@@ -121,7 +121,7 @@ The service runs with a read-only root file system, no capabilities and `no-new-
 | `db-data` | `/var/lib/postgresql/data` | The database |
 
 <Callout type="warn" title="Keep the secret key">
-  `/var/lib/forgust/secret.key` encrypts the secrets Forgust stores: two-factor seeds, CI variables, mirror credentials. Back it up with the SSH host key next to it (`ssh_host_ed25519_key`), and with the S3 bucket if you use one. A database restored without it loses those secrets.
+  `/var/lib/forgust/secret.key` encrypts the secrets Forgust stores: two-factor seeds, CI variables, mirror credentials. Back it up with the SSH host key next to it (`ssh_host_ed25519_key`), and with the S3 bucket if you use one. Forgust doesn't start on a restored database without it.
 </Callout>
 
 ## Verify the image

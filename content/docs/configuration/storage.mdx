@@ -1,30 +1,98 @@
 ---
 title: Storage
 description: "Where Forgust keeps blobs: local disk or S3-compatible object storage."
+icon: HardDrive
+published: true
 ---
 
-Settings for this page live in the `[blobs]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+Settings for this page live in the `[blobs]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#blobs).
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
+## What goes where
+
+Repositories are always on the server's disk. The other files, the _blobs_, go to that disk or to an S3 bucket:
+
+| What | Where |
+| --- | --- |
+| Git repositories | The server's disk |
+| LFS objects | Blobs |
+| CI artifacts, shared caches, and the logs of finished jobs | Blobs |
+| [Pages](/docs/ci-cd/pages) sites | Blobs, in the artifacts of their job |
+| Container images and [packages](/docs/ci-cd/packages) | Blobs |
+| Attachments, release files and avatars | Blobs |
+| Logs of running jobs | The database |
+| [Code search](/docs/configuration/code-search) index | The server's disk |
+
+**Admin > Storage** shows how much each takes, and the largest projects:
+
+<Screenshot name="admin-storage" alt="The admin area's Storage page: the size of each kind of file, and the largest projects" className="rounded-xl border" />
+
+<Callout type="warn" title="Choose before the first start">
+  Forgust reads and writes blobs in one place, and has no command that moves them to the other. Files stored before a switch stay where they were, and Forgust no longer finds them.
 </Callout>
 
 ## Local disk
 
-`backend = "local"`, under `data_dir`.
+The default, with nothing to set. Blobs go in `<data_dir>/blobs`, or in a directory of your choice, on a larger disk for instance:
+
+```toml title="forgust.toml"
+[blobs]
+backend = "local"
+local_dir = "/mnt/forgust-blobs"
+```
+
+In Docker, mount that directory into the container, writable by its user (uid 10001). `forgust backup` leaves blobs out: back the directory up yourself.
 
 ## S3-compatible storage
 
-`backend = "s3"`, bucket and endpoint (AWS, MinIO, Garage, R2…).
+For AWS S3, Cloudflare R2, Backblaze B2, MinIO, Garage and others:
 
-## What goes where
+```toml title="forgust.toml"
+[blobs]
+backend = "s3"
+s3_bucket = "forgust"
+s3_region = "eu-west-3"
+s3_endpoint = "https://s3.example.com"   # leave it out for AWS
+s3_access_key_id = "..."
+s3_secret_access_key = "..."
+```
 
-Repositories, LFS objects, CI artifacts and logs, registry layers, Pages.
+Make the bucket first, private, and a key that can read, write, list and delete in it. [Docker](/docs/deployment/docker#file-storage) has the same settings for a Compose file.
+
+- **Without the two keys**, Forgust takes the credentials of the standard `AWS_*` environment variables.
+- **With `s3_endpoint`**, the bucket goes in the path (`https://s3.example.com/forgust/...`), not in the host name.
+- **An `http://` endpoint** is refused unless `s3_allow_http = true`. Keep it for a private network.
+- **An authority of your own** goes in [`security.ca_file`](/docs/configuration/options#security).
+
+### Downloads come from the bucket
+
+Forgust signs a link, and browsers, Git LFS and CI runners fetch the file from the endpoint themselves. The endpoint must therefore be an address **they** can reach, not a name only the server knows, such as `http://minio:9000`.
+
+If downloads get the wrong name or open in the browser, the service ignores the headers Forgust asks for: set `s3_presign_downloads = false`, and release files, attachments and artifact archives go through Forgust.
+
+### Checking it
+
+Forgust starts even when the bucket can't be reached. **Admin > Health** tells: its **Blob store** line writes, reads and deletes an object, and shows the error when it can't.
 
 ## Git processes
 
-`storage.max_git_processes`.
+Clones, fetches, archives and blame each run a `git` process. `max_git_processes` limits how many run at once, so that a burst doesn't take the whole machine. It is in another section:
+
+```toml title="forgust.toml"
+[storage]
+max_git_processes = 32
+```
+
+The default, `0`, is four per CPU core and at least 16. Requests past the limit wait for their turn, then get a `503`. Raise it if that happens while the CPU is not busy; lower it on a machine Forgust shares.
 
 ## Rate limits
 
-`limits.anonymous_heavy_reads_per_minute`.
+On a public instance, crawlers like the pages that cost the most: blame, history and archives. Each visitor who is not signed in gets 60 of them a minute:
+
+```toml title="forgust.toml"
+[limits]
+anonymous_heavy_reads_per_minute = 60
+```
+
+Past it they get a `429`, for a minute at most. People who are signed in are not limited. The limit can't be turned off: with `0`, Forgust doesn't start. Set a high number instead. It counts by address, so it needs [`trusted_proxies`](/docs/configuration/server#trusted-proxies) to be right.
+
+The sizes of uploads, LFS objects and CI files have limits too, in [`[limits]`](/docs/configuration/options#limits) and [`[ci]`](/docs/configuration/options#ci).

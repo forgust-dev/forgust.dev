@@ -1,1 +1,0 @@
-import{Xa as e,go as t}from"./index-CZWeG3mH.js";var n=t();function r({severity:t}){let{t:r}=e();return n.jsx(`span`,{className:`sev sev-${t}`,children:r(`severity.${t}`,{defaultValue:t[0].toUpperCase()+t.slice(1)})})}export{r as t};

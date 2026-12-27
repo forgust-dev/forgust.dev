@@ -1,26 +1,74 @@
 ---
 title: Database
 description: Connect Forgust to PostgreSQL 17 to 19.
+icon: Database
+published: true
 ---
 
-Settings for this page live in the `[database]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+Settings for this page live in the `[database]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#database).
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+The [Compose file](/docs/deployment/docker) runs a PostgreSQL of its own, already connected. This page is for a database of yours.
 
 ## Requirements
 
-PostgreSQL 17 to 19, one database, one role that owns it. Forgust refuses to start on another version, before any migration runs.
+PostgreSQL 17, 18 or 19, with a database for Forgust alone and a role that owns it:
+
+```sql
+CREATE ROLE forgust LOGIN PASSWORD 'ChangeMe2Something';
+CREATE DATABASE forgust OWNER forgust;
+```
+
+On another version Forgust stops at start, before it touches the database:
+
+```txt
+Error: PostgreSQL 16 is not supported: Forgust runs on PostgreSQL 17 to 19
+```
 
 ## Connection URL
 
-`url` and `max_connections`.
+```toml title="forgust.toml"
+[database]
+url = "postgres://forgust:ChangeMe2Something@db.example.com:5432/forgust"
+```
+
+Percent-encode special characters in the password: `@` is `%40`, `/` is `%2F`. The URL can also stay in a [secret storage](/docs/configuration/secret-storage#the-configurations-secrets).
+
+When Forgust can't connect within 10 seconds, it stops with `cannot connect to PostgreSQL at`, the host and the port, then the reason. `no answer` often means a firewall.
+
+### Over TLS
+
+When the database is on another machine, ask for TLS and check its certificate, with `sslmode`:
+
+```toml title="forgust.toml"
+[database]
+url = "postgres://forgust:...@db.example.com:5432/forgust?sslmode=verify-full"
+
+[security]
+ca_file = "/etc/forgust/ca.pem"   # only for an authority of your own
+```
+
+`sslmode=require` encrypts too, but accepts any certificate: it doesn't prove that the server is yours.
+
+### Connections
+
+Each Forgust process opens at most `max_connections` (20 by default), plus 4 for the background jobs. Keep the total under PostgreSQL's own `max_connections`, 100 by default. Connections that are not used are closed after a minute.
+
+Through a pooler such as PgBouncer, use session pooling: the background jobs listen for notifications, and migrations hold a lock, which transaction pooling breaks.
 
 ## Migrations
 
-Applied on start, or with `forgust migrate`.
+Forgust updates its tables at each start, before it listens. When several processes start together, one does it and the others wait.
+
+To do it apart from the start, stop Forgust, then:
+
+```bash
+docker compose run --rm forgust migrate
+```
+
+Take a backup first when you change version: see [Upgrading](/docs/deployment/upgrading).
 
 ## Background jobs
 
-The job queue (graphile_worker) lives in the same database.
+The queue of the background jobs (emails, webhooks, mirrors, code indexing...) is in the same database, in the schema `graphile_worker`. There is no Redis or other service to run, and a backup of the database has the queue in it.
+
+**Admin > Jobs** shows what waits, what failed and why, and runs a task or a failed job again.

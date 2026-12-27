@@ -16,7 +16,9 @@ The database and the repositories.
 
 ## What it does not
 
-`/var/lib/forgust/secret.key`, the SSH host key next to it, the S3 bucket, the code index.
+`/var/lib/forgust/secret.key`, the SSH host key and `runner-ca.pem` next to it, the S3 bucket, the code index.
+
+`runner-ca.pem` is the authority that [runners without an https URL](/docs/ci-cd/runners#encryption) trust Forgust by: without it, each of them must be told to trust the new one. [`server.runner_ca`](/docs/configuration/options#server) gives it from the configuration instead of a file.
 
 When [the secret storage wraps the secret key](/docs/configuration/secret-storage#the-root-key), there is no `secret.key`: the stored secrets can only be read with the transit key of OpenBao or Vault, so back that up too.
 

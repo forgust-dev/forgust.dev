@@ -54,9 +54,10 @@ jobs:
 | --- | --- |
 | `name` | The pipelines' name; the file's name without `.yml` by default. |
 | `on` | The events that start it (below). |
+| `if` | A condition, evaluated when the pipeline is created, after `on:` and its filters: false makes no pipeline. It reads what a job's `if:` does, but `matrix` and the status functions. |
 | `env` | Variables for every job. |
 | `defaults` | `image`, `runs-on`, and `run: { shell, working-directory }` for every job. |
-| `concurrency` | A group's name, or `{ group, cancel-in-progress }`: one pipeline of the group runs at a time in the project. A new one waits while another runs, and replaces one that was waiting; with `cancel-in-progress: true` it cancels the others and runs. A pipeline that ended, or was left with only a manual job, takes the group again when a job of it is retried, played or starts after its delay: it waits while another one runs, canceling none (an environment's stop job runs at once). |
+| `concurrency` | A group's name, or `{ group, cancel-in-progress }`: one pipeline of the group runs at a time in the project. A new one waits while another runs, and replaces one that was waiting; with `cancel-in-progress: true` it cancels the others and runs. It never cancels a merge train's pipeline, or one its user may not cancel (a protected branch's): it waits for those. A group whose name comes out empty is an error. A pipeline that ended, or was left with only a manual job, takes the group again when a job of it is retried, played or starts after its delay: it waits while another one runs, canceling none (an environment's stop job runs at once). |
 | `jobs` | The jobs, by id (at most 256). |
 
 ## Events
@@ -66,12 +67,41 @@ jobs:
 | `push` | A push to a branch, or of a tag when it has tag filters | `branches`, `branches-ignore`, `tags`, `tags-ignore`, `paths`, `paths-ignore` |
 | `tag` | A pushed tag (any, without filters); a protected tag's pipelines get the protected variables | `tags`, `tags-ignore` |
 | `merge_request` | A merge request opened, updated or reopened | `branches` (its target), `branches-ignore`, `paths`, `paths-ignore`, `types` (`opened`, `updated`, `reopened`) |
-| `manual` | **Run pipeline** in the web, and the schedules made in **Pipelines > Schedules** (their variables are the inputs) | `inputs` (`type`: `string`, `boolean`, `number`, `choice`; `description`, `required`, `default`, `options`) |
+| `manual` | **Run pipeline** in the web, and the schedules made in **Pipelines > Schedules**: both forms ask for the inputs of the workflow they run, each by its type | `inputs` (`type`: `string`, `boolean`, `number`, `choice`; `description`, `required`, `default`, `options`) |
+| `workflow` | The end of another workflow's pipeline, for the same commit ([below](#after-another-workflow)) | `workflows` (their names, required), `conclusions` (`success`, `failure`, `cancelled`; all by default) |
 | `schedule` | Its times, on the default branch | A list of `{ cron, timezone }` (5-field cron, `UTC` by default) or cron lines |
 
-`on: push` alone, or `on: [push, merge_request]`, takes every branch and no tag: `on: [push, tag]` takes both. The default branch's `schedule:` lines are schedules of the project, listed in **Pipelines > Schedules**: each runs its own workflow, as the person who pushed the line, and changes with the file only.
+`on: push` alone, or `on: [push, merge_request]`, takes every branch and no tag: `on: [push, tag]` takes both. The default branch's `schedule:` lines are schedules of the project, listed in **Pipelines > Schedules**: each runs its own workflow, as the person who pushed the line, and changes with the file only. A schedule made there runs one workflow with a `manual` event, or all of them.
+
+A cron line takes steps from a value, as on GitHub: `5/10 * * * *` runs at 5, 15, 25... past each hour. One that no date matches (`0 0 31 2 *`) is an error.
 
 A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`, in any case) starts no pipeline for its push or its merge request. A merge train still tests it; without merge request workflows, a car whose latest commit says so leaves the train, since no pipeline would test it.
+
+### After another workflow
+
+`on: workflow` starts a workflow when another one ends, for the same commit:
+
+```yaml title=".forgust/workflows/deploy.yml"
+name: Deploy
+on:
+  workflow: { workflows: [ci], conclusions: [success] }
+if: github.ref_name == 'main'
+jobs:
+  deploy:
+    image: alpine:3.20
+    steps:
+      - run: ./deploy.sh
+```
+
+The new pipeline is on the same branch, tag or merge request, as the same person, with the same rights. The file is read at that commit, not on the default branch as GitHub's `workflow_run` does.
+
+- It starts once per pipeline and conclusion. A job retried later starts it again only if the pipeline then ends another way.
+- A pipeline that waits for a manual job hasn't ended. A skipped one starts nothing, and neither do Forgust's own.
+- Up to three workflows can follow one another after the first. One can't name itself.
+- With a `concurrency` group, it doesn't start for a commit when it already did for a newer one of the same branch: a slow test doesn't undo a newer deployment.
+- It counts for **The pipeline must succeed** and for merge trains, as the commit's other workflows do.
+
+If Forgust can't start it, the first pipeline fails and says why. **Start the next workflows**, on its page, tries again.
 
 ## Jobs
 
@@ -80,16 +110,17 @@ A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actio
 | `name` | Shown in the pipeline; the job's id by default. |
 | `needs` | Jobs that must end first: ids, or `{ job, artifacts: false }` not to download its artifacts, or `{ job, optional: true }` to run without it when it isn't planned. |
 | `paths`, `paths-ignore` | The job is planned only when the push or merge request changed a file they let through. A job skipped so skips the jobs that need it, unless that need is optional. When the changes aren't known (a branch's first push, a tag, a schedule, a manual run), it runs. |
+| `exists` | The job is planned only when the commit has a file that matches: a path from the repository's root (`Dockerfile`), or a list of paths and patterns (`docker/**`; `!` leaves some out). It looks at the commit's files, whatever the event and whatever changed. A job left out so skips the jobs that need it, unless that need is optional. With `if` or `paths`, all must let the job through. |
 | `if` | A condition, evaluated when the pipeline is created; false leaves the job out. |
 | `when` | `on_success` (default), `on_failure`, `always`, `manual`, or `delayed` with `start-in: 30m`. When a job fails (and isn't allowed to) or is canceled, the jobs that need it are skipped, then those that need them, to the end of the chain. `on_failure` runs when a job it `needs` itself failed or was canceled, not one skipped before it; when none did, it is skipped and the jobs that need it still run. `always` runs however they ended. |
 | `manual-confirmation` | What a manual job asks before it runs. |
 | `allow-failure` | `true`, or `{ exit-codes: [4, 137] }`. |
 | `timeout` / `timeout-minutes` | `timeout: 1h 30m` (or `90s`, `2 days`), or a number of minutes. |
 | `retry` | A number up to 2, or `{ max, when, exit-codes }`, `when` among `always`, `script_failure`, `runner_system_failure`, `job_execution_timeout`, `image_pull_failure`, `service_unhealthy`, `runner_interrupted`, `unknown_failure`. |
-| `matrix` | Axes of values, one job per combination, with `include` and `exclude`. Each gets `CI_NODE_INDEX` (from 1) and `CI_NODE_TOTAL`. |
+| `matrix` | Axes of values, one job per combination, with `include` and `exclude`. Each gets `CI_NODE_INDEX` (from 1) and `CI_NODE_TOTAL`. With `fail-fast: true` beside the axes, a job of the matrix that fails for good (no retry left, the failure not allowed) cancels the others that have not ended, but manual ones nobody started. Off by default, unlike on GitHub. |
 | `runs-on` | Runner tags: the job goes to a runner that has them all. A label the instance maps to an image ([`ci.runs_on_images`](/docs/configuration/options#ci), e.g. `ubuntu-latest`) is no tag: it gives the image of a job that sets none. |
-| `image` | `rust:1.92`, or `{ name, entrypoint }`. Here or in `defaults`, unless a `runs-on` label stands for one. Without one, a job with `runs-on:` tags runs on the shell of a [runner whose jobs run on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself), and can't have `services`; without tags either, it's an error. |
-| `services` | Containers next to the job, keyed by host name: an image, or `{ image, env, command, entrypoint, ports, health, options }`. |
+| `image` | `rust:1.92`, or `{ name, entrypoint, pull-policy, platform }` ([below](#images)). Here or in `defaults`, unless a `runs-on` label stands for one. Without one, a job with `runs-on:` tags runs on the shell of a [runner whose jobs run on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself), and can't have `services`; without tags either, it's an error. |
+| `services` | Containers next to the job, keyed by host name: an image, or `{ image, env, command, entrypoint, ports, health, options }`, whose `image` takes the same fields as a job's. |
 | `env` | The job's variables. |
 | `checkout` | `true` (default), `false`, or `{ depth: N, lfs: true, submodules: true }` (`depth: 0`: the whole history; `submodules: recursive` for theirs too). The checkout uses the image's `git`, starting from the runner's [mirror](/docs/ci-cd/runners#what-a-job-gets) of the project. |
 | `steps` | What the job runs, in order (at most 256). |
@@ -102,10 +133,19 @@ A commit whose message says `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actio
 | `secrets` | What it reads from the instance's [secret storage](/docs/configuration/secret-storage#ci-jobs) when it starts, at most 50: `NAME: { path, field, role }`, used as `secrets.NAME`. Without a secret storage, the pipeline fails when it is created. |
 | `pages` | `true`, or `{ publish: dir }` (`public` by default): once the job passed on the default branch, that folder of its artifacts is the project's site. |
 | `release` | `{ tag-name, tag-message, name, description, ref, released-at, assets: { links: [...] } }`: the release is made, as the job's user, once the job passed. |
-| `concurrency` | A group's name, or `{ group }`: one job of the group runs at a time in the project, the others wait their turn. |
+| `concurrency` | A group's name, or `{ group, cancel-in-progress }`: one job of the group runs at a time in the project, the others wait their turn. With `cancel-in-progress: true`, a job that is ready to run cancels the group's jobs of older pipelines, running or waiting, and starts next. It never cancels a job of its own pipeline or of a newer one, an environment's stop job, a merge train's job, or one its user may not cancel (a protected branch's): it waits for those. |
 | `coverage` | `'/regex/'`: the job's [coverage](/docs/ci-cd/coverage), from the last line of its log that matches. |
 
 A service with `health: { cmd, interval, timeout, retries, start-period }` must report healthy before the first step; the job fails if it doesn't. While it starts, the runner checks it more often than its `interval`, so the steps start as soon as it is ready.
+
+### Images
+
+```yaml
+image: { name: "alpine:3", platform: linux/arm64, pull-policy: always }
+```
+
+- **`pull-policy`**: `always` asks the registry before the job, `if-not-present` pulls only an image the runner doesn't have, `never` pulls nothing and fails without it. By default, the runner's own [`pull_policy`](/docs/ci-cd/runners#configuration). A job chooses only on a runner set to `if-not-present`, the default: one set to `always` or `never` keeps to it, and a job that asks for another fails.
+- **`platform`**: another build of the image than the runner's own, such as `linux/amd64`, `linux/arm64` or `linux/arm/v7`; it takes `${{ matrix.platform }}`. The runner's machine must be able to run it, itself or through QEMU (`binfmt_misc`), which is slower: `runs-on:` tags choose a runner of that architecture instead. JavaScript actions can't run in an image of another architecture than the runner's.
 
 ## Steps
 
@@ -184,6 +224,17 @@ The version is pinned to its commit when the pipeline is created, so a retry run
 
 An administrator can allow functions and actions from some places only, with [`ci.action_sources`](/docs/configuration/options#ci): a reference from elsewhere fails the pipeline. It applies to `docker://` images too, in a workflow and in the composite actions it uses, matched by the image's whole name (`alpine:3` is `docker.io/library/alpine:3`, so `docker.io/library/` allows Docker Hub's official images); an `action.yml`'s own `image:` isn't checked. A registry on an internal address is refused unless `ci.action_sources_allow_local` is on.
 
+### The job's token
+
+An action that isn't from the checkout (`./path`) doesn't read the job's token by itself, unlike on GitHub: in it, `github.token` is empty, even as the default of an input, since an action written for github.com would send it there. The log says so when an input is left empty. Give the token to an action that calls this Forgust:
+
+```yaml
+- uses: acme/release-notes@v2
+  with: { token: "${{ github.token }}" }
+```
+
+For one that calls github.com, make a token there, save it as a masked CI variable (`GH_PAT`) and pass that one: `secrets.GH_PAT`.
+
 ### JavaScript actions
 
 They run on the runner's Node 24, whatever `nodeNN` they were written for, as on GitHub's runners (one for a newer Node is refused). It isn't the job's own Node: a job that builds with another takes it from its `image:` or from `actions/setup-node`.
@@ -193,7 +244,7 @@ They run on the runner's Node 24, whatever `nodeNN` they were written for, as on
 - `pre` runs before the job's first step, for actions from a repository (a local `./` action has no checkout yet); `post` runs after the job's steps, the last action first, before caches are saved and artifacts uploaded. Each runs when its `pre-if` / `post-if` holds, `always()` by default. What a phase writes to `$GITHUB_STATE` the later ones read as `STATE_<NAME>`. A failing `pre` fails the job; a failing `post` too, unless its step continues on error.
 - An input the action doesn't declare is passed on all the same, after a warning, as on GitHub.
 - `setup-*` actions install their tools under `$RUNNER_TOOL_CACHE`, a folder of the job.
-- Actions that use GitHub's cache service through its toolkit (`setup-node`'s or `setup-python`'s `cache:`, `setup-go`'s caching) skip it with a warning: use `actions/cache` or `cache:`. Actions that call GitHub's REST API don't work.
+- Actions that use GitHub's cache service through its toolkit (`setup-node`'s or `setup-python`'s `cache:`, `setup-go`'s caching) skip it with a warning: use `actions/cache` or `cache:`.
 
 ### Docker actions
 
@@ -207,6 +258,12 @@ They run in a container of their own beside the job's, on the job's network (its
 - `pre-entrypoint` and `post-entrypoint` run in a container of the same image, with the same `args`, as a JavaScript action's `pre` and `post`.
 - There is no Docker socket in the container (GitHub mounts `/var/run/docker.sock`): an action that runs `docker` itself fails.
 
+### GitHub's API
+
+Forgust doesn't have GitHub's API, REST or GraphQL. An action that calls it gets a 501 that says so, which most show as their error. Only `GET /repos/{owner}/{repo}` is answered, for actions that start by reading the repository.
+
+In a job, `$GITHUB_API_URL` is `/api/v3` on this server. For Forgust's own API, use `$GITHUB_SERVER_URL/api/v1`.
+
 ### Actions the runner runs itself
 
 These actions are the runner's own steps, whatever their source. An input not listed here is refused, never ignored:
@@ -217,6 +274,33 @@ These actions are the runner's own steps, whatever their source. An input not li
 | `actions/cache`, `actions/cache/restore`, `actions/cache/save` | A cache restored there and, for `actions/cache`, saved after the job's steps when they succeeded, unless it was found under its own key. | `key` (ending with one `hashFiles(…)`), `restore-keys`, `path`; outputs `cache-hit` and `cache-matched-key` |
 | `actions/upload-artifact` | The paths join the job's artifacts. | `name`, `path`, `retention-days` |
 | `actions/download-artifact` | The artifacts of the jobs it `needs`. | `name`, `path` (`.` only) |
+
+### What works
+
+Widely used actions of the GitHub marketplace, each run from github.com with `runs-on: ubuntu-latest`, and those of `docker/` that run `docker` in the image `docker:29-cli`, on 25 December 2026:
+
+| Action | | |
+| --- | --- | --- |
+| `actions/checkout`, `cache`, `upload-artifact`, `download-artifact` | Works | The runner's own steps, with the inputs above. |
+| `actions/setup-node@v7`, `setup-python@v7`, `setup-java@v6`, `setup-go@v7` | Works | Their own caching is skipped with a warning. |
+| `astral-sh/setup-uv@v7`, `ruby/setup-ruby@v1` | Works | |
+| `pnpm/action-setup@v6` | Works | After `actions/setup-node`: it runs the job's `npm`. |
+| `hashicorp/setup-terraform@v4` | Works | With `terraform_wrapper: false`, or after `actions/setup-node`: its wrapper runs on the job's Node. |
+| `dtolnay/rust-toolchain@stable` | Works | |
+| `Swatinem/rust-cache@v2` | Does nothing | It needs GitHub's cache service, and ends without a word: use `actions/cache`. |
+| `golangci/golangci-lint-action@v9` | Works | After `actions/setup-go`; its cache is skipped with a warning. |
+| `dorny/paths-filter@v4` | Works on a push | On a merge request it asks GitHub's API if it is given a `token`: leave it out. |
+| `docker/login-action@v4` | Works | In an image with the `docker` command. |
+| `peaceiris/actions-gh-pages@v4` | Works | It pushes a branch, which the job's token can't: give it a token with `write_repository` as `personal_token`. |
+| `aws-actions/configure-aws-credentials@v6` | Reaches AWS | Tried with keys AWS refuses, not with real ones. |
+| `actions/github-script@v9` | In part | A script that doesn't call `github.*` works. |
+| `docker/setup-qemu-action@v4`, `setup-buildx-action@v4`, `build-push-action@v7` | No | They need a Docker engine, and a job has none. |
+| `docker/metadata-action@v6` | Works | For a private project, or one in a subgroup, with `github-token: "${{ github.token }}"`. |
+| `codecov/codecov-action@v7` | Works | Tried with `dry_run`, without an upload. |
+| `softprops/action-gh-release@v3`, `peter-evans/create-pull-request@v8`, `actions/stale@v11` | No | GitHub's API. `create-pull-request` pushes its branch first, when its `token` may. |
+| `actions/labeler@v7` | No | GitHub's API; it takes the refusal for a missing pull request, and ends well having done nothing. |
+
+**Admin > Actions** lists the actions, images and functions that the instance's pipelines used in the last 90 days, the projects that use them, and those that `ci.action_sources` no longer allows.
 
 ## Expressions
 
@@ -231,7 +315,7 @@ Other expressions are evaluated by the runner while the job runs, in a step's `r
 | `env.NAME` | The job's variables, with those of earlier steps. |
 | `secrets.NAME` | A masked CI variable, or one of the job's `secrets:`; `secrets.GITHUB_TOKEN` is the job token. |
 | `job.status` | `success`, `failure` or `cancelled`. |
-| `runner.os`, `runner.arch`, `runner.temp` | `Linux`; `X64` or `ARM64`; a temporary directory. |
+| `runner.os`, `runner.arch`, `runner.temp`, `runner.tool_cache` | `Linux`; `X64` or `ARM64`; a temporary directory; where `setup-*` actions install. |
 | `needs.<job>.outputs.NAME`, `needs.<job>.result` | An output of a job this one needs, and how it ended. |
 | `success()`, `failure()`, `always()`, `cancelled()` | In `if:`. |
 
@@ -266,14 +350,39 @@ Lines a step prints are read as commands: `::add-mask::VALUE` masks a value for 
 
 Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`...), then the workflow's and the job's `env`, then the [CI variables](/docs/ci-cd/variables-and-secrets) of the project's groups and of the project, then the pipeline's; a step's `env` comes last and wins. A file variable is written to a file only the steps' user can read, and the variable holds its path.
 
+`GITHUB_TOKEN` is not set as a variable, as on GitHub: a step that needs it says so, with `env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }`. It is this Forgust's job token, not one of github.com, and tools such as `gh` would send it there.
+
+## Checking a workflow
+
+**Pipelines > Check workflows** shows what is wrong in a branch's workflows, and in a change as you type it. It reads a file as a pipeline does, and runs nothing.
+
+<Screenshot name="workflow-check" alt="Check workflows: a workflow's text, and what the check found" className="rounded-xl border" />
+
+What depends on the event, the variables or the commit's files is only known when a pipeline is created.
+
+**In your editor**, a line at the top of the file completes the keys and marks mistakes. It works in those that use yaml-language-server, such as VS Code with its YAML extension, Neovim and Zed:
+
+```yaml
+# yaml-language-server: $schema=https://git.example.com/-/schemas/workflow.json
+```
+
+**In a script**, `POST /api/v1/projects/{id}/workflow_lint` says the same, of the files of a `ref`, or of a `content` that isn't committed. See the [API reference](/api-reference/pipelines).
+
+## Trying a job before pushing
+
+`forgust-runner exec .forgust/workflows/ci.yml --job test` runs a job on your machine, on the working tree as it is: see [Running a job on your machine](/docs/ci-cd/runners#running-a-job-on-your-machine).
+
 ## Coming from GitLab CI
+
+The [converter](/docs/ci-cd/converter?from=gitlab) rewrites a `.gitlab-ci.yml` and says what is left to do by hand.
 
 | `.gitlab-ci.yml` | `.forgust/workflows` |
 | --- | --- |
 | `stages`, `stage` | No stages: order jobs with `needs:` |
-| `workflow`, `only`, `except` | The workflow's `on:` |
+| `workflow`, `only`, `except` | The workflow's `on:` and `if:` |
 | `rules` | `if:` |
 | `changes` | `paths:` and `paths-ignore:` |
+| `exists` | `exists:` |
 | `script`, `before_script` | `steps:`, e.g. `steps: [{ run: make test }]` |
 | `after_script` | `after:` |
 | `variables` | `env:` |
@@ -282,21 +391,26 @@ Every job gets GitLab's predefined CI variables (`CI_COMMIT_SHA`, `CI_JOB_TOKEN`
 | `include` | Each workflow is one file |
 | `parallel: matrix` | `matrix:` |
 | `resource_group` | `concurrency: { group: NAME }` |
-| `interruptible` | The workflow's `concurrency: { group, cancel-in-progress: true }` |
+| `interruptible` | `concurrency: { group, cancel-in-progress: true }`, on the workflow or on a job |
+| `image:pull_policy`, `image:docker:platform` | `pull-policy` and `platform` in `image:` |
 | `id_tokens` | `id-tokens:` |
 | `artifacts:reports:coverage_report` | `artifacts.reports.coverage`, a list of Cobertura or JaCoCo files |
 | `allow_failure`, `start_in`, `expire_in`... | `allow-failure`, `start-in`, `expire-in`... |
 
 ## Coming from GitHub Actions
 
+The [converter](/docs/ci-cd/converter?from=github) rewrites a workflow and says what is left to do by hand.
+
 | GitHub Actions | `.forgust/workflows` |
 | --- | --- |
 | `pull_request`, `pull_request_target` | `merge_request` |
 | `workflow_dispatch` | `manual` |
+| `workflow_run` | `workflow`, with `conclusions:` in place of a test on `github.event` |
 | `strategy: matrix` | `matrix:` on the job |
+| `strategy: fail-fast` | `fail-fast:` in `matrix:`, off by default |
 | `container` | `image:` |
 | `continue-on-error` on a job | `allow-failure: true` |
 | `runs-on: ubuntu-latest` | Kept: the instance maps the label to an image |
 | `uses:` | Composite, JavaScript and Docker actions, `docker://` images, and `actions/checkout`, `cache`, `upload-artifact`, `download-artifact` as the runner's own steps |
 
-Reusable workflows (`uses:` on a job) and workflows started by other workflows come later. `permissions` and `run-name` are refused: the job token's rights are fixed, and pipelines are named after their workflow.
+Reusable workflows (`uses:` on a job) come later. `permissions` and `run-name` are refused: the job token's rights are fixed, and pipelines are named after their workflow.

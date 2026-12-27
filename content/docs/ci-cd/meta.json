@@ -4,12 +4,14 @@
   "pages": [
     "index",
     "workflows",
+    "converter",
     "runners",
     "coverage",
     "variables-and-secrets",
     "environments",
     "pages",
     "container-registry",
+    "packages",
     "dependency-updates"
   ]
 }

@@ -1,30 +1,95 @@
 ---
 title: Server
 description: Listen addresses, external URL, SSH, data directory and roles.
+icon: Server
+published: true
 ---
 
-Settings for this page live in the `[server]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
-
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+Settings for this page live in the `[server]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#server).
 
 ## Addresses and URLs
 
-`listen`, `external_url`, `ssh_listen`, `ssh_external`.
+Forgust listens on two ports, and tells people two addresses. They are set apart, because a reverse proxy or Docker usually stands between them:
+
+| | Where Forgust listens | What people type |
+| --- | --- | --- |
+| Web, API, Git over HTTP | `listen` (`0.0.0.0:8080`) | `external_url` |
+| Git over SSH | `ssh_listen` (`0.0.0.0:2222`) | `ssh_external` |
+
+```toml title="forgust.toml"
+[server]
+external_url = "https://git.example.com"
+ssh_external = "git.example.com:2222"
+```
+
+With the [Compose file](/docs/deployment/docker#settings), `FORGUST_URL` and `FORGUST_SSH` set these two.
+
+**`external_url`** goes in clone URLs, in the links of emails and in what sign-in providers send people back to. It is the address of the [reverse proxy](/docs/deployment/reverse-proxy), with `https://`: Forgust marks its cookies `Secure` and offers passkeys because of it.
+
+**`ssh_external`** only changes the clone URLs shown. On port 22 they take the short form:
+
+| `ssh_external` | Clone URL |
+| --- | --- |
+| `git.example.com:2222` | `ssh://git@git.example.com:2222/acme/shop.git` |
+| `git.example.com` | `git@git.example.com:acme/shop.git` |
+
+An empty `ssh_listen` turns SSH off.
+
+### Changing the address
+
+Moving an instance to another host name is a change of `external_url`, with three things to do around it:
+
+- **Passkeys and security keys stop working**: browsers tie them to the host. People sign in with their password or a recovery code, then add their keys again.
+- **Sign-in providers** need the new [redirect URI](/docs/configuration/authentication#oidc-providers).
+- **A secret storage** that CI jobs sign in to needs the new [`bound_issuer`](/docs/configuration/secret-storage#ci-jobs).
 
 ## Data directory
 
-`data_dir`: repositories, the secret key, the SSH host key, the code index.
+Forgust writes its files under `data_dir`: `/var/lib/forgust` in the Docker image, `./data` otherwise.
+
+| In `data_dir` | What | To back up |
+| --- | --- | --- |
+| `repositories/` | The Git repositories | Yes, with `forgust backup` |
+| `blobs/` | LFS objects, CI files, uploads and images, unless they are [in S3](/docs/configuration/storage) | Yes |
+| `secret.key` | The [key of the stored secrets](/docs/configuration/authentication#the-secret-key) | Yes |
+| `ssh_host_ed25519_key` | The SSH host key: with another one, Git clients refuse to connect | Yes |
+| `runner-ca.pem` | The authority of the [TLS runners use](/docs/ci-cd/runners#encryption) | Yes |
+| `backups/` | The backups made in **Admin > Backups** | Copy them elsewhere |
+| `code-index/` | The [code search](/docs/configuration/code-search) index | No, it is rebuilt |
+| `smart-view/`, `hooks/`, `run/` | Working files | No |
+
+`forgust backup` takes the database and the repositories, not the other files: see [Before you upgrade](/docs/deployment/upgrading#before-you-upgrade).
 
 ## Roles
 
-`roles = ["api", "worker", "storage"]`: running everything in one process or splitting them.
+`roles` says what a process does besides answering HTTP, which every process does:
+
+- `api`: the SSH server.
+- `worker`: the background jobs. They send the emails, update the mirrors, look after pipelines and clean up.
+
+A process has both by default, and that is how to run Forgust. `storage`, in older files, is accepted and does nothing. Without a process that has `worker`, emails stay in the queue and pipelines are not looked after.
 
 ## Commit identity
 
-`commit_name` and `commit_email` for merges, squashes and rebases.
+Forgust makes commits itself when it merges, squashes or rebases. `commit_name` and `commit_email` are their committer:
+
+```toml title="forgust.toml"
+[server]
+commit_name = "Example Git"
+commit_email = "noreply@git.example.com"
+```
+
+These commits can be [signed](/docs/configuration/secret-storage#signed-commits) with a key kept in a secret storage.
 
 ## Trusted proxies
 
-`trusted_proxies`: whose `X-Forwarded-For` is believed.
+Behind a reverse proxy, every connection comes from the proxy. Forgust reads the client's address in `X-Forwarded-For`, but only when the proxy is listed in `trusted_proxies`:
+
+```toml title="forgust.toml"
+[server]
+trusted_proxies = ["172.18.0.1/32"]
+```
+
+That address counts failed sign-ins and anonymous requests, and is written in the audit log. If the proxy is not listed, all visitors look like one, and share its limits. Forgust then logs a warning, once, with the address to add.
+
+List the proxy's own address, never a whole range: [Exposing it safely](/docs/deployment/docker#exposing-it-safely) says how to find it in Docker.

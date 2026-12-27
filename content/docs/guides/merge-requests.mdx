@@ -2,46 +2,182 @@
 title: Merge requests
 description: "Code review: comments, suggestions, approvals, merge checks and merge trains."
 icon: GitPullRequestArrow
+published: true
 ---
 
-Merge requests are where code gets reviewed and lands.
+Merge requests are where code gets reviewed and lands. One proposes to merge a branch into another of the same project: Forgust has no forks.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="merge-request" alt="A merge request: its description, its pipeline, its readiness and its reviewers" className="rounded-xl border" />
 
 ## Opening a merge request
 
-From the UI or after a push.
+Developers and above can open one:
+
+- **After a push** of a new branch, Git prints the link that opens it. The project's pages also offer it for four hours.
+- **New merge request**, on the project's **Merge requests** page.
+
+**Reviewers** are asked for a review, and **Assignees** carry it through. Both must be Reporters or above. **Closes #12** in the description [closes the issue](/docs/guides/issues#closing-an-issue-with-a-merge-request) when it is merged.
+
+**Draft** says it is not ready, and keeps it from being merged. Starting the title with `Draft:` or `WIP:` does the same.
+
+### Templates
+
+A project can offer descriptions to start from: Markdown files on the default branch, in `.gitlab/merge_request_templates/` or `.github/PULL_REQUEST_TEMPLATE/`, or the single file `.github/pull_request_template.md`. The one named `Default.md` is filled in by itself.
 
 ## Reviewing
 
-Threaded line and multi-line comments, the keyboard (`j`/`k` to move, `c` to comment).
+**Changes** has the diff, **Unified** or **Split**:
+
+<Screenshot name="diff" alt="The changes of a merge request, with a comment on a line" className="rounded-xl border" />
+
+Click the **+** beside a line to comment on it; drag over the line numbers for several. Each comment is sent at once, and starts a thread that the author or a Developer can resolve. When the author pushes again, **Compare** shows what changed between two versions.
+
+Then **Approve**, or **Request changes**: this one blocks the merge until you approve. The author can ask you to look again, but that doesn't lift it. Someone else who can edit the merge request lifts it by asking you again, or by removing you from the reviewers.
+
+| Key | |
+| --- | --- |
+| `]` `[` | Next and previous file |
+| `n` `p` | Next and previous unresolved thread |
+| `j` `k` | Next and previous line |
+| `J` `K` | Select more lines |
+| `c` | Comment on the line, or the lines selected |
+| `Esc` | Clear the selection |
 
 ## Suggestions
 
-Proposed changes the author applies in one click.
+**Suggest a change**, in a comment on a line, proposes the code to put there. It writes a block that you edit:
+
+````md
+```suggestion
+total = sum(prices)
+```
+````
+
+It replaces the line commented on. For more lines, `suggestion:-1+2` also takes the one above and the two below. **Apply suggestion** commits it to the branch and resolves the thread, for anyone who can push. If the lines changed since, it is refused.
 
 ## Approvals and CODEOWNERS
 
-Approval rules and code owners.
+Reporters and above can approve, but never the author. **New commits remove the approvals**, a rebase included.
+
+A Maintainer sets how many are needed in **Settings > Merge requests > Merge request approvals**. A rule has a name, a number of approvals and the lowest role that counts. There is none at first.
+
+<Screenshot name="merge-settings" alt="A project's Merge requests settings: the merge checks and an approval rule" className="rounded-xl border" />
+
+### Code owners
+
+A `CODEOWNERS` file, at the root, in `docs/` or in `.gitlab/`, says who must look at which files:
+
+```txt title="CODEOWNERS"
+*              @alice
+
+[Backend]
+/api/          @bob @acme/backend
+
+^[Docs]
+*.md           carol@example.com
+```
+
+- Owners are people, groups or email addresses. Only Developers and above count.
+- In a section, the last line that matches a file wins.
+- A section asks for one approval, or more with `[Backend][2]`. One that starts with `^` is optional.
+- The author isn't counted among the owners. A section that has no other owner doesn't block.
+
+The file is read on the target branch. It only informs, until the [protected branch](/docs/guides/repositories#protected-branches-and-tags) has **Require approval from code owners**.
 
 ## Merge checks
 
-Pipeline, approvals, open threads, security findings.
+**Merge readiness**, on the merge request, says what is missing. These always block it:
+
+- it is a draft, or has conflicts;
+- a reviewer requested changes, or someone wrote `/hold`;
+- the one [below it in the stack](#stacked-merge-requests) isn't merged;
+- your role can't merge into the target branch: in a new project, only Maintainers merge into the default one, until you [change it](/docs/guides/repositories#protected-branches-and-tags).
+
+These do when a Maintainer turns them on, in **Settings > Merge requests**:
+
+- **The pipeline must succeed.**
+- **New critical or high security findings** must be fixed or dismissed.
+- **Approvals**, from the rules above.
+
+Threads that are still open count among the checks left, but don't block.
+
+Forgust doesn't resolve conflicts in the browser: merge or rebase on your computer, and push.
+
+### Conflicts with other merge requests
+
+Two merge requests can each merge, but not both. To those who can merge, Forgust then says "Merging it puts !288 in conflict", with the files they share. It doesn't block anything: choose which one goes first.
+
+It looks at the 100 open merge requests updated last, and leaves out those of dependency updates, which their bot rebases.
 
 ## Merge methods
 
-Merge commit, squash, rebase.
+You choose the **Method** when you merge:
+
+| Method | What lands on the target |
+| --- | --- |
+| **Merge** | The commits, and a merge commit |
+| **Squash** | One commit, with the title and the description |
+| **Rebase** | The commits, rewritten on top of the target |
+| **Fast-forward** | The commits as they are, when the target has nothing new |
+
+The source branch is deleted after, unless you say otherwise. A protected branch, or one that another merge request targets, is kept.
+
+To undo a merge, revert it with Git and open another merge request.
+
+## After the merge
+
+The **Merged** card says how far the change got: its branch, then its release, staging and production, each with its date, or "not yet". If production went back to an older version, it says so. The issue the merge request closed, and the commit's page, say the same in one line.
+
+<Screenshot name="merged" alt="A merged merge request: the release and the environments its change has reached" className="rounded-xl border" />
+
+It needs [environments](/docs/ci-cd/environments) or [releases](/docs/guides/repositories#releases) in the project.
+
+## Backports
+
+The Forgust bot carries a merged change over to other branches, such as those of older releases. Ask in a comment, or with a label:
+
+```txt
+/backport release/1.2 release/1.1
+```
+
+The label is `backport/` and the branch: `backport/release/1.2`. Ask before the merge, and it is done once merged. Taking the label off cancels it.
+
+The bot replays the commits on a new branch and opens a merge request, in your name, with the labels of the first one and its author as assignee. If there are conflicts, it pushes nothing: a comment lists the files, and the commands to do it by hand.
+
+You must be allowed to merge into the branch. A project can list the versions it still supports: `/backport` alone then answers with their names.
+
+```toml title=".forgust/bot.toml"
+[backports]
+branches = ["release/1.2", "release/1.1"]
+```
 
 ## Auto-merge and merge trains
 
-Landing changes once every check passes.
+**Set to auto-merge** merges by itself once everything is ready, in the name of whoever set it. New commits or a conflict cancel it, and so does a failed pipeline when the project requires it to succeed.
+
+A **merge train** tests merge requests together before they land, so that two that pass apart don't break the branch once merged. Turn it on in **Settings > Merge requests > Merge checks**, with the pipeline check. **Add to merge train** then queues a merge request: it is tested on top of those ahead of it, and they merge in order. One that fails leaves the train, and those behind it are tested again without it. Nothing merges beside the train: auto-merge and the API are refused too.
 
 ## Stacked merge requests
 
-Building on top of an unmerged change.
+A stack is a chain of merge requests, each on top of the one before. It cuts a large change into parts that are reviewed one by one.
+
+Choose **Stack on** when you open the second one. The **Stack** card shows the chain. They merge from the bottom up: when one is merged, the next one targets the branch it was going to, and is rebased if needed. If that rebase fails, a note says so: **Rebase stack** tries again.
+
+## Commands
+
+A comment can hold commands for the Forgust bot, one per line. [Those of issues](/docs/guides/issues#commands) work here too, and:
+
+| Command | |
+| --- | --- |
+| `/hold`, `/unhold` | Block the merge, and let it go |
+| `/cc @alice` | Ask for a review |
+| `/rebase` | Rebase on the target branch |
+| `/retest` | Run the failed jobs again |
+| `/merge` | Auto-merge, or join the merge train |
+| `/backport release/1.2` | [Carry it over](#backports) to another branch once merged |
+
+You need the same rights as on the page. A project turns the bot off in **Settings > Automation**, and changes who may use each command in `.forgust/bot.toml`.
 
 ## AI review
 
-`/review`, `/describe` and `/ask` in a comment, answered by the bot; see [AI review](/docs/configuration/ai-review).
+`/review`, `/describe` and `/ask` in a comment are answered by the bot, for Developers and above, when the instance has a model: see [AI review](/docs/configuration/ai-review).

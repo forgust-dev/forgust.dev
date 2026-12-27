@@ -1,44 +1,156 @@
 ---
 title: Authentication
 description: Passwords, two-factor, passkeys and OIDC sign-in.
+icon: KeyRound
+published: true
 ---
 
-Settings for this page live in the `[security]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options).
+People sign in with a password, a passkey, or an OpenID Connect provider. Providers live in the `[oidc.<name>]` sections of `forgust.toml`, the secret key in `[security]`; see the [configuration reference](/docs/configuration/options#oidcname). The rest is set in **Admin > Settings**, without a restart.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="sign-in" alt="The sign-in page, with a password or through a provider" className="rounded-xl border" />
 
 ## Passwords and sign-up
 
-Who can create an account.
+Sign-up is **closed** by default: an administrator makes the accounts, in **Admin > Users**, or people come in through a [provider](#oidc-providers). **Allow anyone to sign up**, in **Admin > Settings**, opens it, as on this instance:
+
+<Screenshot name="admin-settings" alt="The admin area's Settings page: sign-in, sign-up and sessions" className="rounded-xl border" />
+
+A password has 8 characters at least. Forgust slows down whoever guesses them:
+
+- 10 tries a minute for one account from one address.
+- 100 failures in 10 minutes from one address, whatever the account.
+- 20 failures in 10 minutes on one account: only addresses it signed in from before may go on, so that nobody can lock its owner out.
+
+These limits count by address: behind a reverse proxy, set [`trusted_proxies`](/docs/configuration/server#trusted-proxies).
+
+**Sessions** end after 8 hours without use, and 14 days after sign-in. Both are under **Sessions**, on the same page. A shorter time applies at once to sessions already open.
 
 ## Two-factor authentication
 
-Authenticator apps, security keys, recovery codes.
+Everyone can add a second factor to their account, under **Your settings > Password & 2FA**: an authenticator app, or security keys. Forgust then gives recovery codes, which work once each: keep them somewhere else than on the phone.
+
+- **Git over HTTPS** then takes an access token instead of the password.
+- **An organization can require it** of all its members, in its settings.
+- **Someone who lost everything** asks an administrator, who turns it off for them in **Admin > Users**.
+
+It also applies after a provider: signing in there replaces the password, not the second factor.
 
 ## Passkeys
 
-Bound to the host of `server.external_url`, which must be https (or `localhost`). What happens when the host changes.
+A passkey signs in by itself, without a password. Passkeys and security keys need an [`external_url`](/docs/configuration/server#addresses-and-urls) that:
+
+- starts with `https://`, or is on `localhost`;
+- has a host name, not an IP address.
+
+Otherwise they are off, and Forgust logs why at start (`security keys and passkeys are off`).
+
+They are tied to that host: when it changes, they all stop working, and people add new ones.
 
 ## OIDC providers
 
-`[oidc.<name>]`: issuer, client, `auto_create`, `link_existing_by_email`.
+Forgust signs people in through any OpenID Connect provider: Keycloak, Authentik, Dex, Okta, Entra ID, Google... Register it there as a web application (a _confidential_ client), with this redirect URI, where `company` is the name you choose for the provider:
+
+```txt
+https://git.example.com/api/v1/auth/oidc/company/callback
+```
+
+Then:
+
+```toml title="forgust.toml"
+[oidc.company]
+display_name = "Company SSO"
+issuer = "https://sso.example.com"
+client_id = "forgust"
+client_secret = "..."
+auto_create = true
+```
+
+After a restart, the sign-in page has a **Continue with Company SSO** button. Add a section for each provider, and don't rename one in use: accounts are linked to it by that name.
+
+`issuer` is the address under which the provider serves `/.well-known/openid-configuration`, written exactly as in that document. If a private authority signed its certificate, give it in [`security.ca_file`](/docs/configuration/options#security). Forgust doesn't contact the provider until someone uses it: try the button after each change.
+
+### Whose account it is
+
+When someone comes through a provider, Forgust looks for their account:
+
+| | What happens |
+| --- | --- |
+| An account is linked to this provider | They are signed in |
+| An account has the same email address | Refused, unless `link_existing_by_email = true` |
+| No account has it | Refused, unless `auto_create = true` |
+
+Anyone can link a provider to their own account, under **Your settings > Password & 2FA**. That is the safe way for accounts that already exist.
+
+`link_existing_by_email` does it for them, when the account's address is confirmed. Turn it on only for a provider that decides its users' addresses, such as your company's: at one where people can choose theirs, someone could take over an account.
+
+`auto_create` makes the account, with the provider's username, or the start of the email address. A few characters are added when that name is taken. The provider must say that the address is verified (`email_verified`): without it, no account is made or linked by email.
+
+With `sync_profile = true`, the name and the email address follow the provider's at each sign-in.
 
 ## Groups and administrators from the provider
 
-`allowed_groups`, `admin_groups`, `groups_claim`, `sync_profile`.
+A provider that sends the person's groups can decide who comes in, and who is an administrator:
 
-While the instance has no account, a provider with `auto_create = true` and `admin_groups` is offered on
-the welcome page: the first person to sign in through it who is in one of those groups becomes the first
-administrator, without a password. The setup link from the server log offers every provider too, whatever
-their `auto_create` and `admin_groups`: the link's token is what lets that sign-in in.
+```toml title="forgust.toml"
+[oidc.company]
+# ...
+scopes = ["openid", "email", "profile", "groups"]
+allowed_groups = ["developers", "forge-admins"]
+admin_groups = ["forge-admins"]
+```
+
+Most providers send groups only when asked, with a scope or a setting of the client. They must be in the **ID token**, in the claim `groups_claim` names (`groups` by default): Forgust doesn't read them anywhere else.
+
+- **`allowed_groups`**: only their members come in. Leaving the group stops the next sign-in, not the sessions already open or the access tokens: block the account in **Admin > Users** to end everything.
+- **`admin_groups`**: their members are administrators, and nobody else who signs in through this provider. It is set at each sign-in, both ways, so rights given by hand to someone outside these groups are taken back. The last administrator keeps theirs.
+
+### The first administrator
+
+On an instance without an account, a provider with `auto_create = true` and `admin_groups` is on the welcome page: the first person from one of those groups to sign in becomes the administrator, without a password.
+
+The setup link in the server's log offers every provider, whatever its settings: whoever has the link becomes the administrator.
 
 ## Providers alone
 
-Password and passkey sign-in can be turned off, in **Admin > Settings > Sign-in**: see
-[instance settings](/docs/administration/instance-settings#sign-up-and-sign-in).
+**Admin > Settings > Sign-in** turns off **Sign in with a password or a passkey**. Passwords then stop working on the web and over Git, and so do sign-up and password resets. Access tokens keep working.
+
+An administrator must sign in through a provider first, so that someone can still get in: link yours under **Your settings > Password & 2FA**. Whoever has no provider linked can't sign in until an administrator links one.
+
+If the provider fails, turn passwords back on from the server:
+
+```bash
+docker compose exec forgust forgust admin local-sign-in on
+```
 
 ## The secret key
 
-`security.secret_key`, generated into `<data_dir>/secret.key`: back it up. A [secret storage](/docs/configuration/secret-storage#the-root-key) can keep it instead.
+Forgust encrypts the secrets it stores with one key: two-factor seeds, CI variables, credentials of mirrors. It makes the key at the first start, in `<data_dir>/secret.key`.
+
+<Callout type="warn" title="Back it up, apart from the database">
+  If the file is missing while secrets are stored, Forgust doesn't start until you put it back. Two-factor codes, CI variables and mirrors can't be read without it. Passwords are not affected.
+</Callout>
+
+To give the key yourself, set `security.secret_key` to 32 random bytes in base64, before the first start:
+
+```bash
+openssl rand -base64 32
+```
+
+A [secret storage](/docs/configuration/secret-storage#the-root-key) can keep it instead, and change it.
+
+### When the key is lost
+
+Look for it in your backups first. If it is gone for good, the secrets it encrypted are too, and have to be entered again:
+
+1. Back up the database, and stop Forgust.
+2. Set `security.secret_key` to a new key, as above.
+3. Run `forgust admin forget-secrets`:
+
+   ```bash
+   docker compose run --rm forgust admin forget-secrets
+   ```
+
+   It lists what the new key can't open, and asks before it takes it away. Note the list.
+4. Start Forgust, and enter those secrets again.
+
+People who had two-factor codes sign in with their password, and set them up again. Webhooks and pipeline schedules that lost a secret are off until someone gives them another.
