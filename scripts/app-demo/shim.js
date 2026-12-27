@@ -15,7 +15,9 @@
   // width, and no more height than its content
   const bare = document.createElement('style');
   bare.textContent =
-    ':root{--topbar-h:0px!important}.topbar,.sidebar,.scrim,.app::before{display:none!important}.main{margin-left:0!important}.page{max-width:none!important;padding-bottom:24px!important}';
+    ':root{--topbar-h:0px!important}.topbar,.sidebar,.scrim,.app::before{display:none!important}.main{margin-left:0!important}.page{max-width:none!important;padding-bottom:24px!important}' +
+    // the commits: another branch and a search are the instance's to answer
+    '.commits-toolbar>:is(.ref-picker,.search-field),.commits-toolbar>:first-child{display:none!important}';
   document.head.appendChild(bare);
 
   // light or dark as the page around the frame, now and when it changes
@@ -37,6 +39,38 @@
     }
   }
 
+  // the clock of the recording (vite.config.mjs puts `__recorded` before this): it goes on from when it was
+  // made, at the same time of the day here, so that what was done today still is. What the instance said
+  // is moved with it, by as much as this time zone is from the recording's
+  const { clock, kept } = window.__recorded;
+  const moved = (clock.offset + new Date().getTimezoneOffset()) * 60_000;
+  const behind = Date.now() - (clock.at + moved);
+  const RealDate = Date;
+  window.Date = new Proxy(RealDate, {
+    construct: (target, args, as) =>
+      Reflect.construct(target, args.length ? args : [RealDate.now() - behind], as === window.Date ? target : as),
+    apply: () => new RealDate(RealDate.now() - behind).toString(),
+    get: (target, key) => (key === 'now' ? () => RealDate.now() - behind : Reflect.get(target, key)),
+  });
+  const move = (body) =>
+    moved === 0
+      ? body
+      : body
+          .replace(/"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))"/g, (_, at) =>
+            JSON.stringify(new RealDate(RealDate.parse(at) + moved).toISOString()),
+          )
+          .replace(/"time":(\d{10})\b/g, (_, at) => `"time":${Number(at) + moved / 1000}`);
+  // and what the browser that recorded kept: when it was there last
+  try {
+    for (const [key, value] of Object.entries(kept))
+      localStorage.setItem(
+        key,
+        value.replace(/"at":(\d{13})/g, (_, at) => `"at":${Number(at) + moved}`),
+      );
+  } catch {
+    // storage refused: a first visit
+  }
+
   const real = window.fetch.bind(window);
   const recording = real(`${base}recording.json`).then((response) => response.json());
   const json = (status, error, message) =>
@@ -47,14 +81,14 @@
     const url = new URL(request ? request.url : input, location.href);
     if (url.origin !== location.origin || !url.pathname.startsWith(api)) return real(input, init);
     const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
-    if (method !== 'GET') return json(403, 'forbidden', 'This is a recording of a pipeline: nothing changes here.');
+    if (method !== 'GET') return json(403, 'forbidden', 'This is a recording: nothing changes here.');
     const answer = (await recording).answers[`GET ${url.pathname}${url.search}`];
     if (!answer) {
       console.warn(`[recording] no answer for GET ${url.pathname}${url.search}`);
       return json(404, 'not_found', 'This is not in the recording.');
     }
 
-    return new Response(answer.body, { status: answer.status, headers: { 'content-type': answer.type } });
+    return new Response(move(answer.body), { status: answer.status, headers: { 'content-type': answer.type } });
   };
 
   // no live events in a recording
@@ -83,6 +117,21 @@
       note.style.opacity = '0';
     }, 2200);
   };
+  // the app's own way back is in the bars that are hidden: from another page, this leads to the first one
+  const first = new URL(window.__recordingStart, location.href).pathname;
+  let back;
+  const wayBack = (shown) => {
+    if (!back) {
+      back = document.createElement('button');
+      back.type = 'button';
+      back.textContent = '← Back to where you were';
+      back.style.cssText =
+        'position:fixed;left:16px;bottom:16px;z-index:9998;padding:8px 14px;border:0;border-radius:999px;background:#ff6500;color:#0d0e12;font:600 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+      back.addEventListener('click', () => location.reload());
+      document.body.appendChild(back);
+    }
+    back.hidden = !shown;
+  };
   recording.then(({ pages }) => {
     const recorded = new Set(pages);
     document.addEventListener(
@@ -99,7 +148,7 @@
           event.preventDefault();
           event.stopPropagation();
           say('This page is not in the recording');
-        }
+        } else wayBack(to.pathname !== first);
       },
       true,
     );

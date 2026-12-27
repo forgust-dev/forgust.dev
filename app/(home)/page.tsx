@@ -4,15 +4,23 @@ import {
   ArrowRight,
   Boxes,
   Check,
+  ChevronDown,
+  CircleCheckBig,
+  Compass,
+  GitBranch,
   GitMerge,
+  GitPullRequestArrow,
   Import,
+  KanbanSquare,
   type LucideIcon,
   MousePointerClick,
   Plug,
   RefreshCw,
+  Rocket,
   ShieldCheck,
   Sparkles,
   Star,
+  TrendingUp,
   Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -21,7 +29,6 @@ import { AppFrame } from '@/components/app-frame';
 import { BrowserFrame } from '@/components/browser-frame';
 import { CopyButton } from '@/components/copy-button';
 import { Screenshot } from '@/components/logo';
-import { PathNav } from '@/components/path-nav';
 import { Reveal } from '@/components/reveal';
 import { ScreenshotTabs, type ScreenshotView } from '@/components/screenshot-tabs';
 import { cn } from '@/lib/cn';
@@ -31,7 +38,7 @@ import { currentVersion, gitConfig, productRepoUrl, quickStartUrl } from '@/lib/
 
 const siteRepoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 
-/** The pages scripts/gen-app-demo.sh recorded: the live demos open on two of them. */
+/** The pages scripts/gen-app-demo.sh recorded: the live demos open on three of them. */
 const demoPages: string[] = JSON.parse(
   readFileSync(join(process.cwd(), 'public/app-demo/recording.json'), 'utf8'),
 ).pages;
@@ -40,11 +47,13 @@ const demoPipeline = demoPages[0];
 /** The Smart View the live Smart View opens on: its main parts. */
 const demoSmartView = demoPages.find((page) => page.endsWith('/-/smart_view')) ?? demoPipeline;
 
+/** The commit tree the live one opens on. */
+const demoTree = demoPages.find((page) => page.endsWith('/-/commits/main?view=tree')) ?? demoPipeline;
+
 export default async function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
       <Hero stars={await getStars()} />
-      <Stats />
       <Path />
       <Features />
       <Compare />
@@ -223,7 +232,7 @@ function Hero({ stars }: { stars: number | null }) {
         </div>
       </Section>
 
-      <Section className="rise relative pb-20 [--rise-delay:360ms]">
+      <Section className="rise relative pb-28 [--rise-delay:360ms]">
         <BrowserFrame url="git.example.com/acme/shop">
           <Screenshot name="code" alt="A repository in Forgust" className="h-auto w-full" />
         </BrowserFrame>
@@ -240,60 +249,21 @@ function GitHubIcon() {
   );
 }
 
-/* ---------- stats ---------- */
-
-/** What sets Forgust apart, in three numbers; its timings next to other forges are further down. */
-const stats = [
-  { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
-  { value: '0', unit: 'inbound ports', label: 'on your runners: they connect to Forgust, and jobs come at once' },
-  { value: '4', unit: 'importers', label: 'from GitLab, GitHub, Gitea and Forgejo' },
-];
-
-function Stats() {
-  return (
-    <div className="border-y border-fd-border bg-fd-card/50">
-      <Section className="grid grid-cols-1 divide-fd-border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
-        {stats.map((s) => (
-          <div key={s.label} className="px-2 py-8 max-sm:py-6 sm:px-6 lg:px-8">
-            <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              {s.value}
-              <span className="ml-1 text-lg font-semibold text-brand-ink">{s.unit}</span>
-            </p>
-            <p className="mt-1 text-sm text-fd-muted-foreground">{s.label}</p>
-          </div>
-        ))}
-      </Section>
-    </div>
-  );
-}
-
 /* ---------- the path ---------- */
 
-/** What a team does with a change, in order: each is a section of the page, and an entry of its bar. */
-const steps = [
-  { id: 'understand', name: 'Understand' },
-  { id: 'plan', name: 'Plan' },
-  { id: 'review', name: 'Review' },
-  { id: 'check', name: 'Check' },
-  { id: 'merge', name: 'Merge' },
-  { id: 'ship', name: 'Ship' },
-  { id: 'improve', name: 'Improve' },
-];
-
+/** What a team does with a change, in order: a line runs down its side, as in the commit tree, with a commit per step. */
 function Path() {
   return (
     <div id="path" className="scroll-mt-14">
-      <Section className="pt-24">
+      <Section className="pt-12">
         <SectionTitle eyebrow="How it works" title="One change, from the first look to production." className="mb-14">
           Seven steps your team takes every day, in one app. The pictures are of Forgust&apos;s demo, the shop of a
-          company named Acme, and two of the steps are the real thing, to click through.
+          company named Acme, and three of the steps are the real thing, to click through.
         </SectionTitle>
       </Section>
-      <PathNav steps={steps} />
-      <Section className="space-y-32 pt-20 pb-24 lg:space-y-44 lg:pt-28">
-        <Step id="understand">
+      <Section className="pb-24">
+        <Step id="understand" name="Understand" icon={Compass}>
           <WideStep
-            step="understand"
             title="What are the pieces, and who do I ask?"
             body="The Smart View shows a repository as its main parts, then as blocks, and finds what each one needs, what is broken in it now and who knows it. Click a block to see all three."
             items={[
@@ -319,9 +289,8 @@ function Path() {
           </WideStep>
         </Step>
 
-        <Step id="plan">
+        <Step id="plan" name="Plan" icon={KanbanSquare}>
           <RowStep
-            step="plan"
             title="Know what to work on next."
             body="An issue says what is wanted, by when and who is on it, and links to the merge request that closes it. Home gathers what waits for you across your projects, so the day starts with a list."
             items={[
@@ -338,9 +307,8 @@ function Path() {
           />
         </Step>
 
-        <Step id="review">
+        <Step id="review" name="Review" icon={GitPullRequestArrow}>
           <RowStep
-            step="review"
             title="Review at the speed of your keyboard."
             body="Move through files with j and k, comment with c, and keep large changes moving until they land."
             items={[
@@ -368,9 +336,8 @@ function Path() {
           />
         </Step>
 
-        <Step id="check">
+        <Step id="check" name="Check" icon={CircleCheckBig}>
           <WideStep
-            step="check"
             title="Pipelines you already know how to write."
             body={
               <>
@@ -408,14 +375,14 @@ function Path() {
                 'Vulnerability databases on the server, for installs without internet access',
                 'An SBOM of each new tag, attached to its release',
               ]}
+              link={['/docs/security/scanners', 'About security scanning']}
               views={[{ label: 'Security', screenshot: 'security', url: 'git.example.com/acme/shop/-/security' }]}
             />
           </div>
         </Step>
 
-        <Step id="merge">
+        <Step id="merge" name="Merge" icon={GitMerge}>
           <WideStep
-            step="merge"
             title="See what is about to land, and on what."
             body="The commit tree draws a branch with what is on its way in: the open merge requests, the next one first, above the commits that are merged and the line where production stands. Review and merge from there."
             items={[
@@ -428,24 +395,22 @@ function Path() {
             ]}
             link={['/docs/guides/repositories#commits', 'About the commit tree']}
           >
-            <Shots
-              alt="The commits of a branch in Forgust"
-              views={[
-                {
-                  label: 'Tree',
-                  screenshot: 'commits-tree',
-                  url: 'git.example.com/acme/shop/-/commits/main?view=tree',
-                },
-                { label: 'List', screenshot: 'commits', url: 'git.example.com/acme/shop/-/commits/main?view=list' },
-                { label: 'Compare', screenshot: 'compare', url: 'git.example.com/acme/shop/-/compare/v1.0.0...main' },
-              ]}
+            <AppFrame
+              page={demoTree}
+              drawn=".flow-next"
+              tallest={780}
+              title="The commit tree of a branch in Forgust, with its open merge requests, its commits and what production has"
+              url={`git.example.com${demoTree}`}
             />
+            <LiveHint>
+              <strong className="font-semibold text-fd-foreground">Try it:</strong> review a merge request in its place,
+              unfold a merge, choose a block.
+            </LiveHint>
           </WideStep>
         </Step>
 
-        <Step id="ship">
+        <Step id="ship" name="Ship" icon={Rocket}>
           <RowStep
-            step="ship"
             title="Is it in production yet?"
             body="Once merged, a merge request says how far its change got: its release, staging, production, each with its date. So does the issue it closed."
             items={[
@@ -464,9 +429,8 @@ function Path() {
           />
         </Step>
 
-        <Step id="improve">
+        <Step id="improve" name="Improve" icon={TrendingUp}>
           <RowStep
-            step="improve"
             title="See how the work moves, and what slows it."
             body="Each project and group shows how fast issues get an answer and merge requests a review, how often it releases, and how its pipelines hold up, over 30 days, 90 days or a year."
             items={[
@@ -497,31 +461,38 @@ function Path() {
   );
 }
 
-/** A step of the path: where its entry in the bar leads, under the two bars. */
-function Step({ id, children }: { id: string; children: ReactNode }) {
+/**
+ * A step of the path: its commit and its name, and the line that leads to the next one. On a phone the
+ * line has no room beside the text, and only the commit stays.
+ */
+function Step({ id, name, icon: Icon, children }: { id: string; name: string; icon: LucideIcon; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-36">
+    <section id={id} className="group/step relative scroll-mt-24 pb-28 last:pb-0 lg:pb-40 lg:pl-16">
+      <span
+        aria-hidden
+        className="absolute top-5 bottom-0 left-[19px] w-0.5 bg-fd-border group-last/step:[mask-image:linear-gradient(to_bottom,black_40%,transparent)] max-lg:hidden"
+      >
+        <span className="path-line absolute inset-0 bg-brand" />
+      </span>
+      {/* the commit of the next step starts where this line ends */}
+      <h3 className="mb-8 flex items-center gap-3 lg:-ml-16 lg:gap-6">
+        <span
+          aria-hidden
+          className="relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-fd-border bg-fd-background text-fd-muted-foreground"
+        >
+          <Icon className="size-5" />
+          <span className="path-commit absolute -inset-0.5 flex items-center justify-center rounded-full bg-brand text-[#0d0e12]">
+            <Icon className="size-5" />
+          </span>
+        </span>
+        <span className="font-mono text-sm font-medium tracking-wider text-brand-ink uppercase">{name}</span>
+      </h3>
       {children}
     </section>
   );
 }
 
-/** The number and the name of a step, as in the bar. */
-function StepLabel({ step }: { step: string }) {
-  const index = steps.findIndex((s) => s.id === step);
-  return (
-    <p className="mb-4 flex items-center gap-3 text-sm font-medium text-brand-ink">
-      <span className="flex size-7 items-center justify-center rounded-full bg-brand-soft font-mono text-xs">
-        {index + 1}
-      </span>
-      {steps[index].name}
-    </p>
-  );
-}
-
 type StepText = {
-  /** The step it opens; none for what comes second in one. */
-  step?: string;
   title: string;
   body: ReactNode;
   items: string[];
@@ -532,13 +503,12 @@ type StepText = {
 const stepTitle = 'font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl';
 
 /** Its text over what it shows, which has the whole width. */
-function WideStep({ step, title, body, items, link, children }: StepText & { children: ReactNode }) {
+function WideStep({ title, body, items, link, children }: StepText & { children: ReactNode }) {
   return (
     <Reveal>
       <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          {step && <StepLabel step={step} />}
-          <h3 className={stepTitle}>{title}</h3>
+          <h4 className={stepTitle}>{title}</h4>
           {link && (
             <p className="mt-4">
               <TextLink href={link[0]}>{link[1]}</TextLink>
@@ -557,7 +527,6 @@ function WideStep({ step, title, body, items, link, children }: StepText & { chi
 
 /** Its text on one side, its screenshots on the other. */
 function RowStep({
-  step,
   title,
   body,
   items,
@@ -572,8 +541,7 @@ function RowStep({
   return (
     <Reveal className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
       <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
-        {step && <StepLabel step={step} />}
-        <h3 className={stepTitle}>{title}</h3>
+        <h4 className={stepTitle}>{title}</h4>
         <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
         <CheckList items={items} className="mt-6" />
         {link && (
@@ -605,12 +573,12 @@ function Aside({ icon: Icon, title, body, items }: { icon: LucideIcon; title: st
   return (
     <Reveal className="mt-14 grid gap-x-14 gap-y-6 rounded-xl border border-fd-border bg-fd-card p-6 sm:p-8 lg:grid-cols-5">
       <div className="lg:col-span-3">
-        <h4 className="flex items-center gap-3 font-display text-xl font-bold tracking-tight">
+        <h5 className="flex items-center gap-3 font-display text-xl font-bold tracking-tight">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
             <Icon className="size-5" />
           </span>
           {title}
-        </h4>
+        </h5>
         <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
       </div>
       <CheckList items={items} className="self-center lg:col-span-2" />
@@ -623,7 +591,7 @@ function Aside({ icon: Icon, title, body, items }: { icon: LucideIcon; title: st
 /** What the path doesn't show. */
 const features = [
   {
-    icon: GitMerge,
+    icon: GitBranch,
     title: 'Code',
     items: [
       'Git over HTTP and SSH, LFS with file locking',
@@ -682,214 +650,183 @@ function Features() {
 
 /* ---------- next to the others ---------- */
 
-const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`);
+const ms = (n: number) => (n < 1000 ? `${Math.round(n)} ms` : `${(n / 1000).toFixed(1)} s`);
 const mib = (n: number) => (n < 1024 ? `${n} MB` : `${(n / 1024).toFixed(1)} GB`);
 
-/** A figure of the comparison, over a bar as long as its share of the largest of its row; `row` staggers the bars as they grow in. */
-function Measure({
-  value,
-  most,
+type Figures = Readonly<Record<string, number>>;
+
+/** For each forge, the average of its figures. */
+const average = (rows: readonly Figures[]): Figures =>
+  Object.fromEntries(
+    forgeBench.forges.map(({ id }) => [id, rows.reduce((sum, row) => sum + row[id], 0) / rows.length]),
+  );
+
+const memory: Figures = Object.fromEntries(forgeBench.forges.map((forge) => [forge.id, forge.ram]));
+
+/** One question, and a bar for each forge: Forgust's in its color, the others in gray. */
+function BarCard({
+  title,
+  note,
+  figures,
   text,
-  ours,
-  row,
+  delay,
 }: {
-  value: number;
-  most: number;
-  text: string;
-  ours: boolean;
-  row: number;
+  title: string;
+  /** What was measured, in a line. */
+  note: string;
+  figures: Figures;
+  text: (n: number) => string;
+  delay: number;
 }) {
+  const most = Math.max(...Object.values(figures));
   return (
-    <td
-      className={cn(
-        'px-5 py-4 align-middle transition-colors',
-        ours ? 'bg-brand-soft/60 group-hover:bg-brand-soft' : 'group-hover:bg-fd-muted/60',
-      )}
-    >
-      <span className={cn('font-mono tabular-nums', ours ? 'font-semibold text-brand-ink' : 'text-fd-foreground')}>
-        {text}
-      </span>
-      <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-fd-muted">
-        <span
-          className={cn('bar-fill block h-full rounded-full', ours ? 'bg-brand' : 'bg-fd-muted-foreground/45')}
-          style={{ width: `${Math.max(2, (value / most) * 100)}%`, '--bar-delay': `${row * 70}ms` } as CSSProperties}
-        />
-      </span>
-    </td>
+    <Reveal delay={delay} className="flex flex-col rounded-xl border border-fd-border bg-fd-card p-6">
+      <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
+      <p className="mt-1 text-sm text-fd-muted-foreground text-pretty">{note}</p>
+      <ul className="mt-auto space-y-4 pt-8">
+        {forgeBench.forges.map((forge, i) => (
+          <li key={forge.id}>
+            <div className={cn('flex items-baseline justify-between text-sm', i === 0 && 'font-semibold')}>
+              <span className={cn(i > 0 && 'text-fd-muted-foreground')}>{forge.name}</span>
+              <span className="tabular-nums">{text(figures[forge.id])}</span>
+            </div>
+            <div aria-hidden className="mt-1.5 h-2.5">
+              <span
+                className={cn('bar-fill block h-full rounded-r', i === 0 ? 'bg-brand' : 'bg-fd-muted-foreground/45')}
+                style={
+                  {
+                    width: `${Math.max(1, (figures[forge.id] / most) * 100)}%`,
+                    '--bar-delay': `${i * 70}ms`,
+                  } as CSSProperties
+                }
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Reveal>
   );
 }
 
-/** A row of a comparison: each forge's figure, and how it reads. */
-type CompareRow = {
-  id: string;
-  label: string;
-  /** Under the label, smaller. */
-  note?: string;
-  values: Record<string, number>;
-  text: (n: number) => string;
-};
+type Measured = { id: string; label: string; note?: string; figures: Figures };
 
-/**
- * The four forges side by side, Forgust first: a table, and on a phone (where five columns show one) a card
- * per row with its four forges one under the other. `versions` heads each forge's column.
- */
-function CompareTable({
-  rows,
-  versions,
-  what,
+/** Every figure behind the bars, in one table. */
+function Measurements({
+  groups,
 }: {
-  rows: CompareRow[];
-  versions: Record<string, string>;
-  what: string;
+  groups: { title: string; text: (n: number) => string; rows: readonly Measured[] }[];
 }) {
   const { forges } = forgeBench;
   return (
-    <>
-      <div className="space-y-4 md:hidden">
-        {rows.map((row) => {
-          const most = Math.max(...forges.map((forge) => row.values[forge.id]));
-          return (
-            <Reveal key={row.id} className="rounded-xl border border-fd-border bg-fd-card p-4">
-              <h3 className="text-sm font-medium">{row.label}</h3>
-              {row.note && <p className="text-xs text-fd-muted-foreground">{row.note}</p>}
-              <dl className="mt-3 space-y-2 text-sm">
-                {forges.map((forge, i) => (
-                  <div key={forge.id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
-                    <dt className={cn(i === 0 ? 'font-semibold text-brand-ink' : 'text-fd-muted-foreground')}>
-                      {forge.name}
-                    </dt>
-                    <dd className="contents">
-                      <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-fd-muted">
-                        <span
-                          className={cn(
-                            'bar-fill block h-full rounded-full',
-                            i === 0 ? 'bg-brand' : 'bg-fd-muted-foreground/45',
-                          )}
-                          style={
-                            {
-                              width: `${Math.max(2, (row.values[forge.id] / most) * 100)}%`,
-                              '--bar-delay': `${i * 70}ms`,
-                            } as CSSProperties
-                          }
-                        />
-                      </span>
-                      <span
-                        className={cn('text-right font-mono tabular-nums', i === 0 && 'font-semibold text-brand-ink')}
-                      >
-                        {row.text(row.values[forge.id])}
-                      </span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Reveal>
-          );
-        })}
-        <p className="font-mono text-xs text-fd-muted-foreground">
-          {forges.map((forge) => `${forge.name} ${versions[forge.id]}`).join(' · ')}
-        </p>
-      </div>
-      <Reveal className="overflow-x-auto rounded-xl border border-fd-border bg-fd-card max-md:hidden">
-        <table className="w-full min-w-[720px] table-fixed text-left text-sm">
-          <thead>
-            <tr className="border-b border-fd-border">
-              <th className="w-[32%] px-5 py-4">
-                <span className="sr-only">{what}</span>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-left text-sm">
+        <thead>
+          <tr>
+            <th className="px-5 py-3">
+              <span className="sr-only">What was measured</span>
+            </th>
+            {forges.map((forge, i) => (
+              <th key={forge.id} className={cn('px-5 py-3 text-right', i === 0 && 'bg-brand-soft')}>
+                {forge.name}
+                <span className="block text-xs font-normal text-fd-muted-foreground">{forge.version}</span>
               </th>
-              {forges.map((forge, i) => (
-                <th key={forge.id} className={cn('w-[17%] px-5 py-4', i === 0 && 'bg-brand-soft')}>
-                  <span
-                    className={cn('font-display text-base', i === 0 ? 'font-bold text-brand-ink' : 'font-semibold')}
-                  >
-                    {forge.name}
-                  </span>
-                  <span className="block font-mono text-xs font-normal text-fd-muted-foreground">
-                    {versions[forge.id]}
-                  </span>
-                </th>
-              ))}
+            ))}
+          </tr>
+        </thead>
+        {groups.map((group) => (
+          <tbody key={group.title}>
+            <tr className="border-y border-fd-border bg-fd-muted/50">
+              <th colSpan={forges.length + 1} scope="rowgroup" className="px-5 py-2 font-semibold">
+                {group.title}
+              </th>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, r) => {
-              const most = Math.max(...forges.map((forge) => row.values[forge.id]));
-              return (
-                <tr key={row.id} className={cn('group', r < rows.length - 1 && 'border-b border-fd-border')}>
-                  <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
-                    {row.label}
-                    {row.note && <span className="block text-xs font-normal text-fd-muted-foreground">{row.note}</span>}
-                  </th>
-                  {forges.map((forge, i) => (
-                    <Measure
-                      key={forge.id}
-                      value={row.values[forge.id]}
-                      most={most}
-                      text={row.text(row.values[forge.id])}
-                      row={r}
-                      ours={i === 0}
-                    />
-                  ))}
-                </tr>
-              );
-            })}
+            {group.rows.map((row) => (
+              <tr key={row.id} className="border-b border-fd-border/60 last:border-0">
+                <th scope="row" className="px-5 py-2.5 font-normal">
+                  {row.label}
+                  {row.note && <span className="text-fd-muted-foreground">, {row.note}</span>}
+                </th>
+                {forges.map((forge, i) => (
+                  <td
+                    key={forge.id}
+                    className={cn(
+                      'px-5 py-2.5 text-right whitespace-nowrap tabular-nums',
+                      i === 0 ? 'bg-brand-soft/60 font-semibold' : 'text-fd-muted-foreground',
+                    )}
+                  >
+                    {group.text(row.figures[forge.id])}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
-        </table>
-      </Reveal>
-    </>
+        ))}
+      </table>
+    </div>
   );
 }
 
 /** Forgust and three forges a team hosts itself, timed the same way: scripts/forge-bench. */
 function Compare() {
-  const { forges, views, runs, ci } = forgeBench;
-  const pages: CompareRow[] = [
-    ...views.map((view) => ({ id: view.id, label: view.label, values: view.shown, text: ms })),
-    {
-      id: 'ram',
-      label: 'Memory held after the run',
-      note: 'everything it runs, its database included',
-      values: Object.fromEntries(forges.map((forge) => [forge.id, forge.ram])),
-      text: mib,
-    },
-  ];
-  const pipelines: CompareRow[] = ci.scenarios.map((scenario) => ({
-    id: scenario.id,
-    label: scenario.label,
-    note: scenario.note,
-    values: scenario.done,
-    text: ms,
-  }));
+  const { views, runs, ci } = forgeBench;
+  const pages = views.map(({ id, label, shown }) => ({ id, label, figures: shown }));
+  const pipelines = ci.scenarios.map(({ id, label, note, done }) => ({ id, label, note, figures: done }));
 
   return (
     <Section id="compare" className="scroll-mt-14 py-24">
-      <SectionTitle eyebrow="Next to the others" title="The same pages, timed in four forges.">
-        One machine, one repository of 2,000 files with a merge request of 1,000 and 2,000 issues, and a real browser,
-        signed in: the time from a click until the page shows what it was opened for.
+      <SectionTitle eyebrow="Next to the others" title="The same work, timed in four forges." className="mb-12">
+        One machine, one large repository, and each forge set up as its documentation says.
       </SectionTitle>
-      <CompareTable
-        rows={pages}
-        what="Page"
-        versions={Object.fromEntries(forges.map((forge) => [forge.id, forge.version]))}
-      />
-      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
-        The median of {runs} loads of each page, on a 12-vCPU development machine.{' '}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <BarCard
+          title="Opening a page"
+          note={`From the click until it shows, on average over ${pages.length} pages.`}
+          figures={average(pages.map((row) => row.figures))}
+          text={ms}
+          delay={0}
+        />
+        <BarCard
+          title="Running a pipeline"
+          note={`From the push until it is done, on average over ${pipelines.length} pipelines.`}
+          figures={average(pipelines.map((row) => row.figures))}
+          text={ms}
+          delay={120}
+        />
+        <BarCard
+          title="Memory"
+          note="Held after the run by everything it needs, its database included."
+          figures={memory}
+          text={mib}
+          delay={240}
+        />
+      </div>
+      <details className="group/all mt-6 overflow-hidden rounded-xl border border-fd-border bg-fd-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold hover:bg-fd-muted/50 [&::-webkit-details-marker]:hidden">
+          All {pages.length + pipelines.length + 1} measurements
+          <ChevronDown aria-hidden className="size-4 transition-transform group-open/all:rotate-180" />
+        </summary>
+        <div className="border-t border-fd-border">
+          <Measurements
+            groups={[
+              { title: 'Opening a page', text: ms, rows: pages },
+              { title: 'Running a pipeline', text: ms, rows: pipelines },
+              {
+                title: 'Memory',
+                text: mib,
+                rows: [{ id: 'ram', label: 'After the run', note: 'database included', figures: memory }],
+              },
+            ]}
+          />
+          <p className="border-t border-fd-border px-5 py-4 text-sm text-fd-muted-foreground text-pretty">
+            Medians of {runs} loads of each page and {ci.runs} runs of each pipeline, {ci.slots} jobs at once, on a
+            12-vCPU machine. The repository has 2,000 files, 2,000 issues and a merge request of 1,000 files. Runners:{' '}
+            {Object.values(ci.runners).join(', ')}.
+          </p>
+        </div>
+      </details>
+      <p className="mt-6 text-sm text-fd-muted-foreground">
+        Measured with Forgust {forgeBench.forges[0].version}.{' '}
         <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench`}>How it was measured</TextLink>
-      </p>
-
-      <Reveal className="mt-20 mb-10 max-w-3xl">
-        <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-          The same pipelines, each forge on its own runner.
-        </h3>
-        <p className="mt-4 text-fd-muted-foreground text-pretty">
-          Each forge&apos;s CI as its documentation sets it up, with Docker and {ci.slots} jobs at once: the time from{' '}
-          <code className="font-mono text-sm">git push</code> until the pipeline is done, once its images and caches are
-          in place.
-        </p>
-      </Reveal>
-      <CompareTable rows={pipelines} what="Pipeline" versions={ci.runners} />
-      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
-        The median of {ci.runs} pipelines of each kind, on the same machine.{' '}
-        <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench/ci`}>How it was measured</TextLink>
       </p>
     </Section>
   );
@@ -907,6 +844,7 @@ const moves = [
       'What people wrote becomes theirs once they have an account',
       'An import that stopped can be resumed',
     ],
+    link: ['/docs/integrations/importing', 'How an import goes'],
   },
   {
     icon: Workflow,

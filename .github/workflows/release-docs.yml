@@ -98,6 +98,10 @@ jobs:
       - name: Wait for the pipeline of main
         run: echo "DEMO_PIPELINE=$(site/scripts/demo-pipeline.py "$INSTANCE")" >> "$GITHUB_ENV"
 
+      # the project whose commits make a tree, then nothing runs any more
+      - name: Project of the live commit tree
+        run: python3 site/scripts/app-demo/seed-tree.py forgust
+
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -108,7 +112,7 @@ jobs:
       - name: Screenshots
         run: site/scripts/gen-screenshots.sh "$INSTANCE"
 
-      - name: Live pipeline and Smart View
+      - name: Live pipeline, Smart View and commit tree
         env:
           DEMO_SHOTS: ${{ runner.temp }}/app-demo-shots
         run: site/scripts/gen-app-demo.sh "$INSTANCE" forgust
@@ -178,7 +182,7 @@ jobs:
               echo "Every operation of \`openapi.json\` is in \`lib/api-catalog.ts\`."
             fi
             echo
-            echo "Left to a person: the screenshots and the live pipeline to look over, and the pages whose text describes what changed."
+            echo "Left to a person: the screenshots and the live demos to look over, and the pages whose text describes what changed."
             echo
             echo '<details><summary>Files</summary>'
             echo

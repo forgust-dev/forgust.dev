@@ -129,6 +129,39 @@
   }
 }
 
+/* the line of the landing page's path (app/(home)/page.tsx): it fills down to the middle of the window as
+   the page scrolls, and each commit as the line reaches it. Where the browser can't tie an animation to
+   the scroll, or for who asked for less motion, the whole of it is filled */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .path-line {
+      animation: path-line linear both;
+      animation-timeline: view(block 50% 50%);
+    }
+
+    .path-commit {
+      animation: path-commit linear both;
+      animation-timeline: view(block 0% 50%);
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes path-line {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes path-commit {
+  from {
+    transform: scale(0);
+  }
+}
+
 /* on paper nothing was scrolled to: every block shows */
 @media print {
   [data-reveal],

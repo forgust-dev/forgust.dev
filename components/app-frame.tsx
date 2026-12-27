@@ -22,6 +22,7 @@ type Size = { width: number; height: number; scale: number };
 export function AppFrame({
   page,
   drawn = '.pipeline-graph',
+  tallest = TALLEST,
   title,
   url,
   badge,
@@ -30,6 +31,8 @@ export function AppFrame({
   page: string;
   /** What the page shows once it has drawn, when its height is its own: a pipeline's graph by default. */
   drawn?: string;
+  /** The most height it is given, in the app's pixels: the rest of the page scrolls in the frame. */
+  tallest?: number;
   title: string;
   /** The address and the badge of the window's bar. */
   url: string;
@@ -39,7 +42,7 @@ export function AppFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState<Size | null>(null);
   /** The height of the first page, once it has drawn. */
-  const [tall, setTall] = useState(HEIGHT);
+  const [tall, setTall] = useState(Math.min(HEIGHT, tallest));
   /** Whether the app is asked for yet. */
   const [started, setStarted] = useState(false);
 
@@ -99,7 +102,7 @@ export function AppFrame({
       const read = () => {
         // the page of the app (its `.page`), once it has drawn what it is for
         const content = doc.querySelector(drawn)?.closest('.page');
-        if (content) setTall(Math.min(Math.ceil(content.getBoundingClientRect().bottom + view.scrollY), TALLEST));
+        if (content) setTall(Math.min(Math.ceil(content.getBoundingClientRect().bottom + view.scrollY), tallest));
       };
       // read as the page draws and its fonts arrive, until the visitor's first click: from then on
       // the frame keeps its size, whatever they open
@@ -121,7 +124,7 @@ export function AppFrame({
       iframe.removeEventListener('load', watch);
       stop();
     };
-  }, [drawn]);
+  }, [drawn, tallest]);
 
   useEffect(() => {
     const box = wrapper.current;

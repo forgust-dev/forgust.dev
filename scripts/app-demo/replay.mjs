@@ -38,7 +38,8 @@ const { pages, missing = [] } = JSON.parse(readFileSync(join(root, 'recording.js
 /** What the instance did not have either: the avatar of who set none, whose initial the app shows. */
 const absent = new Set(missing);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
+// far from where it was recorded: the clock of the recording holds there too
+const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, timezoneId: 'Asia/Tokyo' });
 const used = new Set();
 const problems = [];
 page.on('response', (response) => {
@@ -116,6 +117,39 @@ else {
     if (!(await page.locator('aside.smart-panel').count())) problems.push('a block of the Smart View opens no panel');
     await page.screenshot({ path: '/shots/replay-smart-view-block.png' });
   }
+}
+// the commit tree: today and yesterday as they were, one reviewed in its place, a block chosen
+const treeView = pages.find((path) => path.endsWith('/-/commits/main?view=tree'));
+if (!treeView) problems.push('no commit tree in the recording');
+else {
+  await open(treeView);
+  await page
+    .locator('.flow-next')
+    .first()
+    .waitFor({ timeout: 30_000 })
+    .catch(() => {});
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: '/shots/replay-tree.png' });
+  for (const [what, row] of [
+    ['open merge request', '.flow-next'],
+    ['push to an open branch', '.flow-push'],
+    ['two that cannot both land', '.flow-clash'],
+    ['line above what is new or in production', '.flow-mark'],
+  ])
+    if (!(await page.locator(row).count())) problems.push(`the commit tree draws no ${what}`);
+  const review = page.getByRole('button', { name: /^Review !/ });
+  await review.last().click();
+  await page.waitForTimeout(1000);
+  if (!(await page.locator('.flow-files').count())) problems.push('a merge request of the commit tree does not open');
+  await page.screenshot({ path: '/shots/replay-tree-card.png' });
+  await page.getByRole('link', { name: 'Open the changes' }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Back to where you were/ }).click();
+  await page
+    .locator('.flow-next')
+    .first()
+    .waitFor({ timeout: 30_000 })
+    .catch(() => problems.push('no way back to the commit tree'));
 }
 // the address of the frame is still the recording's file: a reload finds it again
 if (new URL(page.url()).pathname !== `${base}index.html`) problems.push(`the app moved its frame to ${page.url()}`);

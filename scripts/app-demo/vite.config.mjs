@@ -1,10 +1,12 @@
 // Builds Forgust's web app as the recording of the landing page: copied into a copy of the app
-// and run there by scripts/gen-app-demo.sh, which sets WEB, SHIM and OUT.
+// and run there by scripts/gen-app-demo.sh, which sets WEB, SHIM, RECORDING and OUT.
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const base = '/app-demo/';
+const { clock, kept } = JSON.parse(readFileSync(process.env.RECORDING, 'utf8'));
+const recorded = { clock, kept };
 
 /** Where the app compares the address of the window with its router's: here, the router's alone. */
 const addresses = [
@@ -67,7 +69,14 @@ export default defineConfig({
         // the stylesheet an instance writes: the recorded one
         html: html.replace('href="/api/v1/highlight.css"', `href="${base}files/api/v1/highlight.css"`),
         // before everything: the app's own scripts find the recording in place
-        tags: [{ tag: 'script', children: readFileSync(process.env.SHIM, 'utf8'), injectTo: 'head-prepend' }],
+        tags: [
+          {
+            tag: 'script',
+            // what the shim needs before the first answer: the clock of the recording, and what was kept
+            children: `window.__recorded=${JSON.stringify(recorded).replace(/</g, '\\u003c')};\n${readFileSync(process.env.SHIM, 'utf8')}`,
+            injectTo: 'head-prepend',
+          },
+        ],
       }),
     },
   ],
