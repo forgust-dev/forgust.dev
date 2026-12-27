@@ -44,18 +44,46 @@ export function AppFrame({
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    // ahead of the visitor: the app loads once the page around it has, in a quiet moment, so that it
-    // is drawn when they scroll to it and costs the page's own loading nothing
-    let idle = 0;
+    // ahead of the visitor, and not before they come: the app is heavy, so it loads when its frame is in
+    // the window or, from their first scroll on, when it is a few screens away, to be drawn when they
+    // reach it. Who stays at the top of the page never pays for it
+    const box = wrapper.current;
+    if (!box) return;
+    let observer: IntersectionObserver | undefined;
+    let quiet = 0;
+    const watch = (rootMargin: string) => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer?.disconnect();
+          window.removeEventListener('scroll', scrolled);
+          setStarted(true);
+        },
+        { rootMargin },
+      );
+      observer.observe(box);
+    };
+    const scrolled = () => watch('200% 0px');
+    // once the page around it has loaded, in a quiet moment
     const start = () => {
-      idle = window.setTimeout(() => setStarted(true), 300);
+      quiet = window.setTimeout(() => {
+        if (window.scrollY > 0) {
+          scrolled();
+          return;
+        }
+        window.addEventListener('scroll', scrolled, { once: true, passive: true });
+        watch('0px');
+      }, 300);
     };
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
 
     return () => {
       window.removeEventListener('load', start);
-      window.clearTimeout(idle);
+      window.removeEventListener('scroll', scrolled);
+      window.clearTimeout(quiet);
+      observer?.disconnect();
     };
   }, []);
 
