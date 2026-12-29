@@ -145,14 +145,79 @@ const withKeys = async (page) => {
   await page.route('**/api/v1/user/two_factor/recovery_codes', (route) => route.fulfill({ json: { remaining: 9 } }));
 };
 
-/** The instance's address on the page, as people have one: the seeded instance's is this machine's. */
-const publicAddress = (page) =>
-  page.evaluate(() => {
-    const as = (text) => text.replaceAll(location.origin, 'https://git.example.com');
+/** The nightly schedule as on an instance that is a week old: a run each night, one of them failed. The seeded one has
+ *  just been made. */
+const withRuns = (page) =>
+  page.route(/\/pipeline_schedules\?/, async (route) => {
+    const response = await route.fetch();
+    const schedules = await response.json();
+    const runs = (await api(`/projects/${await project()}/pipelines`)).map((p) => p.iid);
+    for (const { active, weeks } of schedules) {
+      // the one of each night: it is to run on each of the days to come
+      if (!active || !weeks?.days.slice(8).every((day) => day.planned)) continue;
+      weeks.days.slice(0, 7).forEach((day, i) => {
+        const status = i === 3 ? 'failed' : 'success';
+        const last = { pipeline_iid: runs[i % runs.length], status, ran_at: `${day.date}T03:00:00Z` };
+        Object.assign(day, { runs: 1, failed: status === 'failed' ? 1 : 0, last });
+        weeks.last = last;
+      });
+    }
+    await route.fulfill({ response, json: schedules });
+  });
+
+/** The versions before the one tag of the seeded project, as a project with a history has them. */
+const withVersions = async (page) => {
+  // name, days ago, then how many features, fixes, other commits and breaking changes
+  const before = [
+    ['v1.3.1', 9, 0, 3, 1, 0],
+    ['v1.3.0', 16, 6, 4, 3, 0],
+    ['v1.2.0', 37, 4, 5, 2, 0],
+    ['v1.1.0', 58, 3, 2, 2, 0],
+    ['v1.0.0', 86, 8, 3, 5, 1],
+    ['v0.9.0', 114, 5, 2, 4, 0],
+  ];
+  const count = ([name, , features, fixes, others, breaking], since) => {
+    return { name, since, commits: features + fixes + others, features, fixes, others, breaking };
+  };
+  await page.route(/\/repository\/graph\/versions\?/, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const [last] = json.versions;
+    const older = before.map((v, i) => ({ ...last, ...count(v, before[i + 1]?.[0] ?? null) }));
+    json.versions = [{ ...last, ...count([last.name, 0, 4, 2, 1, 0], before[0][0]) }, ...older];
+    await route.fulfill({ response, json });
+  });
+  await page.route(/\/repository\/tags\?/, async (route) => {
+    const response = await route.fetch();
+    const [last] = await response.json();
+    const older = before.map(([name, days]) => ({
+      ...last,
+      name,
+      created_at: new Date(Date.now() - days * 86_400_000).toISOString(),
+      release: `Checkout ${name.slice(1).replace(/\.0$/, '')}`,
+      latest: false,
+      notable: name.endsWith('.0'),
+      environments: [],
+    }));
+    await route.fulfill({ response, json: [last, ...older] });
+  });
+};
+
+/** The instance's address on the page, as people have one: the seeded instance's is this machine's, by the address
+ *  this script opens it at or by the one it gives to others (its projects' clone URL). */
+const publicAddress = async (page) => {
+  const { http_url } = await api(`/projects/${await project()}`);
+  await page.evaluate((given) => {
+    const as = (text) =>
+      [location, new URL(given)].reduce(
+        (t, { origin, host }) => t.replaceAll(origin, 'https://git.example.com').replaceAll(host, 'git.example.com'),
+        text,
+      );
     for (const input of document.querySelectorAll('input')) input.value = as(input.value);
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) texts.currentNode.data = as(texts.currentNode.data);
-  });
+  }, http_url);
+};
 
 // The landing page's shots (app/(home)/page.tsx) and the docs' (<Screenshot name=...> in content/docs): name, path (or
 // what finds it), then `signedOut`, `asAdmin` (as the administrator), `open` (the folded part to open), `click` (the
@@ -175,9 +240,10 @@ const SHOTS = [
   ['pipeline', async () => `${P}/-/pipelines/${(await pipeline()).iid}`],
   ['job', async () => `${P}/-/jobs/${await job()}`],
   ['environments', `${P}/-/environments`],
+  ['schedules', `${P}/-/pipeline_schedules`, { before: withRuns }],
   ['workflow-check', `${P}/-/pipelines/lint`],
-  ['registry-image', async () => `${P}/-/container_registry/${await image()}`],
-  ['package', async () => `${P}/-/python_packages/${await pythonPackage()}`],
+  ['registry-image', async () => `${P}/-/container_registry/${await image()}`, { after: publicAddress }],
+  ['package', async () => `${P}/-/python_packages/${await pythonPackage()}`, { after: publicAddress }],
   // content/docs/configuration
   ['sign-in', 'login', { signedOut: true, before: withProvider }],
   ['admin-settings', 'admin/settings', { asAdmin: true, before: withProvider }],
@@ -193,6 +259,9 @@ const SHOTS = [
   ['notification-settings', 'profile/notifications'],
   ['smart-view', 'acme/platform/marketplace/-/smart_view'],
   ['releases', `${P}/-/releases`],
+  ['branches', `${TREE}/-/branches`],
+  ['tags', `${TREE}/-/tags`, { before: withVersions }],
+  ['milestones', `${P}/-/milestones`],
   ['commits', `${TREE}/-/commits/main?view=list`],
   ['commits-tree', `${TREE}/-/commits/main?view=tree`],
   ['compare', `${TREE}/-/compare/v1.4.0...main`],

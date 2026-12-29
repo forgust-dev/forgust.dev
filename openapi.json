@@ -4801,6 +4801,54 @@
         }
       }
     },
+    "/api/v1/projects/{id}/immutable_releases": {
+      "get": {
+        "tags": [
+          "releases"
+        ],
+        "summary": "Whether the releases made in the project from now on are immutable.",
+        "operationId": "immutable",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmutableReleases"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "releases"
+        ],
+        "summary": "Make the project's releases immutable from now on, or not (Maintainers). An immutable release keeps its tag and its links, all given as it is created: a tool that adds them after is refused. Its name, notes and date may change. Once it is deleted, its tag's name can't be used again. The releases already made stay as they are.",
+        "operationId": "set_immutable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImmutableReleases"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmutableReleases"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/install": {
       "get": {
         "tags": [
@@ -6360,6 +6408,36 @@
         }
       }
     },
+    "/api/v1/projects/{id}/merge_requests/{iid}/revert": {
+      "post": {
+        "tags": [
+          "merge_requests"
+        ],
+        "summary": "Undo a merged merge request: a commit on a new branch, and a merge request that brings it.",
+        "operationId": "revert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevertBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replayed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/merge_requests/{iid}/reviewers/{user_id}/rerequest": {
       "post": {
         "tags": [
@@ -6609,7 +6687,7 @@
         "tags": [
           "issues"
         ],
-        "summary": "One milestone of a project, its description rendered too.",
+        "summary": "One milestone of a project, its description rendered too, and who has what is left of it.",
         "operationId": "show",
         "responses": {
           "200": {
@@ -7037,6 +7115,20 @@
         ],
         "summary": "The project's pipeline schedules; variable values only for their owner or a Maintainer (Developers).",
         "operationId": "list_schedules",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "path",
+            "description": "A time zone (`Europe/Paris`): each then says what it did and is still to do around today\n(`weeks`), in the days of that zone.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7943,6 +8035,38 @@
         }
       }
     },
+    "/api/v1/projects/{id}/release_reminder": {
+      "put": {
+        "tags": [
+          "releases"
+        ],
+        "summary": "Put away the reminder of what the project has not released yet, for yourself alone: until its\nnext release, or for good (Developer+, not from a CI job).",
+        "operationId": "hide_reminder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideReminder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {}
+        }
+      },
+      "delete": {
+        "tags": [
+          "releases"
+        ],
+        "summary": "Bring that reminder back.",
+        "operationId": "show_reminder",
+        "responses": {
+          "204": {}
+        }
+      }
+    },
     "/api/v1/projects/{id}/releases": {
       "get": {
         "tags": [
@@ -8309,15 +8433,93 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/branch_groups": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "The repository's branches in groups, worked out over all of them: the default one, the viewer's, those in progress and those whose work the default one has already (the first ten of each, the last changed first), and how many are quiet.",
+        "operationId": "branch_groups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchGroups"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/branches": {
       "get": {
         "tags": [
           "repository"
         ],
-        "summary": "The repository's branches (default and protected flagged), a page at a time, filtered by name; `x-total` counts matches.",
+        "summary": "The repository's branches (default and protected flagged), the last changed first, a page at a time, filtered by name; `x-total` counts matches.",
         "operationId": "branches",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the name (the one of exactly that name comes first).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page, from 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "At most 1000 (100 with `details`); 40 by default.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "details",
+            "in": "query",
+            "description": "What the Branches and Tags pages show of each (the pickers do without). A branch: how far it is\nfrom the default one, its latest pipeline, its open merge request, the one it was merged by. A\ntag: whether it is a version people wait for, or the last one, and where it is deployed.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "description": "Branches only: those of this group alone (`branch_groups` counts them).",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BranchGroup"
+            }
+          }
+        ],
         "responses": {
           "200": {
+            "headers": {
+              "x-total": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "Branches matching"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -8435,6 +8637,36 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/commits/{sha}/cherry_pick": {
+      "post": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Take a commit to another branch: through a merge request, or with `direct` on the branch itself.",
+        "operationId": "cherry_pick_commit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replayed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/commits/{sha}/diff": {
       "get": {
         "tags": [
@@ -8448,6 +8680,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Diff"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/repository/commits/{sha}/revert": {
+      "post": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Undo a commit on a branch: through a merge request, or with `direct` on the branch itself.",
+        "operationId": "revert_commit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replayed"
                 }
               }
             }
@@ -8659,7 +8921,7 @@
         "tags": [
           "repository"
         ],
-        "summary": "The blocks of the Smart View these commits change (a merge as one change), and those there are\nto choose from. By the default branch's map; nothing while the Smart View is off or has no map.",
+        "summary": "The blocks of the Smart View these commits change (a merge as one change), what they changed to its\nmap, and the blocks there are to choose from. By the default branch's map; nothing while the Smart\nView is off or has no map.",
         "operationId": "blocks",
         "parameters": [
           {
@@ -8850,6 +9112,75 @@
                       "type": "null"
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{id}/repository/graph/versions": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "What each version brought: of the tags `repository/tags` answers to the same question, a hundred at most.",
+        "operationId": "versions",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the name (the one of exactly that name comes first).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page, from 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "At most 1000 (100 with `details`); 40 by default.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "details",
+            "in": "query",
+            "description": "What the Branches and Tags pages show of each (the pickers do without). A branch: how far it is\nfrom the default one, its latest pipeline, its open merge request, the one it was merged by. A\ntag: whether it is a version people wait for, or the last one, and where it is deployed.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "description": "Branches only: those of this group alone (`branch_groups` counts them).",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BranchGroup"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphVersions"
                 }
               }
             }
@@ -9083,6 +9414,36 @@
         }
       }
     },
+    "/api/v1/projects/{id}/repository/merged_branches/delete": {
+      "post": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Delete branches whose work the default one has already (Developer+). Those that are not, or not any more, stay: something was pushed since, a merge request was opened, they are protected.",
+        "operationId": "delete_merged_branches",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMergedBranches"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedBranches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/repository/raw": {
       "get": {
         "tags": [
@@ -9277,18 +9638,18 @@
         "parameters": [
           {
             "name": "search",
-            "in": "path",
+            "in": "query",
             "description": "Part of the name (the one of exactly that name comes first).",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "page",
-            "in": "path",
+            "in": "query",
             "description": "Page, from 1.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0
@@ -9296,9 +9657,9 @@
           },
           {
             "name": "per_page",
-            "in": "path",
+            "in": "query",
             "description": "At most 1000 (100 with `details`); 40 by default.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0
@@ -9306,11 +9667,20 @@
           },
           {
             "name": "details",
-            "in": "path",
-            "description": "Branches only: each one's distance from the default branch, latest pipeline and open\nmerge request (the Branches page; the branch pickers do without).",
-            "required": true,
+            "in": "query",
+            "description": "What the Branches and Tags pages show of each (the pickers do without). A branch: how far it is\nfrom the default one, its latest pipeline, its open merge request, the one it was merged by. A\ntag: whether it is a version people wait for, or the last one, and where it is deployed.",
+            "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "description": "Branches only: those of this group alone (`branch_groups` counts them).",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BranchGroup"
             }
           }
         ],
@@ -10165,7 +10535,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Search projects, issues and merge requests by title, only what the caller may see (`scope`, `state`, paging).",
+        "summary": "Search projects, issues and merge requests by title, only what the caller may see (`scope`, `state`, paging):\neverywhere, or in one project (`project_id`) or one group and its subgroups (`group_id`).",
         "operationId": "search",
         "responses": {
           "200": {
@@ -13921,11 +14291,22 @@
         "type": "object",
         "required": [
           "id",
-          "name"
+          "name",
+          "kind"
         ],
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MapKind"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Of code no manifest tells, its language."
           },
           "name": {
             "type": "string"
@@ -14236,7 +14617,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "With `details`: commits on this branch that the default branch has not.",
+            "description": "With `details`: commits on this branch that the default branch has not. None of them once it was merged there,\nwhatever a squash made of its commits.",
             "minimum": 0
           },
           "behind": {
@@ -14272,6 +14653,17 @@
               }
             ]
           },
+          "merged": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BranchMergeRequest",
+                "description": "With `details`: the merge request this branch was merged by (into the default one, else the last one), as long as\nnothing was pushed to it since and its work is still there."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "type": "string"
           },
@@ -14291,16 +14683,75 @@
           }
         }
       },
+      "BranchGroup": {
+        "type": "string",
+        "description": "What a branch is to whoever looks at it.",
+        "enum": [
+          "mine",
+          "active",
+          "merged",
+          "quiet"
+        ]
+      },
+      "BranchGroups": {
+        "type": "object",
+        "description": "A project's branches as its Branches page shows them, each in one place.",
+        "required": [
+          "mine",
+          "active",
+          "merged",
+          "quiet"
+        ],
+        "properties": {
+          "active": {
+            "$ref": "#/components/schemas/BranchesOfGroup",
+            "description": "The others being worked on."
+          },
+          "default": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BranchDto",
+                "description": "None while the repository is empty."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merged": {
+            "$ref": "#/components/schemas/BranchesOfGroup",
+            "description": "Those whose work the default branch has already: deleting them loses nothing (`merged_branches/delete`)."
+          },
+          "mine": {
+            "$ref": "#/components/schemas/BranchesOfGroup",
+            "description": "The viewer's, by their pushes, their commits and their merge requests."
+          },
+          "quiet": {
+            "type": "integer",
+            "description": "How many had no commit for three months.",
+            "minimum": 0
+          }
+        }
+      },
       "BranchMergeRequest": {
         "type": "object",
         "required": [
           "iid",
-          "title"
+          "title",
+          "draft",
+          "into"
         ],
         "properties": {
+          "draft": {
+            "type": "boolean"
+          },
           "iid": {
             "type": "integer",
             "format": "int64"
+          },
+          "into": {
+            "type": "string",
+            "description": "The branch it goes into, or went into."
           },
           "title": {
             "type": "string"
@@ -14323,12 +14774,33 @@
           }
         }
       },
+      "BranchesOfGroup": {
+        "type": "object",
+        "description": "A group of branches: how many there are, and the first ones.",
+        "required": [
+          "total",
+          "branches"
+        ],
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BranchDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "Breadcrumb": {
         "type": "object",
         "required": [
           "id",
           "name",
-          "full_path"
+          "full_path",
+          "kind"
         ],
         "properties": {
           "full_path": {
@@ -14337,6 +14809,10 @@
           "id": {
             "type": "integer",
             "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`group`, or `user`: a person's own space."
           },
           "name": {
             "type": "string"
@@ -15755,6 +16231,13 @@
           "author_name": {
             "type": "string"
           },
+          "author_username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account with that (verified) email, filled in by the server."
+          },
           "committed_at": {
             "type": "integer",
             "format": "int64"
@@ -16963,6 +17446,44 @@
           "this_file_only": {
             "type": "boolean",
             "description": "Only the file itself was looked at: code search is off, or the\nproject is not indexed yet."
+          }
+        }
+      },
+      "DeleteMergedBranches": {
+        "type": "object",
+        "required": [
+          "branches"
+        ],
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeenBranch"
+            },
+            "description": "The branches to delete, each at the commit it was seen at."
+          }
+        }
+      },
+      "DeletedBranches": {
+        "type": "object",
+        "description": "Which of the branches went, and which stayed.",
+        "required": [
+          "deleted",
+          "kept"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Those asked for that are not merged any more, or not at the commit they were seen at: something was pushed\nsince, or a merge request opened."
           }
         }
       },
@@ -18750,7 +19271,8 @@
         "description": "The blocks of the Smart View a branch's commits change.",
         "required": [
           "all",
-          "changed"
+          "changed",
+          "map_changes"
         ],
         "properties": {
           "all": {
@@ -18766,6 +19288,13 @@
               "$ref": "#/components/schemas/ChangedBlock"
             },
             "description": "Those the commits asked about change."
+          },
+          "map_changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphMapChange"
+            },
+            "description": "What those commits changed to the map itself, oldest first: a block or a link that came, went or\nwas renamed. A merge has one for each commit it brought that did."
           }
         }
       },
@@ -18966,6 +19495,39 @@
           }
         }
       },
+      "GraphMapChange": {
+        "type": "object",
+        "description": "What a commit changed to the map, as the default branch's history tells it (`map/history`).",
+        "required": [
+          "commit",
+          "chapter",
+          "changes",
+          "names"
+        ],
+        "properties": {
+          "changes": {
+            "$ref": "#/components/schemas/ChapterChanges"
+          },
+          "chapter": {
+            "type": "string",
+            "description": "The commit that changed the map: `commit` of its chapter in that history."
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit asked about: this one, or the merge that brought it."
+          },
+          "names": {
+            "type": "object",
+            "description": "What the blocks those changes name by their id are called: as the map has them now, else as the\nhistory last knew them.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "GraphMergeRequest": {
         "type": "object",
         "description": "A merged merge request, as the history names it.",
@@ -18992,6 +19554,14 @@
           "breaking": {
             "type": "boolean",
             "description": "Its title says that what uses it must change."
+          },
+          "commits_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Of one that was squashed: how many commits it had, more than one. The branch does not have them,\n`merge_requests/{iid}/commits` does. None when they are on the branch, one by one or by a merge."
           },
           "iid": {
             "type": "integer",
@@ -19131,6 +19701,80 @@
           },
           "tag": {
             "type": "string"
+          }
+        }
+      },
+      "GraphVersion": {
+        "type": "object",
+        "description": "What a version brought.",
+        "required": [
+          "name",
+          "commits",
+          "features",
+          "fixes",
+          "others",
+          "breaking"
+        ],
+        "properties": {
+          "breaking": {
+            "type": "integer",
+            "description": "How many of these changes are breaking.",
+            "minimum": 0
+          },
+          "commits": {
+            "type": "integer",
+            "description": "The commits it has and `since` has not (20,000 at most), a merge being one: as comparing the two counts them.",
+            "minimum": 0
+          },
+          "features": {
+            "type": "integer",
+            "description": "What they change, by what their titles say (`feat: …`), a merge request being one change however many its commits,\na thousand commits read: the features, the fixes (what makes it faster too), and the others.",
+            "minimum": 0
+          },
+          "fixes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "The tag; for what no version has yet, the default branch."
+          },
+          "others": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version it comes after, by its number. None for the first tag of the project, which has all there was."
+          }
+        }
+      },
+      "GraphVersions": {
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GraphVersion",
+                "description": "What the default branch has and the last version (the `latest` tag) has not, nothing perhaps. Told with the first\ntags, not with a search; none for a repository of several packages, each with its own versions."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphVersion"
+            },
+            "description": "The tags of this page that are versions, in its order; none for one that has nothing the version before has not."
           }
         }
       },
@@ -19553,6 +20197,15 @@
           }
         }
       },
+      "HideReminder": {
+        "type": "object",
+        "properties": {
+          "for_good": {
+            "type": "boolean",
+            "description": "For good, rather than until the project's next release."
+          }
+        }
+      },
       "HistoryStart": {
         "type": "object",
         "required": [
@@ -19568,6 +20221,26 @@
             "type": "string"
           }
         }
+      },
+      "Holder": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UserBrief"
+          },
+          {
+            "type": "object",
+            "required": [
+              "left"
+            ],
+            "properties": {
+              "left": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ],
+        "description": "Someone with things left to do in a milestone, and how many."
       },
       "HookBody": {
         "type": "object",
@@ -20150,6 +20823,17 @@
             "type": "integer",
             "format": "int64",
             "description": "Those that say a commit's sha."
+          }
+        }
+      },
+      "ImmutableReleases": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -22483,9 +23167,14 @@
         "required": [
           "file",
           "name",
-          "inputs"
+          "inputs",
+          "can_run"
         ],
         "properties": {
+          "can_run": {
+            "type": "boolean",
+            "description": "The viewer may run it on this branch or tag."
+          },
           "error": {
             "type": [
               "string",
@@ -24305,11 +24994,25 @@
           {
             "type": "object",
             "required": [
-              "description_html"
+              "description_html",
+              "holders",
+              "unassigned"
             ],
             "properties": {
               "description_html": {
                 "type": "string"
+              },
+              "holders": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Holder"
+                },
+                "description": "Who has what is left of it, those with the most first: its open issues by who they are assigned to,\nits open merge requests too, or else by their author."
+              },
+              "unassigned": {
+                "type": "integer",
+                "format": "int64",
+                "description": "How much of what is left nobody has."
               }
             }
           }
@@ -25845,7 +26548,7 @@
           },
           "family": {
             "type": "string",
-            "description": "`lfs` (no LFS record), `lfs_unused` (a record no project uses), `registry`\n(no blob record), `registry_uploads` (no upload in progress), `ci` (no\nartifact or log record), `uploads`, `avatars` (of a deleted user, project\nor group), `tmp` (interrupted writes), or `unrecognized` (keys Forgust does\nnot write: listed, never called orphans)."
+            "description": "`lfs` (no LFS record), `lfs_unused` (a record no project uses), `registry`\n(no blob record), `registry_uploads` (no upload in progress), `ci` (no\nartifact, log, cache or action copy record), `packages`, `uploads`, `avatars`\n(of a deleted user, project or group), `tmp` (interrupted writes), or\n`unrecognized` (keys Forgust does not write: listed, never called orphans)."
           },
           "objects": {
             "type": "integer",
@@ -26889,7 +27592,8 @@
           "assigned_issues",
           "review_requests",
           "failed_schedules",
-          "pushed_branches"
+          "pushed_branches",
+          "release_reminder_hidden"
         ],
         "properties": {
           "assigned_issues": {
@@ -26906,7 +27610,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Active schedules whose last pipeline failed, by their description (members who may push)."
+            "description": "Active schedules whose last run failed, by their description (members who may push)."
           },
           "findings": {
             "oneOf": [
@@ -26943,6 +27647,10 @@
               "$ref": "#/components/schemas/PushedBranch"
             },
             "description": "The branches the viewer pushed in the last hours that no merge request follows and that\nbring something to the default branch, the latest first, two at most (those who may push)."
+          },
+          "release_reminder_hidden": {
+            "type": "boolean",
+            "description": "The viewer put away the reminder of what is not released yet (`release_reminder`)."
           },
           "review_requests": {
             "type": "integer",
@@ -28349,7 +29057,8 @@
           "description",
           "released_at",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "immutable"
         ],
         "properties": {
           "author_id": {
@@ -28381,6 +29090,10 @@
           "id": {
             "type": "integer",
             "format": "int64"
+          },
+          "immutable": {
+            "type": "boolean",
+            "description": "Its tag and its links can't change."
           },
           "name": {
             "type": "string"
@@ -28669,6 +29382,62 @@
           "onboarding": {
             "type": "boolean",
             "description": "Renovate opens an onboarding merge request first; false: it runs with\nits defaults, no config file needed."
+          }
+        }
+      },
+      "ReplayBody": {
+        "type": "object",
+        "required": [
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "The branch it is for."
+          },
+          "direct": {
+            "type": "boolean",
+            "description": "Commit on that branch itself, when its rules let you push there."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit's message, in place of the one Forgust writes."
+          },
+          "source_branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The new branch's name, in place of the one Forgust gives it."
+          }
+        }
+      },
+      "Replayed": {
+        "type": "object",
+        "description": "What a revert or a cherry-pick made.",
+        "required": [
+          "commit",
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "The branch that commit is on."
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit it made."
+          },
+          "merge_request": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The merge request opened from that branch; none when it went straight to the one chosen."
           }
         }
       },
@@ -29061,6 +29830,35 @@
               "null"
             ],
             "description": "Needed again once the import has ended (its token was erased)."
+          }
+        }
+      },
+      "RevertBody": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The branch to undo it on; none: the one it was merged into.",
+            "default": null
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit's message, in place of the one Forgust writes.",
+            "default": null
+          },
+          "source_branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The new branch's name, in place of the one Forgust gives it.",
+            "default": null
           }
         }
       },
@@ -29867,6 +30665,52 @@
           }
         }
       },
+      "ScheduleDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "runs",
+          "failed",
+          "planned"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "planned": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many times it is still to run that day (100 for that many or more), and when first."
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many times it ran that day, on its own or by hand, and how many of these failed."
+          }
+        }
+      },
       "ScheduleDto": {
         "allOf": [
           {
@@ -29899,10 +30743,124 @@
                 "items": {
                   "$ref": "#/components/schemas/KeyValueOut"
                 }
+              },
+              "weeks": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ScheduleWeeks",
+                    "description": "The days around today, in a list asked for in a time zone (`tz`)."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
         ]
+      },
+      "ScheduleFailing": {
+        "type": "object",
+        "required": [
+          "times",
+          "pipeline_iid",
+          "more"
+        ],
+        "properties": {
+          "job": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The first of its jobs that failed (none when the workflow does not read), and how many others did."
+          },
+          "more": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The last one that failed."
+          },
+          "times": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many times in a row."
+          }
+        }
+      },
+      "ScheduleRun": {
+        "type": "object",
+        "description": "How a run went: what its pipelines, one for each workflow, say together, and the one that says it.",
+        "required": [
+          "pipeline_iid",
+          "status",
+          "ran_at"
+        ],
+        "properties": {
+          "pipeline_iid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ScheduleWeeks": {
+        "type": "object",
+        "description": "What a schedule did and is still to do around today, and what keeps it from it.",
+        "required": [
+          "days",
+          "ref_gone"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDay"
+            },
+            "description": "The last 7 days, today and the next 6."
+          },
+          "failing": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleFailing",
+                "description": "How it fails, until it passes again."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRun",
+                "description": "Its last run, however old."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ref_gone": {
+            "type": "boolean",
+            "description": "Its branch or tag is gone: it starts nothing."
+          }
+        }
       },
       "SearchResults": {
         "type": "object",
@@ -30379,6 +31337,22 @@
           "trivy_java_db_source": {
             "type": "string",
             "default": "ghcr.io/aquasecurity/trivy-java-db:1"
+          }
+        }
+      },
+      "SeenBranch": {
+        "type": "object",
+        "description": "A branch, and the commit it was seen at.",
+        "required": [
+          "name",
+          "commit"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -31366,8 +32340,10 @@
           "name",
           "target",
           "annotated",
+          "created_at",
           "protected",
-          "can_release"
+          "can_release",
+          "immutable"
         ],
         "properties": {
           "annotated": {
@@ -31387,8 +32363,32 @@
               }
             ]
           },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was made; when its commit was, for one that is not annotated: git keeps nothing else."
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphEnvironment"
+            },
+            "description": "With `details`: the environments that run its commit."
+          },
+          "immutable": {
+            "type": "boolean",
+            "description": "Its release is immutable: it can be neither moved nor deleted."
+          },
+          "latest": {
+            "type": "boolean",
+            "description": "With `details`: the last version, by its number. None in a repository of several packages, each with its own."
+          },
           "name": {
             "type": "string"
+          },
+          "notable": {
+            "type": "boolean",
+            "description": "With `details`: a version people wait for (`v1.2.0`), and not a patch (`v1.2.1`), what comes before\na version (`v1.2.0-rc.1`), nor another name."
           },
           "protected": {
             "type": "boolean",

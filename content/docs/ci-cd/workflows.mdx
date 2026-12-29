@@ -122,7 +122,7 @@ If Forgust can't start it, the first pipeline fails and says why. **Start the ne
 | `image` | `rust:1.92`, or `{ name, entrypoint, pull-policy, platform }` ([below](#images)). Here or in `defaults`, unless a `runs-on` label stands for one. Without one, a job with `runs-on:` tags runs on the shell of a [runner whose jobs run on the machine itself](/docs/ci-cd/runners#runners-on-the-machine-itself), and can't have `services`; without tags either, it's an error. |
 | `services` | Containers next to the job, keyed by host name: an image, or `{ image, env, command, entrypoint, ports, health, options }`, whose `image` takes the same fields as a job's. |
 | `env` | The job's variables. |
-| `checkout` | `true` (default), `false`, or `{ depth: N, lfs: true, submodules: true }` (`depth: 0`: the whole history; `submodules: recursive` for theirs too). The checkout uses the image's `git`, starting from the runner's [mirror](/docs/ci-cd/runners#what-a-job-gets) of the project. |
+| `checkout` | `true` (default), `false`, or `{ depth: N, lfs: true, submodules: true }` (`depth: 0`: the whole history; `submodules: recursive` for theirs too). The checkout uses the image's `git`, or [the runner's](/docs/ci-cd/runners#what-a-job-gets) when it has none, starting from the runner's [mirror](/docs/ci-cd/runners#what-a-job-gets) of the project. |
 | `steps` | What the job runs, in order (at most 256). |
 | `after` | Steps run after `steps` whatever happened, even when the job failed or was canceled; `if: success()`, `failure()` or `always()` picks the outcome a step is for. |
 | `artifacts` | Files to keep: `{ paths, exclude, when, expire-in, reports }`. |

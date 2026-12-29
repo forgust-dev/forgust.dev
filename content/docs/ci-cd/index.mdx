@@ -35,7 +35,9 @@ A workflow file that doesn't read, or doesn't plan, still makes a failed pipelin
 - **Merge requests**, opened, updated or reopened, filtered by target branch and changed paths.
 - **Manual runs**, from **Run pipeline** in the web: choose a workflow, and the form asks for its inputs, each by its type.
 - **Other workflows**: one starts [when another ends](/docs/ci-cd/workflows#after-another-workflow), by how it ended.
-- **Schedules**, in **Pipelines > Schedules**: the `schedule:` lines of a workflow on the default branch, and those made there, which run one workflow with its inputs, or all that run by hand.
+- **Schedules**, in **Pipelines > Schedules**: the `schedule:` lines of a workflow on the default branch, and those made there, which run one workflow with its inputs, or all that run by hand. Each shows its last 7 days and the next 6, a mark a day that leads to the pipeline, and what stops it: a job that keeps failing, or a branch that is gone.
+
+<Screenshot name="schedules" alt="A project's pipeline schedules: the runs of the last week, and those to come" className="rounded-xl border" />
 
 A workflow's [`if:`](/docs/ci-cd/workflows#the-workflow) can still decide that an event makes no pipeline. A job can also wait for someone (`when: manual`) or for a delay (`when: delayed`).
 

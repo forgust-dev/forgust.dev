@@ -30,6 +30,7 @@ export interface RoadmapSection {
 
 const done = (title: string): RoadmapTask => ({ title, done: true });
 const todo = (title: string): RoadmapTask => ({ title, done: false });
+// biome-ignore lint/correctness/noUnusedVariables: kept for the next task being worked on
 const wip = (title: string): RoadmapTask => ({ title, done: false, wip: true });
 
 export const roadmap: RoadmapSection[] = [
@@ -90,7 +91,7 @@ export const roadmap: RoadmapSection[] = [
           todo('No outbound connection by default'),
           todo('security.txt served by every instance, with a configurable contact'),
           done('French interface, chosen by each person'),
-          wip('Spanish interface'),
+          done('Spanish interface'),
           todo('Air-gapped install bundle'),
           done('Encryption key of the stored secrets kept by OpenBao or HashiCorp Vault, with rotation'),
           done("The configuration's secrets and tokens in settings read from OpenBao or HashiCorp Vault"),
@@ -215,6 +216,8 @@ export const roadmap: RoadmapSection[] = [
         title: 'Issues and notifications',
         tasks: [
           done('Assignees, milestones and due dates'),
+          done('Milestones as a path or a calendar: what is late, what comes next, and who has what is left'),
+          done('Labels listed by what they are about'),
           done('Confidential issues, and internal notes only members see'),
           done('Issue and merge request description templates'),
           done('Emoji reactions on issues, merge requests and comments'),
@@ -285,6 +288,7 @@ export const roadmap: RoadmapSection[] = [
         tasks: [
           done('Reviewers, request changes and re-request review'),
           done('Suggested changes applied with one click'),
+          done('Who pushed what, what each push changed, and all that came since your review'),
           done('Comments on several lines, and a keyboard line cursor'),
           done('Auto-merge when every check passes'),
           done('Stacked merge requests: stack map, bottom-up merge, cascade rebase'),
@@ -292,6 +296,7 @@ export const roadmap: RoadmapSection[] = [
           done('Links between a pipeline, its merge request, the issues it closes and its deployments'),
           done('Before a merge, the open merge requests it would put in conflict'),
           done('After a merge, how far the change got: its release, staging, production'),
+          done('A merged merge request reverted from its page or with /revert, through another one'),
         ],
       },
       {
@@ -321,12 +326,16 @@ export const roadmap: RoadmapSection[] = [
           done('Web IDE: several files edited and committed together'),
           done('Open a repository in Zed, VS Code, VSCodium, Cursor or IntelliJ from the clone menu'),
           done('Tags and releases, with notes and attached downloads'),
+          done('Immutable releases, opt-in: their tag, files and links never change'),
+          done('Tags as versions: what each one brought, where it runs, and what waits for the next one'),
+          done('Branches by what they are to you, and the merged ones deleted all at once'),
+          done('A commit reverted or cherry-picked from its page, without a clone'),
           done(
             'Commits by merge request: what production lacks, what broke the branch, and what is coming in, as a tree',
           ),
           done('Compare: what each of two branches, tags or commits has that the other lacks'),
-          done('Instance search and command palette'),
-          done('Markdown: Mermaid diagrams, alerts and math'),
+          done('Search in the project, its organization or everywhere, and a command palette'),
+          done('Markdown: Mermaid diagrams to zoom and open full screen, alerts and math'),
           done('Project overview: activity, attention notes and project info'),
           done('SHA-256 repositories, chosen at creation; an import keeps its format'),
           done('File previews: 3D models (STL, OBJ, glTF, GLB), and CSV and TSV files as tables'),
@@ -439,6 +448,7 @@ export const roadmap: RoadmapSection[] = [
           ),
           done('Merge checks that wait for every pipeline of the merge request'),
           done('Scheduled runs'),
+          done('What each schedule did in the last week, will do in the next, and what stops it'),
           done('Run pipeline and schedules ask for the inputs of the workflow they run, each by its type'),
           done('A workflow with an if:, and jobs planned only when a file exists'),
           done('fail-fast for matrices, and cancel-in-progress on the concurrency of a job'),
@@ -461,6 +471,7 @@ export const roadmap: RoadmapSection[] = [
           done('A live connection to Forgust: jobs pushed at once, logs streamed, cancels delivered in milliseconds'),
           done('Docker executor, rootless Podman too: services, pull policies, CPU and memory limits'),
           done('Pull policy and platform chosen by a job for its images'),
+          done('Checkout for images without git, in an image of the runner'),
           done('Runners without Docker, added by one command, their jobs run on the host'),
           done('Time spent in each phase of a job: image pull, services, each step'),
           done('Artifacts and caches, on the runner host and shared through the server or S3-compatible storage'),
