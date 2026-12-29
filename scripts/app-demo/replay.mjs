@@ -118,7 +118,7 @@ else {
     await page.screenshot({ path: '/shots/replay-smart-view-block.png' });
   }
 }
-// the commit tree: today and yesterday as they were, one reviewed in its place, a block chosen
+// the commit tree: today and yesterday as they were, a card for what is pointed at, one reviewed in its place
 const treeView = pages.find((path) => path.endsWith('/-/commits/main?view=tree'));
 if (!treeView) problems.push('no commit tree in the recording');
 else {
@@ -135,8 +135,23 @@ else {
     ['push to an open branch', '.flow-push'],
     ['two that cannot both land', '.flow-clash'],
     ['line above what is new or in production', '.flow-mark'],
+    ['merge request that was squashed', '.flow-fold:has-text("squashed")'],
+    ['commit that changed the map', '.flow-map'],
   ])
     if (!(await page.locator(row).count())) problems.push(`the commit tree draws no ${what}`);
+  // what is pointed at tells more: a title by its words, whose link covers the row
+  for (const [what, link] of [
+    ['merge request', '.flow-came .flow-name[href*="/merge_requests/"] > span'],
+    ['commit', '.flow-came .flow-name[href*="/commit/"] > span'],
+    ['person', '.flow-came .user-link'],
+    ['branch', '.flow-head .ref-chip > span'],
+  ]) {
+    await page.keyboard.press('Escape');
+    await page.locator(link).first().hover();
+    await page.waitForTimeout(800);
+    if (!(await page.locator('.hover-card-title').count())) problems.push(`no card for a ${what} of the commit tree`);
+    if (what === 'merge request') await page.screenshot({ path: '/shots/replay-tree-hover.png' });
+  }
   const review = page.getByRole('button', { name: /^Review !/ });
   await review.last().click();
   await page.waitForTimeout(1000);

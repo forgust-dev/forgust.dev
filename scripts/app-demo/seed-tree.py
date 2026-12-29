@@ -6,8 +6,8 @@
 The tree draws today and yesterday in full, and one row a day before that. The projects of deploy/seed.py
 have their activity spread over weeks: their tree is one straight line. This one has two busy days: open
 branches that left main at different commits, a stack, a merge train, two that can't both land, a draft, a
-branch without a merge request, a commit that broke main and the one that fixed it, a breaking change, a
-release, and what production doesn't have yet.
+branch without a merge request, a commit that broke main and the one that fixed it, one whose commits were
+squashed, a breaking change, a release, and what production doesn't have yet.
 
 Run it once, after deploy/seed.py, whose helpers it uses. What the API makes now is dated back in the
 database, as the seed does. It stops the runner at the end: the train and the last pipeline of main stay
@@ -224,7 +224,9 @@ address = came("carol", "api/one-address", "One address for the order and the in
                 ("web: ask for the address once", {"web/src/Checkout.tsx": "export function Checkout() {\n  return <form>{/* one address, then the card */}</form>;\n}\n"}, 22.5),
                 ("worker: the address on the receipt", {"worker/receipts/address.py": '"""The address, as an envelope has it."""\n'}, 7.8)], 7.4)
 refused = came("bob", "api/card-refused", "Say why a card was refused", "The bank tells us: so do we.",
-               [("api: the reason a card is refused", {"api/src/refusal.rs": "pub enum Refusal {\n    Expired,\n    Limit,\n    Unknown,\n}\n"}, 6)], 4.6, "squash")
+               [("api: the reason a card is refused", {"api/src/refusal.rs": "pub enum Refusal {\n    Expired,\n    Limit,\n    Unknown,\n}\n"}, 6),
+                ("web: say it under the card", {"web/src/Refused.tsx": "export const Refused = ({ why }: { why: string }) => <p role=\"alert\">{why}</p>;\n"}, 5.5),
+                ("web: in words, not the bank's code", {"web/src/refusals.ts": "export const refusals = { expired: 'This card has expired.', limit: 'This card is over its limit.' };\n"}, 5)], 4.6, "squash")
 rounding = came("alice", "api/tax-by-line", "Round the tax once", "On the total, not on each line.",
                 [("api: the tax of the total", {"api/src/tax.rs": "pub fn of(cents: i64, rate: f64) -> i64 {\n    (cents as f64 * rate).round() as i64\n}\n"}, 2.6),
                  ("api: test it on three lines", {"api/tests/tax.rs": "#[test]\nfn three_lines() {}\n"}, 2.2)], 1.5, "rebase")

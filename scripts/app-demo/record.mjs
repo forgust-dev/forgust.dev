@@ -124,7 +124,8 @@ await visit(`${smartView}?view=all&share=1`);
 if (blocks.length) await visit(`${smartView}?view=all&block=${blocks[0]}&impact=1`);
 
 // the commit tree, as it is for who was there this morning: the line above what is new since. Then each
-// open merge request reviewed in its place, each merge unfolded, each block chosen, and the same as a list
+// open merge request reviewed in its place, each row unfolded, what its links tell when they are pointed
+// at, each block chosen, and the same as a list
 const tid = (await (await context.request.get(`${api}projects/${encodeURIComponent(tree)}`)).json()).id;
 const { commits, merge_requests } = await (
   await context.request.get(`${api}projects/${tid}/repository/graph?ref=main`)
@@ -154,13 +155,33 @@ while (await folds.count()) {
   await folds.first().click();
   await page.waitForTimeout(700);
 }
-await Promise.all(pending.splice(0));
+/** The links of the rows pointed at so far, by where they lead: each has the same card everywhere. */
+const pointed = new Set();
+async function pointAtRows() {
+  for (const link of await page.locator('.flow-rows a[href]').all()) {
+    const to = await link.getAttribute('href');
+    if (pointed.has(to)) continue;
+    pointed.add(to);
+    // the card of the one before may be over this one
+    await page.keyboard.press('Escape');
+    // a title's link covers its row: its card is for its words
+    const words = link.locator('> span');
+    await ((await words.count()) ? words.first() : link).hover();
+    await page.waitForTimeout(600);
+  }
+  await Promise.all(pending.splice(0));
+}
+await pointAtRows();
 await visit(`/${tree}/-/commits/main?view=list`);
+await pointAtRows();
 const { all: parts } = await (
   await context.request.get(`${api}projects/${tid}/repository/graph/blocks?commits=${commits[0].id}`)
 ).json();
 for (const { id } of parts) await visit(`${treeView}&block=${encodeURIComponent(id)}`);
-// what its links lead to first: the changes of each open one, its page, and the comparison
+// what its links lead to first: the map as each commit that changed it left it, the changes of each open
+// one, its page, and the comparison
+const { chapters } = await (await context.request.get(`${api}projects/${tid}/repository/map/history`)).json();
+for (const { commit } of chapters) await visit(`/${tree}/-/smart_view?history=${commit}`);
 for (const name of open) {
   const mr = `/${tree}/-/merge_requests/${name.match(/!(\d+)/)[1]}`;
   await visit(mr);
