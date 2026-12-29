@@ -66,7 +66,7 @@ on: push
 jobs:
   hello:
     image: alpine:3.20
-    checkout: false # alpine has no git to clone with
+    checkout: false # this job doesn't need the code
     steps:
       - run: echo "Hello from Forgust"
 ```

@@ -29,6 +29,13 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.17 to 0.18
+
+- **Shared CI caches**: `cache_unused_days = 0` now keeps unused caches for ever. Before, it dropped them all. If you set it, check that this is what you want.
+- **Runners**: once upgraded, they check out the code for images without `git`, which failed before. They pull their own image from ghcr.io for it: where they can't, set [`git_image`](/docs/ci-cd/runners#what-a-job-gets).
+- **Runner binaries**: a later release will no longer attach them on their own. If a script downloads them, move it to the [archive](/docs/ci-cd/runners#runners-on-the-machine-itself).
+- **Reviews**: a push that removes an approval now resets the reviewer's mark too, and the marks left before are corrected.
+
 ### From 0.16 to 0.17
 
 - **Access tokens**: on new ones, `read_repository` and `write_repository` open the code alone. A script that makes a token to push images must ask for `write_registry` too. Tokens already made keep what they open.

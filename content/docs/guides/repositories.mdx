@@ -41,11 +41,11 @@ The address must be a project's: [a push doesn't create one](/docs/guides/projec
 
 Press `t` to find a file, and `?` for the other shortcuts.
 
-Markdown has tables, task lists, footnotes, alerts, [Mermaid](https://mermaid.js.org) diagrams and math.
+Markdown has tables, task lists, footnotes, alerts, [Mermaid](https://mermaid.js.org) diagrams and math. A diagram can be moved, zoomed and opened full screen.
 
 ## Commits
 
-**Code > Commits** says where a branch stands. A merge request is one row, however many commits it has. The page has two views, and your browser keeps the last one you used.
+**Code > Commits** says where a branch stands. A merge request is one row, however many commits it has, and one that was squashed unfolds into those it had. The page has two views, and your browser keeps the last one you used.
 
 **List** marks what production doesn't have yet, the change that broke the branch and for how long, and what is new since your last visit:
 
@@ -68,9 +68,33 @@ Both can be filtered by words, by `!12`, by a SHA, or by a block of the [Smart V
 
 From a branch, it also leads to its merge request, or offers to open one.
 
+### Reverting and cherry-picking
+
+A commit's page has two buttons, for Developers and above. They need no clone:
+
+- **Revert** undoes the commit on the branch you choose.
+- **Cherry-pick** takes it to another branch. The commit keeps its author, unless the [push rules](#push-rules) refuse it.
+
+Each makes a commit on a new branch and opens a merge request into the one you chose. **Commit message and branch name** changes what Forgust writes, for push rules that ask for a pattern. To undo a whole merge request, [revert it](/docs/guides/merge-requests#reverting-a-merge-request) from its own page.
+
+## Branches
+
+**Code > Branches** sorts them by what they are to you:
+
+- **Yours**: you wrote the last commit, pushed to it lately or opened its merge request.
+- **Others in progress**.
+- **Already in `main`**: the default branch has all their work, so deleting them loses nothing. A button deletes them all at once, for Developers and above, and keeps any that changed in between. Protected branches, those that merge requests or schedules use, and long-lived ones such as `develop` or `release/1.2` are never listed here.
+- **Quiet for 3 months**: nobody has touched them since.
+
+## Tags
+
+**Code > Tags** reads tags as versions. Each says how many commits it brought since the version before, drawn as features, fixes and the rest, how many of its changes are breaking, and the environments it runs in. At the top, **Next version** says what waits for a release.
+
+Features, fixes and breaking changes are known by titles in the [Conventional Commits](https://www.conventionalcommits.org) form, such as `feat: …`.
+
 ## Code search
 
-**Search** above the files looks in the project, and **Search or go to…**, or `Ctrl K`, everywhere. The **Code** tab finds exact text, or a **Regular expression**, with filters by path, file name and language. It searches default branches only: see [Code search](/docs/configuration/code-search).
+**Search** above the files looks in the project. **Search or go to…**, or `Ctrl K`, looks in the project or group you are in, its organization, or everywhere. The **Code** tab finds exact text, or a **Regular expression**, with filters by path, file name and language. It searches default branches only: see [Code search](/docs/configuration/code-search).
 
 ## Git LFS
 
@@ -141,6 +165,20 @@ A release gives a tag its notes and its files. **New release**, in **Deploy > Re
 - **Release date**: in the future, the release shows as upcoming.
 
 On a [protected tag](#protected-branches-and-tags), only those its rule lets create the tag can make, change or delete its release. A [CI job](/docs/ci-cd/workflows) can make them too. Deleting a release keeps its tag, but deleting the tag deletes its release.
+
+A reminder says what isn't released yet. **Dismiss** puts it away for you alone, until the next release or for good, and the **Releases** page can bring it back.
+
+### Immutable releases
+
+**Settings > Repository > Immutable releases > Make new releases immutable**, for Maintainers, makes sure that what people downloaded is what stays there. On a release made while it is on:
+
+- The tag can't be moved or deleted, by a push either.
+- Its files and links can't change. Its title, notes and date can.
+- It can be deleted, but its tag's name can never be used again.
+
+Give every file when you create the release: a tool or a CI job that adds them afterwards is refused. Releases already made stay as they were, and turning the setting off doesn't unlock those made with it.
+
+On a project that [pulls from a mirror](#mirroring), such a tag stays as it is when the source changes it, and the mirror reports it.
 
 ## Mirroring
 

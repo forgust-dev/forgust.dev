@@ -30,7 +30,7 @@ A project can offer descriptions to start from: Markdown files on the default br
 
 <Screenshot name="diff" alt="The changes of a merge request, with a comment on a line" className="rounded-xl border" />
 
-Click the **+** beside a line to comment on it; drag over the line numbers for several. Each comment is sent at once, and starts a thread that the author or a Developer can resolve. When the author pushes again, **Compare** shows what changed between two versions.
+Click the **+** beside a line to comment on it; drag over the line numbers for several. Each comment is sent at once, and starts a thread that the author or a Developer can resolve. When the author pushes again, the menu above the diff chooses what you see: **All changes**, those **Since your review**, or one push alone. The activity says who pushed what, and **See what changed** opens that push.
 
 Then **Approve**, or **Request changes**: this one blocks the merge until you approve. The author can ask you to look again, but that doesn't lift it. Someone else who can edit the merge request lifts it by asking you again, or by removing you from the reviewers.
 
@@ -122,7 +122,11 @@ You choose the **Method** when you merge:
 
 The source branch is deleted after, unless you say otherwise. A protected branch, or one that another merge request targets, is kept.
 
-To undo a merge, revert it with Git and open another merge request.
+### Reverting a merge request
+
+**Revert**, on a merged merge request, undoes it without a clone, for Developers and above. Choose the branch to undo it on, by default the one it was merged into: Forgust makes one commit on a new branch, and opens a merge request. Nothing changes until that one is merged. It works the same for every merge method.
+
+`/revert` in a comment does it too, on the branch it was merged into. If there are conflicts, nothing is pushed, and Forgust says so: revert it with Git instead. One [commit](/docs/guides/repositories#reverting-and-cherry-picking) can be reverted the same way.
 
 ## After the merge
 
@@ -175,6 +179,7 @@ A comment can hold commands for the Forgust bot, one per line. [Those of issues]
 | `/retest` | Run the failed jobs again |
 | `/merge` | Auto-merge, or join the merge train |
 | `/backport release/1.2` | [Carry it over](#backports) to another branch once merged |
+| `/revert` | [Undo it](#reverting-a-merge-request) once merged, in another merge request |
 
 You need the same rights as on the page. A project turns the bot off in **Settings > Automation**, and changes who may use each command in `.forgust/bot.toml`.
 
