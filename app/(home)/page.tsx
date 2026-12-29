@@ -294,7 +294,8 @@ function Path() {
             title="Know what to work on next."
             body="An issue says what is wanted, by when and who is on it, and links to the merge request that closes it. Home gathers what waits for you across your projects, so the day starts with a list."
             items={[
-              'Labels, milestones, due dates and templates',
+              'Milestones that say what is late, what comes next and what is left',
+              'Labels, due dates and templates',
               'To-dos when you are assigned, mentioned or asked for a review',
               'Confidential issues and internal notes',
             ]}
@@ -302,6 +303,7 @@ function Path() {
             views={[
               { label: 'Issue', screenshot: 'issue', url: 'git.example.com/acme/shop/-/issues/1' },
               { label: 'All', screenshot: 'issues', url: 'git.example.com/acme/shop/-/issues' },
+              { label: 'Milestones', screenshot: 'milestones', url: 'git.example.com/acme/shop/-/milestones' },
               { label: 'Home', screenshot: 'home', url: 'git.example.com' },
             ]}
           />
@@ -319,8 +321,8 @@ function Path() {
             ]}
             link={['/docs/guides/merge-requests', 'About merge requests']}
             views={[
-              { label: 'Diff', screenshot: 'diff', url: 'git.example.com/acme/shop/-/merge_requests/2/diffs' },
               { label: 'Overview', screenshot: 'merge-request', url: 'git.example.com/acme/shop/-/merge_requests/2' },
+              { label: 'Diff', screenshot: 'diff', url: 'git.example.com/acme/shop/-/merge_requests/2/diffs' },
             ]}
             flip
           />
@@ -415,13 +417,15 @@ function Path() {
             body="Once merged, a merge request says how far its change got: its release, staging, production, each with its date. So does the issue it closed."
             items={[
               'Environments, with who deployed what, and since when',
-              'Releases, with their notes, their files and what isn’t released yet',
+              'Tags as versions: what each one brought, and where it runs',
+              'Releases, with their notes, their files and what isn’t released yet, immutable if you want',
               'A registry for container images, and one for Python packages',
               'Forgust Pages, for a site built by a pipeline',
             ]}
             link={['/docs/ci-cd/environments', 'About environments']}
             views={[
               { label: 'Merged', screenshot: 'merged', url: 'git.example.com/acme/shop/-/merge_requests/17' },
+              { label: 'Tags', screenshot: 'tags', url: 'git.example.com/acme/checkout/-/tags' },
               { label: 'Releases', screenshot: 'releases', url: 'git.example.com/acme/shop/-/releases' },
               { label: 'Python', screenshot: 'package', url: 'git.example.com/acme/shop/-/python_packages' },
             ]}

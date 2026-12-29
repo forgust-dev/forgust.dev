@@ -81,6 +81,8 @@ Each makes a commit on a new branch and opens a merge request into the one you c
 
 **Code > Branches** sorts them by what they are to you:
 
+<Screenshot name="branches" alt="The branches of a project, in groups: yours, the others in progress, and those already in main" className="rounded-xl border" />
+
 - **Yours**: you wrote the last commit, pushed to it lately or opened its merge request.
 - **Others in progress**.
 - **Already in `main`**: the default branch has all their work, so deleting them loses nothing. A button deletes them all at once, for Developers and above, and keeps any that changed in between. Protected branches, those that merge requests or schedules use, and long-lived ones such as `develop` or `release/1.2` are never listed here.
@@ -89,6 +91,8 @@ Each makes a commit on a new branch and opens a merge request into the one you c
 ## Tags
 
 **Code > Tags** reads tags as versions. Each says how many commits it brought since the version before, drawn as features, fixes and the rest, how many of its changes are breaking, and the environments it runs in. At the top, **Next version** says what waits for a release.
+
+<Screenshot name="tags" alt="The tags of a project as versions: what each one brought, and what waits for the next one" className="rounded-xl border" />
 
 Features, fixes and breaking changes are known by titles in the [Conventional Commits](https://www.conventionalcommits.org) form, such as `feat: …`.
 
