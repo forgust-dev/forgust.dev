@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script>window.__recorded={"clock":{"at":1798578104786,"offset":-240},"kept":{"forgust.commits.seen.11":"{\"main\":{\"now\":{\"head\":\"f74e1fe5f7ad99930df9e5863202a654e47101a0\",\"at\":1798545585642}}}"}};
+    <script>window.__recorded={"clock":{"at":1798580463733,"offset":-300},"kept":{"forgust.commits.seen.11":"{\"main\":{\"now\":{\"head\":\"9a0db4ffe5492cb0d3ac57128561ee8231bf299d\",\"at\":1798547948078}}}"}};
 // Runs in the page of the app before the app does (scripts/gen-app-demo.sh puts it in its index.html):
 // the app then shows a recording. It asks its API as on an instance, and gets the answers recorded
 // from one; it starts on the page named after the `#` of its address, and keeps its pages to itself
@@ -170,11 +170,14 @@
     <script>
       // apply the stored theme before first paint (no light flash for dark users)
       try { var t = localStorage.getItem("forgust.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+      // an iPhone or an iPad zooms into a field of less than 16 px as it is focused, and stays there. Told not to go
+      // over 1, it does not, and pinching still zooms; an Android phone would not let one pinch: it is not told
+      if (/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
     </script>
     <style>:where(html){background:#f9f7f4}@media (prefers-color-scheme:dark){:where(html:not([data-theme=light])){background:#0d0e12}}:where(html[data-theme=dark]){background:#0d0e12}</style>
     <title>Forgust</title>
-    <script type="module" crossorigin src="/app-demo/assets/index-DT3IMeEo.js"></script>
-    <link rel="stylesheet" crossorigin href="/app-demo/assets/index-DYuz9faN.css">
+    <script type="module" crossorigin src="/app-demo/assets/index-oqhfH4SP.js"></script>
+    <link rel="stylesheet" crossorigin href="/app-demo/assets/index-D8NYswAs.css">
   </head>
   <body>
     <div id="root"></div>
