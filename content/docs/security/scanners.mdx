@@ -1,27 +1,106 @@
 ---
-title: Security scanners
-description: Code, secrets, dependencies, containers and infrastructure as code.
+title: Security scanning
+description: Built-in scanners for code, secrets, dependencies, infrastructure files and container images.
 icon: ScanSearch
+published: true
 ---
 
-Built-in scanners feed a Security tab, merge request checks and alerts.
+Forgust can scan a project's default branch and its merge requests. What it finds shows in the **Security** tab and on the merge request that brings it. There is nothing to add to your workflows.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="security" alt="The Security tab: the open findings of a project, by severity" className="rounded-xl border" />
 
-## Turning scanners on
+## Turning it on
 
-In the pipeline.
+A Maintainer turns on **Scan the default branch and merge requests** in **Settings > Automation**, and picks the scanners:
+
+| Scanner | Finds | With |
+| --- | --- | --- |
+| **Code** | Mistakes that open a hole, such as an injection | Semgrep, with GitLab's rules |
+| **Secrets** | Passwords, tokens and keys in the code. The first scan reads the whole history | gitleaks |
+| **Dependencies** | Known vulnerabilities in the packages of your lockfiles | Trivy |
+| **Infrastructure files** | Risky settings in Dockerfiles, Terraform, Kubernetes manifests... | Trivy |
+| **Container images** | Known vulnerabilities in the newest tag of each image in the project's [registry](/docs/ci-cd/container-registry), five images at most | Trivy |
+
+All but container images are on by default.
+
+An Owner can turn scanning on for a whole group, in the group's **Settings > Automation**: every project that never chose gets it, and every new one. Each project can still turn it off.
+
+## When it scans
+
+- **The default branch**: every day, or as often as you choose, from every hour to every week. Also after a push, at most every 10 minutes.
+- **A merge request**: on each new commit.
+
+Scans are pipelines that Forgust writes itself. They run on the [instance's runners](/docs/ci-cd/runners#instance-group-and-project-runners) only, so an administrator needs one that takes them. They never get the project's CI/CD variables.
 
 ## The Security tab
 
-Findings by severity, dismissing them.
+It lists what is open on the default branch, the most severe first. You can filter by severity, by kind, or by title, file, package or rule. Developers and above see the findings, on public projects too.
 
-## Merge request checks
+A finding says where it is and, for a dependency, the version that fixes it. With [dependency updates](/docs/ci-cd/dependency-updates) on, it links to the merge request that makes the update.
 
-Blocking a merge on new findings.
+A finding closes in one of two ways:
 
-## Alerts
+- **Fixed**: the next scan of the default branch doesn't find it any more. If it comes back, it opens again.
+- **Dismissed**: someone gives a reason (false positive, acceptable risk, used in tests, mitigated elsewhere, does not apply) and, if they want, a comment. It can be reopened, and its history says who did what.
 
-Who is told, and how.
+<Callout type="warn" title="A secret in the code">
+  Removing it is not enough: it stays in the Git history. [Revoke it](/docs/security/tokens#if-a-token-leaks) and make a new one, then dismiss the finding.
+</Callout>
+
+The [Smart View](/docs/guides/smart-view) shows the open findings of each block.
+
+## On merge requests
+
+A merge request shows what it adds and what it fixes, compared with the last scan of the default branch.
+
+To block a merge on them, turn on the check for new critical or high findings in **Settings > Merge requests**. Each must then be fixed or dismissed. See [Merge checks](/docs/guides/merge-requests#merge-checks).
+
+## Who is told
+
+- **A dependency with a known fix** that becomes vulnerable on the default branch: the project's Maintainers, in one message for all those of a scan.
+- **A new secret** found by [a job of your own](#your-own-scanners): the person who started its pipeline.
+
+A secret found by Forgust's own scans sends no message: look for it in the Security tab, or block merges on new findings.
+
+Each person chooses in [their notifications](/docs/guides/notifications) whether these come by email.
+
+## SBOMs
+
+An SBOM lists everything a version is made of. With **Make an SBOM of each new tag** on, next to the scanners, each new tag gets one in CycloneDX and in SPDX, attached to its release for those who can read the code. A push of many tags at once gets them for five.
+
+## Your own scanners
+
+A job of your workflows can send its findings too, in GitLab's format or in SARIF, which CodeQL, Semgrep, Trivy and many others write:
+
+```yaml
+on:
+  push: { branches: [main] }
+  merge_request:
+jobs:
+  semgrep:
+    image: semgrep/semgrep
+    steps:
+      - run: semgrep scan --config p/default --sarif --output semgrep.sarif
+    artifacts:
+      reports: { sast: semgrep.sarif }
+```
+
+The kinds are `sast`, `secret-detection`, `dependency-scanning` and `container-scanning`. Their findings go to the same tab and count in the same merge check.
+
+## For administrators
+
+**Admin > Security scanning** has the scanners' images, the runners that take the scans, how many run at once (two by default), and the projects with the most critical and high findings. It can also stop offering scanning on the instance. The same settings are in the file, under [`[security_scanning]`](/docs/configuration/options#security_scanning).
+
+### Without internet access
+
+Trivy downloads its databases from `ghcr.io`. **Keep Trivy's databases on this server** copies them here every 6 hours, and the scans read them from Forgust.
+
+When the server can't reach them either, download them elsewhere with [`oras pull`](https://oras.land), and import the files:
+
+```bash
+forgust admin import-vulnerability-db --kind trivy-db --file db.tar.gz
+forgust admin import-vulnerability-db --kind trivy-java-db --file javadb.tar.gz
+forgust admin import-vulnerability-db --kind trivy-checks --file bundle.tar.gz
+```
+
+The scanners' images must come from a registry that your runners can reach.

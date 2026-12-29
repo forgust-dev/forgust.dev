@@ -4,15 +4,23 @@ import {
   ArrowRight,
   Boxes,
   Check,
+  ChevronDown,
+  CircleCheckBig,
+  Compass,
+  GitBranch,
   GitMerge,
   GitPullRequestArrow,
+  Import,
   KanbanSquare,
+  type LucideIcon,
   MousePointerClick,
   Plug,
   RefreshCw,
+  Rocket,
   ShieldCheck,
   Sparkles,
   Star,
+  TrendingUp,
   Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -30,7 +38,7 @@ import { currentVersion, gitConfig, productRepoUrl, quickStartUrl } from '@/lib/
 
 const siteRepoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
 
-/** The pages scripts/gen-app-demo.sh recorded: the live demos open on two of them. */
+/** The pages scripts/gen-app-demo.sh recorded: the live demos open on three of them. */
 const demoPages: string[] = JSON.parse(
   readFileSync(join(process.cwd(), 'public/app-demo/recording.json'), 'utf8'),
 ).pages;
@@ -39,14 +47,17 @@ const demoPipeline = demoPages[0];
 /** The Smart View the live Smart View opens on: its main parts. */
 const demoSmartView = demoPages.find((page) => page.endsWith('/-/smart_view')) ?? demoPipeline;
 
+/** The commit tree the live one opens on. */
+const demoTree = demoPages.find((page) => page.endsWith('/-/commits/main?view=tree')) ?? demoPipeline;
+
 export default async function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
       <Hero stars={await getStars()} />
-      <Stats />
-      <Highlights />
+      <Path />
       <Features />
       <Compare />
+      <Bring />
       <FinalCta />
     </main>
   );
@@ -68,15 +79,6 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="mb-4 flex items-center gap-3 font-mono text-sm font-medium tracking-wider text-brand-ink uppercase">
       <span aria-hidden className="h-px w-8 bg-brand" />
-      {children}
-    </p>
-  );
-}
-
-/** Above the title of one item inside a section: smaller than the section's, and a label, not a rule. */
-function Tag({ children }: { children: ReactNode }) {
-  return (
-    <p className="mb-4 inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-ink">
       {children}
     </p>
   );
@@ -174,43 +176,6 @@ function LiveHint({ children }: { children: ReactNode }) {
   );
 }
 
-/** A highlight: its text on one side, a screenshot of the app on the other. */
-function HighlightRow({
-  eyebrow,
-  title,
-  views,
-  flip,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  /** Tabs of the page, in the frame's bar, when there are several: those with a screenshot in public/screenshots. */
-  views: ScreenshotView[];
-  /** The screenshot first. */
-  flip?: boolean;
-  children: ReactNode;
-}) {
-  const shown = views.filter((v) => existsSync(join(process.cwd(), `public/screenshots/${v.screenshot}-light.webp`)));
-  return (
-    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
-      <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
-        <Tag>{eyebrow}</Tag>
-        <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h3>
-        {children}
-      </div>
-      <div className={cn('min-w-0 lg:col-span-3', flip && 'lg:order-1')}>
-        {shown.length > 1 ? (
-          <ScreenshotTabs views={shown} alt={title} />
-        ) : (
-          <BrowserFrame url={shown[0].url}>
-            <Screenshot name={shown[0].screenshot} alt={title} className="h-auto w-full" />
-          </BrowserFrame>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ---------- hero ---------- */
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -267,7 +232,7 @@ function Hero({ stars }: { stars: number | null }) {
         </div>
       </Section>
 
-      <Section className="rise relative pb-20 [--rise-delay:360ms]">
+      <Section className="rise relative pb-28 [--rise-delay:360ms]">
         <BrowserFrame url="git.example.com/acme/shop">
           <Screenshot name="code" alt="A repository in Forgust" className="h-auto w-full" />
         </BrowserFrame>
@@ -284,319 +249,372 @@ function GitHubIcon() {
   );
 }
 
-/* ---------- stats ---------- */
+/* ---------- the path ---------- */
 
-/** What sets Forgust apart, in three numbers; its timings next to other forges are further down. */
-const stats = [
-  { value: '1', unit: 'binary', label: 'next to PostgreSQL. No Redis, no sidecars.' },
-  { value: '0', unit: 'inbound ports', label: 'on your runners: they connect to Forgust, and jobs come at once' },
-  { value: '4', unit: 'importers', label: 'from GitLab, GitHub, Gitea and Forgejo' },
-];
-
-function Stats() {
+/** What a team does with a change, in order: a line runs down its side, as in the commit tree, with a commit per step. */
+function Path() {
   return (
-    <div className="border-y border-fd-border bg-fd-card/50">
-      <Section className="grid grid-cols-1 divide-fd-border max-sm:divide-y sm:grid-cols-3 sm:divide-x">
-        {stats.map((s) => (
-          <div key={s.label} className="px-2 py-8 max-sm:py-6 sm:px-6 lg:px-8">
-            <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              {s.value}
-              <span className="ml-1 text-lg font-semibold text-brand-ink">{s.unit}</span>
-            </p>
-            <p className="mt-1 text-sm text-fd-muted-foreground">{s.label}</p>
-          </div>
-        ))}
+    <div id="path" className="scroll-mt-14">
+      <Section className="pt-12">
+        <SectionTitle eyebrow="How it works" title="One change, from the first look to production." className="mb-14">
+          Seven steps your team takes every day, in one app. The pictures are of Forgust&apos;s demo, the shop of a
+          company named Acme, and three of the steps are the real thing, to click through.
+        </SectionTitle>
       </Section>
-    </div>
-  );
-}
-
-/* ---------- highlights ---------- */
-
-function Highlights() {
-  return (
-    <Section id="highlights" className="scroll-mt-14 py-24">
-      <SectionTitle eyebrow="Highlights" title="What you will not find in another forge." className="mb-28 lg:mb-36">
-        The parts of Forgust that change a team&apos;s day, shown with the real thing where a web page can carry it.
-      </SectionTitle>
-      <div className="space-y-32 lg:space-y-44">
-        {/* the two wide, live ones apart: a row with a screenshot between them */}
-        <Reveal>
-          <SmartView />
-        </Reveal>
-        <Reveal>
-          <ScreenshotRow {...codeReview} flip />
-        </Reveal>
-        <Reveal>
-          <Runners />
-        </Reveal>
-        <Reveal>
-          <ScreenshotRow {...security} />
-        </Reveal>
-        <Reveal>
-          <ScreenshotRow {...analytics} flip />
-        </Reveal>
-        <div>
-          <Divider>Also built in</Divider>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {cards.map((c, i) => (
-              <Reveal key={c.title} delay={i * 120} className="rounded-xl border border-fd-border bg-fd-card p-8">
-                <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
-                  <c.icon className="size-5" />
-                </span>
-                <Tag>{c.eyebrow}</Tag>
-                <h4 className="font-display text-2xl font-bold tracking-tight text-balance">{c.title}</h4>
-                <p className="mt-4 text-fd-muted-foreground text-pretty">{c.body}</p>
-                <CheckList items={c.items} className="mt-6" />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-const cards = [
-  {
-    icon: Sparkles,
-    eyebrow: 'AI review',
-    title: 'A second reviewer, one click away.',
-    body: 'Ask for a review on a merge request and a bot comments on the diff, with the model you choose. It runs in CI with the reviewer image released with Forgust, and stays off until an administrator sets the endpoint the code is sent to.',
-    items: [
-      'Any OpenAI-compatible endpoint: a local model works',
-      'Each comment checked against the diff before it is posted',
-      'Some come with a change to apply in one click',
-      'The bot comments, it never approves',
-    ],
-  },
-  {
-    icon: RefreshCw,
-    eyebrow: 'Dependency updates',
-    title: 'Renovate, with nothing to set up.',
-    body: 'Renovate is built in: a switch per project, with a default per group, and the merge requests arrive. No bot account to create, no token to rotate, no pipeline to maintain.',
-    items: [
-      'A short-lived token per run, scoped to the one project',
-      'Host rules for private registries, stored encrypted',
-      'Status, log and "Run now" in the project',
-      'Security alerts link to the merge request that fixes them',
-    ],
-  },
-];
-
-/** The ticks of a highlight whose text is beside its title, not above a screenshot. */
-const twoColumns = 'mt-6 grid gap-x-8 gap-y-2 space-y-0 sm:grid-cols-2';
-
-function SmartView() {
-  return (
-    <div>
-      <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <Tag>Smart View</Tag>
-          <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            What are the pieces, and who do I ask?
-          </h3>
-        </div>
-        <div className="lg:col-span-3">
-          <p className="text-fd-muted-foreground text-pretty">
-            The Smart View shows a repository as its main parts, then as blocks, and finds what each one needs, what is
-            broken in it now and who knows it. Click a block to see all three.
-          </p>
-          <CheckList
-            className={twoColumns}
+      <Section className="pb-24">
+        <Step id="understand" name="Understand" icon={Compass}>
+          <WideStep
+            title="What are the pieces, and who do I ask?"
+            body="The Smart View shows a repository as its main parts, then as blocks, and finds what each one needs, what is broken in it now and who knows it. Click a block to see all three."
             items={[
               'Packages, images, services, database schemas',
               'Helm charts, Kubernetes, Ansible, Terraform, the CI',
               'Its failing jobs, tests, coverage and findings, on each block',
               'Its history, commit by commit, in whole sentences',
-              'Read from the manifests and the Git history: nothing to set up',
-              'Mapped again on each commit, by the server',
+              'Mapped again on each commit, with nothing to set up',
+              'Code search with regular expressions, across projects',
+            ]}
+            link={['/docs/guides/smart-view', 'About the Smart View']}
+          >
+            <AppFrame
+              page={demoSmartView}
+              drawn=".part-card, .smart-card"
+              title="The Smart View of a monorepo in Forgust, with its parts, its blocks and its history"
+              url={`git.example.com${demoSmartView}`}
+            />
+            <LiveHint>
+              <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the Smart View of a
+              monorepo.
+            </LiveHint>
+          </WideStep>
+        </Step>
+
+        <Step id="plan" name="Plan" icon={KanbanSquare}>
+          <RowStep
+            title="Know what to work on next."
+            body="An issue says what is wanted, by when and who is on it, and links to the merge request that closes it. Home gathers what waits for you across your projects, so the day starts with a list."
+            items={[
+              'Labels, milestones, due dates and templates',
+              'To-dos when you are assigned, mentioned or asked for a review',
+              'Confidential issues and internal notes',
+            ]}
+            link={['/docs/guides/issues', 'About issues']}
+            views={[
+              { label: 'Issue', screenshot: 'issue', url: 'git.example.com/acme/shop/-/issues/1' },
+              { label: 'All', screenshot: 'issues', url: 'git.example.com/acme/shop/-/issues' },
+              { label: 'Home', screenshot: 'home', url: 'git.example.com' },
             ]}
           />
-        </div>
-      </div>
+        </Step>
 
-      <div className="mt-10">
-        <AppFrame
-          page={demoSmartView}
-          drawn=".part-card, .smart-card"
-          title="The Smart View of a monorepo in Forgust, with its parts, its blocks and its history"
-          url={`git.example.com${demoSmartView}`}
-        />
-        <LiveHint>
-          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the Smart View of a monorepo.
-        </LiveHint>
-      </div>
-    </div>
-  );
-}
+        <Step id="review" name="Review" icon={GitPullRequestArrow}>
+          <RowStep
+            title="Review at the speed of your keyboard."
+            body="Move through files with j and k, comment with c, and keep large changes moving until they land."
+            items={[
+              'Suggestions applied in one click',
+              'Stacked merge requests, for a large change in small parts',
+              'Approvals and CODEOWNERS',
+              'What is left before merging, always in view',
+            ]}
+            link={['/docs/guides/merge-requests', 'About merge requests']}
+            views={[
+              { label: 'Diff', screenshot: 'diff', url: 'git.example.com/acme/shop/-/merge_requests/2/diffs' },
+              { label: 'Overview', screenshot: 'merge-request', url: 'git.example.com/acme/shop/-/merge_requests/2' },
+            ]}
+            flip
+          />
+          <Aside
+            icon={Sparkles}
+            title="A second reviewer, one click away."
+            body="Ask for an AI review and a bot comments on the diff, with the model you choose. It stays off until an administrator sets the endpoint the code is sent to."
+            items={[
+              'Any OpenAI-compatible endpoint: a local model works',
+              'Each comment checked against the diff before it is posted',
+              'The bot comments, it never approves',
+            ]}
+          />
+        </Step>
 
-function Runners() {
-  return (
-    <div>
-      <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <Tag>Runners</Tag>
-          <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            Workflows you already know how to write.
-          </h3>
-        </div>
-        <div className="lg:col-span-3">
-          <p className="text-fd-muted-foreground text-pretty">
-            Pipelines live in <code className="font-mono text-sm">.forgust/workflows</code>, in a format that borrows
-            from GitLab CI and GitHub Actions, and run on the Forgust runner: one image, registered with one command,
-            with no inbound port. Anything Forgust doesn&apos;t support fails with an error that says what to write
-            instead, never silently.
-          </p>
-          <CheckList
-            className={twoColumns}
+        <Step id="check" name="Check" icon={CircleCheckBig}>
+          <WideStep
+            title="Pipelines you already know how to write."
+            body={
+              <>
+                Workflows live in <code className="font-mono text-sm">.forgust/workflows</code>, in a format that
+                borrows from GitLab CI and GitHub Actions, and run on the Forgust runner: one image, registered with one
+                command, with no inbound port. Anything Forgust doesn&apos;t support fails with an error that says what
+                to write instead, never silently.
+              </>
+            }
             items={[
               'Docker or rootless Podman, services with health checks',
               'GitHub composite actions and GitLab CI functions, pinned',
-              'Environments, Pages, releases, schedules, manual jobs',
+              'A workflow checked as you type it, before it runs',
+              'One workflow started by the end of another',
+              'JUnit and coverage reports in the merge request',
               'Each phase of a job timed: image pull, services, steps',
             ]}
-          />
-        </div>
-      </div>
+            link={['/docs/ci-cd/workflows', 'About workflows']}
+          >
+            <AppFrame
+              page={demoPipeline}
+              title="A pipeline in Forgust, with its graph, its jobs and their logs"
+              url={`git.example.com${demoPipeline}`}
+            />
+            <LiveHint>
+              <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the CI interface.
+            </LiveHint>
+          </WideStep>
+          <div className="mt-20 lg:mt-28">
+            <RowStep
+              title="Security findings where the code changes."
+              body="Built-in scanners feed a Security tab, merge request checks and alerts. No extra license tier, no separate product."
+              items={[
+                'Code, secrets, dependencies, containers, infrastructure as code',
+                'Vulnerability databases on the server, for installs without internet access',
+                'An SBOM of each new tag, attached to its release',
+              ]}
+              link={['/docs/security/scanners', 'About security scanning']}
+              views={[{ label: 'Security', screenshot: 'security', url: 'git.example.com/acme/shop/-/security' }]}
+            />
+          </div>
+        </Step>
 
-      <div className="mt-10">
-        <AppFrame
-          page={demoPipeline}
-          title="A pipeline in Forgust, with its graph, its jobs and their logs"
-          url={`git.example.com${demoPipeline}`}
-        />
-        <LiveHint>
-          <strong className="font-semibold text-fd-foreground">Try it:</strong> explore the CI interface.
-        </LiveHint>
-      </div>
+        <Step id="merge" name="Merge" icon={GitMerge}>
+          <WideStep
+            title="See what is about to land, and on what."
+            body="The commit tree draws a branch with what is on its way in: the open merge requests, the next one first, above the commits that are merged and the line where production stands. Review and merge from there."
+            items={[
+              'How many checks each merge request has left',
+              'Those that can’t land together, because they conflict',
+              'What production doesn’t have yet',
+              'Merge trains: tested together, merged in order',
+              'Auto-merge once every check passes',
+              'Any two branches, tags or commits compared',
+            ]}
+            link={['/docs/guides/repositories#commits', 'About the commit tree']}
+          >
+            <AppFrame
+              page={demoTree}
+              drawn=".flow-next"
+              tallest={780}
+              title="The commit tree of a branch in Forgust, with its open merge requests, its commits and what production has"
+              url={`git.example.com${demoTree}`}
+            />
+            <LiveHint>
+              <strong className="font-semibold text-fd-foreground">Try it:</strong> review a merge request in its place,
+              unfold a merge, choose a block.
+            </LiveHint>
+          </WideStep>
+        </Step>
+
+        <Step id="ship" name="Ship" icon={Rocket}>
+          <RowStep
+            title="Is it in production yet?"
+            body="Once merged, a merge request says how far its change got: its release, staging, production, each with its date. So does the issue it closed."
+            items={[
+              'Environments, with who deployed what, and since when',
+              'Releases, with their notes, their files and what isn’t released yet',
+              'A registry for container images, and one for Python packages',
+              'Forgust Pages, for a site built by a pipeline',
+            ]}
+            link={['/docs/ci-cd/environments', 'About environments']}
+            views={[
+              { label: 'Merged', screenshot: 'merged', url: 'git.example.com/acme/shop/-/merge_requests/17' },
+              { label: 'Releases', screenshot: 'releases', url: 'git.example.com/acme/shop/-/releases' },
+              { label: 'Python', screenshot: 'package', url: 'git.example.com/acme/shop/-/python_packages' },
+            ]}
+            flip
+          />
+        </Step>
+
+        <Step id="improve" name="Improve" icon={TrendingUp}>
+          <RowStep
+            title="See how the work moves, and what slows it."
+            body="Each project and group shows how fast issues get an answer and merge requests a review, how often it releases, and how its pipelines hold up, over 30 days, 90 days or a year."
+            items={[
+              'Time to first response, first review and merge',
+              'Success rate, failing and slowest jobs, time waiting for a runner',
+              'Coverage of the default branch, per day and per job',
+              'Exported to Prometheus, per project',
+            ]}
+            link={['/docs/guides/analytics', 'About analytics']}
+            views={[
+              { label: 'Health', screenshot: 'analytics-health', url: 'git.example.com/acme/shop/-/analytics' },
+              { label: 'CI', screenshot: 'analytics', url: 'git.example.com/acme/shop/-/analytics/ci' },
+            ]}
+          />
+          <Aside
+            icon={RefreshCw}
+            title="The upkeep, done by bots."
+            body="Renovate is built in: a switch per project, and the merge requests that update its dependencies arrive. No bot account to create, no token to rotate, no pipeline to maintain."
+            items={[
+              'A short-lived token per run, scoped to the one project',
+              'Security alerts link to the merge request that fixes them',
+              'A merged fix carried to older releases with /backport',
+            ]}
+          />
+        </Step>
+      </Section>
     </div>
   );
 }
 
-function ScreenshotRow({
-  body,
-  items,
-  ...row
-}: {
-  eyebrow: string;
-  title: string;
-  body: string;
-  items: string[];
-  views: ScreenshotView[];
-  flip?: boolean;
-}) {
+/**
+ * A step of the path: its commit and its name, and the line that leads to the next one. On a phone the
+ * line has no room beside the text, and only the commit stays.
+ */
+function Step({ id, name, icon: Icon, children }: { id: string; name: string; icon: LucideIcon; children: ReactNode }) {
   return (
-    <HighlightRow {...row}>
-      <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
-      <CheckList items={items} className="mt-6" />
-    </HighlightRow>
+    <section id={id} className="group/step relative scroll-mt-24 pb-28 last:pb-0 lg:pb-40 lg:pl-16">
+      <span
+        aria-hidden
+        className="absolute top-5 bottom-0 left-[19px] w-0.5 bg-fd-border group-last/step:[mask-image:linear-gradient(to_bottom,black_40%,transparent)] max-lg:hidden"
+      >
+        <span className="path-line absolute inset-0 bg-brand" />
+      </span>
+      {/* the commit of the next step starts where this line ends */}
+      <h3 className="mb-8 flex items-center gap-3 lg:-ml-16 lg:gap-6">
+        <span
+          aria-hidden
+          className="relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-fd-border bg-fd-background text-fd-muted-foreground"
+        >
+          <Icon className="size-5" />
+          <span className="path-commit absolute -inset-0.5 flex items-center justify-center rounded-full bg-brand text-[#0d0e12]">
+            <Icon className="size-5" />
+          </span>
+        </span>
+        <span className="font-mono text-sm font-medium tracking-wider text-brand-ink uppercase">{name}</span>
+      </h3>
+      {children}
+    </section>
   );
 }
 
-const codeReview = {
-  eyebrow: 'Code review',
-  title: 'Review at the speed of your keyboard.',
-  body: 'Move through files with j and k, comment with c, and keep large changes moving until they land.',
-  items: [
-    'Suggestions applied in one click',
-    'Stacked merge requests and merge trains',
-    'Merge checks: pipeline, approvals, open threads, security findings',
-    'Auto-merge once every check passes',
-  ],
-  views: [{ label: 'Diff', screenshot: 'diff', url: 'git.example.com/acme/shop/-/merge_requests/42/diffs' }],
+type StepText = {
+  title: string;
+  body: ReactNode;
+  items: string[];
+  /** The page of the docs that says more, and its text. */
+  link?: [href: string, text: string];
 };
 
-const security = {
-  eyebrow: 'Security scanning',
-  title: 'Findings where the code changes.',
-  body: 'Built-in scanners feed a Security tab, merge request checks and alerts. No extra license tier, no separate product.',
-  items: [
-    'Code, secrets, dependencies, containers, infrastructure as code',
-    'Findings as merge request checks and alerts',
-    'Vulnerability databases on the server, for installs without internet access',
-    'An SBOM of each new tag, attached to its release',
-  ],
-  views: [{ label: 'Security', screenshot: 'security', url: 'git.example.com/acme/shop/-/security' }],
-};
+const stepTitle = 'font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl';
 
-const analytics = {
-  eyebrow: 'Analytics',
-  title: 'See how the work moves.',
-  body: 'Each project and group shows how fast issues get an answer and merge requests a review, how often it releases, and how its pipelines hold up, over 30 days, 90 days or a year.',
-  items: [
-    'Time to first response, first review and merge',
-    'Success rate, failing and slowest jobs, time waiting for a runner',
-    'Coverage of the default branch, per day and per job',
-    'Exported to Prometheus, per project',
-  ],
-  views: [
-    { label: 'Health', screenshot: 'analytics-health', url: 'git.example.com/acme/shop/-/analytics' },
-    { label: 'CI', screenshot: 'analytics', url: 'git.example.com/acme/shop/-/analytics/ci' },
-  ],
-};
+/** Its text over what it shows, which has the whole width. */
+function WideStep({ title, body, items, link, children }: StepText & { children: ReactNode }) {
+  return (
+    <Reveal>
+      <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <h4 className={stepTitle}>{title}</h4>
+          {link && (
+            <p className="mt-4">
+              <TextLink href={link[0]}>{link[1]}</TextLink>
+            </p>
+          )}
+        </div>
+        <div className="lg:col-span-3">
+          <p className="text-fd-muted-foreground text-pretty">{body}</p>
+          <CheckList className="mt-6 grid gap-x-8 gap-y-2 space-y-0 sm:grid-cols-2" items={items} />
+        </div>
+      </div>
+      <div className="mt-10">{children}</div>
+    </Reveal>
+  );
+}
+
+/** Its text on one side, its screenshots on the other. */
+function RowStep({
+  title,
+  body,
+  items,
+  link,
+  views,
+  flip,
+}: StepText & {
+  views: ScreenshotView[];
+  /** The screenshots first. */
+  flip?: boolean;
+}) {
+  return (
+    <Reveal className="grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14">
+      <div className={cn('min-w-0 lg:col-span-2', flip && 'lg:order-2')}>
+        <h4 className={stepTitle}>{title}</h4>
+        <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
+        <CheckList items={items} className="mt-6" />
+        {link && (
+          <p className="mt-6">
+            <TextLink href={link[0]}>{link[1]}</TextLink>
+          </p>
+        )}
+      </div>
+      <div className={cn('min-w-0 lg:col-span-3', flip && 'lg:order-1')}>
+        <Shots views={views} alt={title} />
+      </div>
+    </Reveal>
+  );
+}
+
+/** Screenshots in a browser window, with tabs in its bar when there are several: those in public/screenshots. */
+function Shots({ views, alt }: { views: ScreenshotView[]; alt: string }) {
+  const shown = views.filter((v) => existsSync(join(process.cwd(), `public/screenshots/${v.screenshot}-light.webp`)));
+  if (shown.length > 1) return <ScreenshotTabs views={shown} alt={alt} />;
+  return (
+    <BrowserFrame url={shown[0].url}>
+      <Screenshot name={shown[0].screenshot} alt={alt} className="h-auto w-full" />
+    </BrowserFrame>
+  );
+}
+
+/** What helps with a step without being one: a card under it. */
+function Aside({ icon: Icon, title, body, items }: { icon: LucideIcon; title: string; body: string; items: string[] }) {
+  return (
+    <Reveal className="mt-14 grid gap-x-14 gap-y-6 rounded-xl border border-fd-border bg-fd-card p-6 sm:p-8 lg:grid-cols-5">
+      <div className="lg:col-span-3">
+        <h5 className="flex items-center gap-3 font-display text-xl font-bold tracking-tight">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+            <Icon className="size-5" />
+          </span>
+          {title}
+        </h5>
+        <p className="mt-4 text-fd-muted-foreground text-pretty">{body}</p>
+      </div>
+      <CheckList items={items} className="self-center lg:col-span-2" />
+    </Reveal>
+  );
+}
 
 /* ---------- features ---------- */
 
+/** What the path doesn't show. */
 const features = [
   {
-    icon: GitMerge,
+    icon: GitBranch,
     title: 'Code',
     items: [
       'Git over HTTP and SSH, LFS with file locking',
-      'Fast tree, blame, history and compare',
-      'Code search with regular expressions',
       'Protected branches, push rules, signed commits',
-    ],
-  },
-  {
-    icon: GitPullRequestArrow,
-    title: 'Code review',
-    items: [
-      'Threaded line and multi-line comments',
-      'One-click suggestions, approvals, CODEOWNERS',
-      'Stacked merge requests and merge trains',
-      'Optional AI review with any OpenAI-compatible model',
-    ],
-  },
-  {
-    icon: KanbanSquare,
-    title: 'Planning',
-    items: [
-      'Issues with labels, milestones and templates',
-      'Confidential issues and internal notes',
-      'Mentions, references and a Home of what waits for you',
-      'Live notification inbox, per-kind email switches',
-    ],
-  },
-  {
-    icon: Workflow,
-    title: 'CI/CD',
-    items: [
-      'Workflows in .forgust/workflows, on the Forgust runner',
-      'Needs graphs, live logs, JUnit and coverage reports',
-      'Environments, Pages, container images and Python packages',
-      'Built-in Renovate, no bot account to set up',
+      'Repository mirrors, pulled or pushed',
     ],
   },
   {
     icon: ShieldCheck,
     title: 'Security',
     items: [
-      'Scanners for code, secrets, dependencies, containers, IaC',
-      'An SBOM of each new tag, attached to its release',
       'OIDC, passkeys, two-factor with recovery codes',
       'Signed releases, strict CSP, image proxy, rate limits',
+      'A fail2ban filter, to ban whoever tries passwords',
     ],
   },
   {
     icon: Plug,
     title: 'Integrations',
     items: [
-      'Import from GitLab, GitHub, Gitea and Forgejo, with a dry run',
-      'Repository mirrors, pulled or pushed',
       'Webhooks for Slack, Discord, Matrix, Teams…',
       'An MCP server for AI assistants, with OAuth',
+      'A live inbox, and a switch per kind of email',
     ],
   },
 ];
@@ -605,10 +623,11 @@ function Features() {
   return (
     <div className="border-t border-fd-border bg-fd-card/40">
       <Section id="features" className="py-24">
-        <SectionTitle eyebrow="Everything in the box" title="And everything you expect from a forge.">
-          From the first push to the deployment, without stitching together five services and their databases.
+        <SectionTitle eyebrow="Everything in the box" title="And what holds it all together.">
+          What a path doesn&apos;t show, and a team still counts on: no five services and their databases to stitch
+          together.
         </SectionTitle>
-        <Reveal className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border sm:grid-cols-2 lg:grid-cols-3">
+        <Reveal className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-fd-border bg-fd-border lg:grid-cols-3">
           {features.map((f) => (
             <div key={f.title} className="flex flex-col bg-fd-card p-6">
               <div className="mb-4 flex items-center gap-3">
@@ -631,215 +650,233 @@ function Features() {
 
 /* ---------- next to the others ---------- */
 
-const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`);
+const ms = (n: number) => (n < 1000 ? `${Math.round(n)} ms` : `${(n / 1000).toFixed(1)} s`);
 const mib = (n: number) => (n < 1024 ? `${n} MB` : `${(n / 1024).toFixed(1)} GB`);
 
-/** A figure of the comparison, over a bar as long as its share of the largest of its row; `row` staggers the bars as they grow in. */
-function Measure({
-  value,
-  most,
+type Figures = Readonly<Record<string, number>>;
+
+/** For each forge, the average of its figures. */
+const average = (rows: readonly Figures[]): Figures =>
+  Object.fromEntries(
+    forgeBench.forges.map(({ id }) => [id, rows.reduce((sum, row) => sum + row[id], 0) / rows.length]),
+  );
+
+const memory: Figures = Object.fromEntries(forgeBench.forges.map((forge) => [forge.id, forge.ram]));
+
+/** One question, and a bar for each forge: Forgust's in its color, the others in gray. */
+function BarCard({
+  title,
+  note,
+  figures,
   text,
-  ours,
-  row,
+  delay,
 }: {
-  value: number;
-  most: number;
-  text: string;
-  ours: boolean;
-  row: number;
+  title: string;
+  /** What was measured, in a line. */
+  note: string;
+  figures: Figures;
+  text: (n: number) => string;
+  delay: number;
 }) {
+  const most = Math.max(...Object.values(figures));
   return (
-    <td
-      className={cn(
-        'px-5 py-4 align-middle transition-colors',
-        ours ? 'bg-brand-soft/60 group-hover:bg-brand-soft' : 'group-hover:bg-fd-muted/60',
-      )}
-    >
-      <span className={cn('font-mono tabular-nums', ours ? 'font-semibold text-brand-ink' : 'text-fd-foreground')}>
-        {text}
-      </span>
-      <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-fd-muted">
-        <span
-          className={cn('bar-fill block h-full rounded-full', ours ? 'bg-brand' : 'bg-fd-muted-foreground/45')}
-          style={{ width: `${Math.max(2, (value / most) * 100)}%`, '--bar-delay': `${row * 70}ms` } as CSSProperties}
-        />
-      </span>
-    </td>
+    <Reveal delay={delay} className="flex flex-col rounded-xl border border-fd-border bg-fd-card p-6">
+      <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
+      <p className="mt-1 text-sm text-fd-muted-foreground text-pretty">{note}</p>
+      <ul className="mt-auto space-y-4 pt-8">
+        {forgeBench.forges.map((forge, i) => (
+          <li key={forge.id}>
+            <div className={cn('flex items-baseline justify-between text-sm', i === 0 && 'font-semibold')}>
+              <span className={cn(i > 0 && 'text-fd-muted-foreground')}>{forge.name}</span>
+              <span className="tabular-nums">{text(figures[forge.id])}</span>
+            </div>
+            <div aria-hidden className="mt-1.5 h-2.5">
+              <span
+                className={cn('bar-fill block h-full rounded-r', i === 0 ? 'bg-brand' : 'bg-fd-muted-foreground/45')}
+                style={
+                  {
+                    width: `${Math.max(1, (figures[forge.id] / most) * 100)}%`,
+                    '--bar-delay': `${i * 70}ms`,
+                  } as CSSProperties
+                }
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Reveal>
   );
 }
 
-/** A row of a comparison: each forge's figure, and how it reads. */
-type CompareRow = {
-  id: string;
-  label: string;
-  /** Under the label, smaller. */
-  note?: string;
-  values: Record<string, number>;
-  text: (n: number) => string;
-};
+type Measured = { id: string; label: string; note?: string; figures: Figures };
 
-/**
- * The four forges side by side, Forgust first: a table, and on a phone (where five columns show one) a card
- * per row with its four forges one under the other. `versions` heads each forge's column.
- */
-function CompareTable({
-  rows,
-  versions,
-  what,
+/** Every figure behind the bars, in one table. */
+function Measurements({
+  groups,
 }: {
-  rows: CompareRow[];
-  versions: Record<string, string>;
-  what: string;
+  groups: { title: string; text: (n: number) => string; rows: readonly Measured[] }[];
 }) {
   const { forges } = forgeBench;
   return (
-    <>
-      <div className="space-y-4 md:hidden">
-        {rows.map((row) => {
-          const most = Math.max(...forges.map((forge) => row.values[forge.id]));
-          return (
-            <Reveal key={row.id} className="rounded-xl border border-fd-border bg-fd-card p-4">
-              <h3 className="text-sm font-medium">{row.label}</h3>
-              {row.note && <p className="text-xs text-fd-muted-foreground">{row.note}</p>}
-              <dl className="mt-3 space-y-2 text-sm">
-                {forges.map((forge, i) => (
-                  <div key={forge.id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
-                    <dt className={cn(i === 0 ? 'font-semibold text-brand-ink' : 'text-fd-muted-foreground')}>
-                      {forge.name}
-                    </dt>
-                    <dd className="contents">
-                      <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-fd-muted">
-                        <span
-                          className={cn(
-                            'bar-fill block h-full rounded-full',
-                            i === 0 ? 'bg-brand' : 'bg-fd-muted-foreground/45',
-                          )}
-                          style={
-                            {
-                              width: `${Math.max(2, (row.values[forge.id] / most) * 100)}%`,
-                              '--bar-delay': `${i * 70}ms`,
-                            } as CSSProperties
-                          }
-                        />
-                      </span>
-                      <span
-                        className={cn('text-right font-mono tabular-nums', i === 0 && 'font-semibold text-brand-ink')}
-                      >
-                        {row.text(row.values[forge.id])}
-                      </span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Reveal>
-          );
-        })}
-        <p className="font-mono text-xs text-fd-muted-foreground">
-          {forges.map((forge) => `${forge.name} ${versions[forge.id]}`).join(' · ')}
-        </p>
-      </div>
-      <Reveal className="overflow-x-auto rounded-xl border border-fd-border bg-fd-card max-md:hidden">
-        <table className="w-full min-w-[720px] table-fixed text-left text-sm">
-          <thead>
-            <tr className="border-b border-fd-border">
-              <th className="w-[32%] px-5 py-4">
-                <span className="sr-only">{what}</span>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-left text-sm">
+        <thead>
+          <tr>
+            <th className="px-5 py-3">
+              <span className="sr-only">What was measured</span>
+            </th>
+            {forges.map((forge, i) => (
+              <th key={forge.id} className={cn('px-5 py-3 text-right', i === 0 && 'bg-brand-soft')}>
+                {forge.name}
+                <span className="block text-xs font-normal text-fd-muted-foreground">{forge.version}</span>
               </th>
-              {forges.map((forge, i) => (
-                <th key={forge.id} className={cn('w-[17%] px-5 py-4', i === 0 && 'bg-brand-soft')}>
-                  <span
-                    className={cn('font-display text-base', i === 0 ? 'font-bold text-brand-ink' : 'font-semibold')}
-                  >
-                    {forge.name}
-                  </span>
-                  <span className="block font-mono text-xs font-normal text-fd-muted-foreground">
-                    {versions[forge.id]}
-                  </span>
-                </th>
-              ))}
+            ))}
+          </tr>
+        </thead>
+        {groups.map((group) => (
+          <tbody key={group.title}>
+            <tr className="border-y border-fd-border bg-fd-muted/50">
+              <th colSpan={forges.length + 1} scope="rowgroup" className="px-5 py-2 font-semibold">
+                {group.title}
+              </th>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, r) => {
-              const most = Math.max(...forges.map((forge) => row.values[forge.id]));
-              return (
-                <tr key={row.id} className={cn('group', r < rows.length - 1 && 'border-b border-fd-border')}>
-                  <th scope="row" className="px-5 py-4 font-medium transition-colors group-hover:bg-fd-muted/60">
-                    {row.label}
-                    {row.note && <span className="block text-xs font-normal text-fd-muted-foreground">{row.note}</span>}
-                  </th>
-                  {forges.map((forge, i) => (
-                    <Measure
-                      key={forge.id}
-                      value={row.values[forge.id]}
-                      most={most}
-                      text={row.text(row.values[forge.id])}
-                      row={r}
-                      ours={i === 0}
-                    />
-                  ))}
-                </tr>
-              );
-            })}
+            {group.rows.map((row) => (
+              <tr key={row.id} className="border-b border-fd-border/60 last:border-0">
+                <th scope="row" className="px-5 py-2.5 font-normal">
+                  {row.label}
+                  {row.note && <span className="text-fd-muted-foreground">, {row.note}</span>}
+                </th>
+                {forges.map((forge, i) => (
+                  <td
+                    key={forge.id}
+                    className={cn(
+                      'px-5 py-2.5 text-right whitespace-nowrap tabular-nums',
+                      i === 0 ? 'bg-brand-soft/60 font-semibold' : 'text-fd-muted-foreground',
+                    )}
+                  >
+                    {group.text(row.figures[forge.id])}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
-        </table>
-      </Reveal>
-    </>
+        ))}
+      </table>
+    </div>
   );
 }
 
 /** Forgust and three forges a team hosts itself, timed the same way: scripts/forge-bench. */
 function Compare() {
-  const { forges, views, runs, ci } = forgeBench;
-  const pages: CompareRow[] = [
-    ...views.map((view) => ({ id: view.id, label: view.label, values: view.shown, text: ms })),
-    {
-      id: 'ram',
-      label: 'Memory held after the run',
-      note: 'everything it runs, its database included',
-      values: Object.fromEntries(forges.map((forge) => [forge.id, forge.ram])),
-      text: mib,
-    },
-  ];
-  const pipelines: CompareRow[] = ci.scenarios.map((scenario) => ({
-    id: scenario.id,
-    label: scenario.label,
-    note: scenario.note,
-    values: scenario.done,
-    text: ms,
-  }));
+  const { views, runs, ci } = forgeBench;
+  const pages = views.map(({ id, label, shown }) => ({ id, label, figures: shown }));
+  const pipelines = ci.scenarios.map(({ id, label, note, done }) => ({ id, label, note, figures: done }));
 
   return (
     <Section id="compare" className="scroll-mt-14 py-24">
-      <SectionTitle eyebrow="Next to the others" title="The same pages, timed in four forges.">
-        One machine, one repository of 2,000 files with a merge request of 1,000 and 2,000 issues, and a real browser,
-        signed in: the time from a click until the page shows what it was opened for.
+      <SectionTitle eyebrow="Next to the others" title="The same work, timed in four forges." className="mb-12">
+        One machine, one large repository, and each forge set up as its documentation says.
       </SectionTitle>
-      <CompareTable
-        rows={pages}
-        what="Page"
-        versions={Object.fromEntries(forges.map((forge) => [forge.id, forge.version]))}
-      />
-      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
-        The median of {runs} loads of each page, on a 12-vCPU development machine.{' '}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <BarCard
+          title="Opening a page"
+          note={`From the click until it shows, on average over ${pages.length} pages.`}
+          figures={average(pages.map((row) => row.figures))}
+          text={ms}
+          delay={0}
+        />
+        <BarCard
+          title="Running a pipeline"
+          note={`From the push until it is done, on average over ${pipelines.length} pipelines.`}
+          figures={average(pipelines.map((row) => row.figures))}
+          text={ms}
+          delay={120}
+        />
+        <BarCard
+          title="Memory"
+          note="Held after the run by everything it needs, its database included."
+          figures={memory}
+          text={mib}
+          delay={240}
+        />
+      </div>
+      <details className="group/all mt-6 overflow-hidden rounded-xl border border-fd-border bg-fd-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold hover:bg-fd-muted/50 [&::-webkit-details-marker]:hidden">
+          All {pages.length + pipelines.length + 1} measurements
+          <ChevronDown aria-hidden className="size-4 transition-transform group-open/all:rotate-180" />
+        </summary>
+        <div className="border-t border-fd-border">
+          <Measurements
+            groups={[
+              { title: 'Opening a page', text: ms, rows: pages },
+              { title: 'Running a pipeline', text: ms, rows: pipelines },
+              {
+                title: 'Memory',
+                text: mib,
+                rows: [{ id: 'ram', label: 'After the run', note: 'database included', figures: memory }],
+              },
+            ]}
+          />
+          <p className="border-t border-fd-border px-5 py-4 text-sm text-fd-muted-foreground text-pretty">
+            Medians of {runs} loads of each page and {ci.runs} runs of each pipeline, {ci.slots} jobs at once, on a
+            12-vCPU machine. The repository has 2,000 files, 2,000 issues and a merge request of 1,000 files. Runners:{' '}
+            {Object.values(ci.runners).join(', ')}.
+          </p>
+        </div>
+      </details>
+      <p className="mt-6 text-sm text-fd-muted-foreground">
+        Measured with Forgust {forgeBench.forges[0].version}.{' '}
         <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench`}>How it was measured</TextLink>
       </p>
+    </Section>
+  );
+}
 
-      <Reveal className="mt-20 mb-10 max-w-3xl">
-        <h3 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-          The same pipelines, each forge on its own runner.
-        </h3>
-        <p className="mt-4 text-fd-muted-foreground text-pretty">
-          Each forge&apos;s CI as its documentation sets it up, with Docker and {ci.slots} jobs at once: the time from{' '}
-          <code className="font-mono text-sm">git push</code> until the pipeline is done, once its images and caches are
-          in place.
-        </p>
-      </Reveal>
-      <CompareTable rows={pipelines} what="Pipeline" versions={ci.runners} />
-      <p className="mt-6 text-sm text-fd-muted-foreground text-pretty">
-        The median of {ci.runs} pipelines of each kind, on the same machine.{' '}
-        <TextLink href={`${siteRepoUrl}/tree/main/scripts/forge-bench/ci`}>How it was measured</TextLink>
-      </p>
+/* ---------- moving in ---------- */
+
+const moves = [
+  {
+    icon: Import,
+    title: 'Import your projects',
+    body: 'From GitLab, GitHub, Gitea and Forgejo: repositories, merge requests, issues, labels and members.',
+    items: [
+      'A dry run first, to see what will happen',
+      'What people wrote becomes theirs once they have an account',
+      'An import that stopped can be resumed',
+    ],
+    link: ['/docs/integrations/importing', 'How an import goes'],
+  },
+  {
+    icon: Workflow,
+    title: 'Convert your pipelines',
+    body: 'Paste a GitHub Actions workflow or a .gitlab-ci.yml: the Forgust workflow is written as you type.',
+    items: ['A list of what is left to do by hand', 'In your browser: the file is sent nowhere'],
+    link: ['/docs/ci-cd/converter', 'Convert a workflow'],
+  },
+];
+
+/** The last question before trying it: what about what we have? */
+function Bring() {
+  return (
+    <Section id="move" className="scroll-mt-14 pb-24">
+      <SectionTitle eyebrow="Moving in" title="Bring what you already have." className="mb-10" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {moves.map((m, i) => (
+          <Reveal key={m.title} delay={i * 120} className="rounded-xl border border-fd-border bg-fd-card p-6 sm:p-8">
+            <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
+              <m.icon className="size-5" />
+            </span>
+            <h3 className="font-display text-2xl font-bold tracking-tight text-balance">{m.title}</h3>
+            <p className="mt-4 text-fd-muted-foreground text-pretty">{m.body}</p>
+            <CheckList items={m.items} className="mt-6" />
+            {m.link && (
+              <p className="mt-6">
+                <TextLink href={m.link[0]}>{m.link[1]}</TextLink>
+              </p>
+            )}
+          </Reveal>
+        ))}
+      </div>
     </Section>
   );
 }

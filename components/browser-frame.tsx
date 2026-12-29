@@ -27,10 +27,18 @@ export function BrowserFrame({
       )}
     >
       <div className="flex h-10 items-center gap-2 bg-[#1c1915] px-4 dark:bg-[#20232b]">
-        <span className="size-2.5 rounded-full bg-white/25" />
-        <span className="size-2.5 rounded-full bg-white/25" />
-        <span className="size-2.5 rounded-full bg-white/25" />
-        <span className="ml-3 truncate rounded-md bg-white/10 px-3 py-0.5 font-mono text-xs text-white/70">{url}</span>
+        <span className="size-2.5 shrink-0 rounded-full bg-white/25" />
+        <span className="size-2.5 shrink-0 rounded-full bg-white/25" />
+        <span className="size-2.5 shrink-0 rounded-full bg-white/25" />
+        <span
+          className={cn(
+            'ml-3 truncate rounded-md bg-white/10 px-3 py-0.5 font-mono text-xs text-white/70',
+            // on a phone the badge leaves it no room
+            badge && 'max-sm:hidden',
+          )}
+        >
+          {url}
+        </span>
         {badge && <span className="ml-auto shrink-0">{badge}</span>}
       </div>
       {children}

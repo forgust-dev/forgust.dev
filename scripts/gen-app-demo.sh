@@ -1,15 +1,16 @@
 #!/bin/sh
-# Regenerates public/app-demo, the live pipeline and the live Smart View of the landing page: Forgust's
+# Regenerates public/app-demo, the live pipeline, Smart View and commit tree of the landing page: Forgust's
 # own web app, built from the repository as checked out, showing a recording of a seeded instance: one
-# pipeline (its page, its timeline, its jobs and their logs, the pipelines it started) and the Smart View
-# of one project (its parts, its blocks, its history). Nothing is written to the Forgust repository: the
-# app is built from a copy of its web/.
+# pipeline (its page, its timeline, its jobs and their logs, the pipelines it started), the Smart View
+# of one project (its parts, its blocks, its history) and the commit tree of another (what is open in it,
+# reviewed in its place). Nothing is written to the Forgust repository: the app is built from a copy of its web/.
 #
 #   scripts/gen-app-demo.sh <instance URL> [path to the forgust repository, default ../forgust]
 #
-# The instance is one filled by `deploy/seed.py`, of the version checked out, reachable from this
-# machine: http://127.0.0.1:8080. DEMO_LOGIN, DEMO_PASSWORD, DEMO_PROJECT, DEMO_PIPELINE and DEMO_SMART
-# choose who looks at what (alice, the seed's password, acme/shop, 21, acme/platform/marketplace). Needs Docker (the browser that
+# The instance is one filled by `deploy/seed.py`, then by scripts/app-demo/seed-tree.py, of the version checked out, reachable from this
+# machine: http://127.0.0.1:8080. DEMO_LOGIN, DEMO_PASSWORD, DEMO_PROJECT, DEMO_PIPELINE, DEMO_SMART
+# and DEMO_TREE choose who looks at what (alice, the seed's password, acme/shop, 21,
+# acme/platform/marketplace, acme/checkout). Needs Docker (the browser that
 # records, then checks the result, is Playwright's image), node and npm.
 set -eu
 
@@ -35,7 +36,7 @@ browser() {
 # 1. what the app asks the instance for
 browser -v "$work/recorded:/out" "$image" node /scripts/record.mjs "$instance" \
   "${DEMO_LOGIN:-alice}" "${DEMO_PASSWORD:-forgust-demo-pass}" "${DEMO_PROJECT:-acme/shop}" "${DEMO_PIPELINE:-21}" \
-  "${DEMO_SMART:-acme/platform/marketplace}"
+  "${DEMO_SMART:-acme/platform/marketplace}" "${DEMO_TREE:-acme/checkout}"
 
 # 2. the address of the instance is not for the page: a name in its place, and no address left
 python3 - "$work/recorded/recording.json" "$instance" <<'PY'
@@ -53,6 +54,8 @@ for answer in json.loads(text)["answers"].values():
 for host in sorted(filter(None, hosts), key=len, reverse=True):
     text = re.sub(r"https?://" + re.escape(host) + r"(:\d+)?", "https://git.example.com", text)
     text = re.sub(r"(?<![\w.-])" + re.escape(host) + r"(:\d+)?(?![\w-])", "git.example.com", text)
+# the address Forgust signs its own merges with
+text = text.replace("@forgust.local", "@git.example.com")
 text = re.sub(r"http://\d+\.\d+\.\d+\.\d+(:\d+)?", "https://git.example.com", text)
 text = re.sub(r"\b\d+\.\d+\.\d+\.\d+(:\d+)?", "git.example.com", text)
 left = [host for host in hosts if host and host != "git.example.com" and re.search(r"(?<![\w.-])" + re.escape(host) + r"(?![\w-])", text)]
@@ -67,7 +70,8 @@ PY
 # 3. the app, with scripts/app-demo/shim.js in its page. The configuration is read from the copy,
 # where its imports are found
 cp "$site/scripts/app-demo/vite.config.mjs" "$web/vite.recording.config.mjs"
-(cd "$web" && WEB="$web" SHIM="$site/scripts/app-demo/shim.js" OUT="$work/demo" \
+(cd "$web" && WEB="$web" SHIM="$site/scripts/app-demo/shim.js" \
+  RECORDING="$work/recorded/recording.json" OUT="$work/demo" \
   node_modules/.bin/vite build --logLevel warn --config vite.recording.config.mjs)
 cp "$work/recorded/recording.json" "$work/demo/recording.json"
 cp -r "$work/recorded/files" "$work/demo/files"

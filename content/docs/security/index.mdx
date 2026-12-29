@@ -2,31 +2,79 @@
 title: Security overview
 description: How Forgust protects your code and your accounts.
 icon: ShieldCheck
+published: true
 ---
 
-Security is built in, not sold separately.
+Most of what follows is on from the first start. The rest is a choice, and this page says which.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Cards>
+  <Card title="Two-factor and passkeys" href="/docs/security/two-factor" description="A second step after the password, or no password at all." />
+  <Card title="Tokens" href="/docs/security/tokens" description="Access for scripts, servers and assistants, each with its own rights." />
+  <Card title="Security scanning" href="/docs/security/scanners" description="Secrets, dependencies, images and code checked where they change." />
+  <Card title="fail2ban" href="/docs/deployment/fail2ban" description="Block at the firewall whoever keeps guessing passwords." />
+</Cards>
 
-## Hardening defaults
+## On a new instance
 
-Strict CSP, an image proxy for Markdown images, rate limits.
+1. **Serve it over https**, behind a [reverse proxy](/docs/deployment/reverse-proxy). Passkeys and security keys need it, and cookies are then sent over https only.
+2. **Name your proxy** in [`trusted_proxies`](/docs/configuration/server#trusted-proxies). Without it, every visitor shares the proxy's address, and its limits.
+3. **Back up the [secret key](/docs/configuration/authentication#the-secret-key)**, apart from the database.
+4. **Require two-factor** for your [organization](/docs/security/two-factor#requiring-it), and turn it on for the administrators, whom that rule does not cover.
+5. **Leave sign-up closed**, as it is by default, unless you want strangers in.
 
-## Running the container safely
+## What is on by default
 
-Read-only root, dropped capabilities, `no-new-privileges`.
+**Passwords and tokens.** Passwords are hashed with Argon2, and tokens are kept as hashes: Forgust can't show either again. The secrets it has to read back, such as CI variables and two-factor seeds, are encrypted with the [secret key](/docs/configuration/authentication#the-secret-key), which a [secret storage](/docs/configuration/secret-storage) can hold.
 
-## Network access from the server
+**Guessing.** Wrong passwords and codes are [limited](/docs/configuration/authentication#passwords-and-sign-up) by address and by account. Visitors without an account may ask for 60 blames, histories and archives a minute, the costly pages ([`[limits]`](/docs/configuration/options#limits)).
 
-`webhooks_allow_local`, `imports_allow_local` and SSRF.
+**Pages.** A strict Content Security Policy lets the web app run its own scripts only, and no other site can put Forgust in a frame. Over https, browsers are told to stay on it for a year.
 
-## Audit
+**Files people add.** Images and videos show in the page. Any other attachment is downloaded, never opened as a page of your instance.
 
-What is recorded, impersonation, session expiry and sign-outs.
+**Images from other sites.** An image in a comment or a README comes through Forgust, so the site it is on doesn't learn who reads it. `security.image_proxy = false` turns that off.
+
+**The container**, with the Docker Compose file, has a read-only file system, no capabilities, and [an ordinary user](/docs/deployment/docker#the-container).
+
+## Where the server may connect
+
+Anyone who manages a project can give Forgust an address to call. So that nobody reaches your internal network this way, private, loopback and link-local addresses are refused, whatever name leads to them. Each use has its switch, in [`[features]`](/docs/configuration/options#features):
+
+| Setting | Lets in |
+| --- | --- |
+| `webhooks_allow_local` | [Webhooks](/docs/integrations/webhooks) to services on your network |
+| `imports_allow_local` | [Imports](/docs/integrations/importing) and repository mirrors from a forge on your network |
+| `image_proxy_allow_local` | Images in texts. Anyone who can comment could then make the server call an internal address: keep it off |
+
+A switch opens every private address, not one: turn it on when you trust everyone who manages a project.
 
 ## Sessions
 
-The session policy (idle timeout, maximum lifetime), and the list of active sessions; see
-[Instance settings](/docs/administration/instance-settings#session-policy).
+A browser stays signed in for 14 days at most, and 8 hours without use. An administrator changes both in **Admin > Settings**.
+
+**Your settings > Sessions** lists where you are signed in, with the browser, the address and the last use. Sign out one you don't recognize, or all the others at once, then change your password. Changing it signs out the other sessions too, but leaves your access tokens working: revoke those in **Your settings > Access tokens**.
+
+In **Admin > Users**, an administrator can sign someone out everywhere, revoke their tokens, or block them, which stops their sessions, tokens and SSH keys at once.
+
+### Signing in as someone else
+
+**Impersonate**, in **Admin > Users**, shows an administrator what a person sees, for an hour at most. A banner says so on every page. Their keys, tokens and account settings stay out of reach, and the audit log says which administrator was behind each change.
+
+## The audit log
+
+Forgust records sign-ins and refusals, changes of accounts, members, rights and settings, and what happens to projects: who, when, and from which address.
+
+- **Admin > Audit log** has everything.
+- **Audit log**, beside a project's security findings, has what concerns that project, for its Maintainers.
+
+Point at a time to see the exact date and the address.
+
+<Screenshot name="audit-log" alt="The audit log in the admin area: who did what, to which project, and when" className="rounded-xl border" />
+
+Reading a repository is not recorded by default. [`audit.repository_reads`](/docs/configuration/options#audit) adds the clones, fetches and downloads of private and internal projects, a line for each.
+
+Nothing is ever deleted from the log. To send it elsewhere, read `GET /api/v1/admin/audit` with an administrator's [token](/docs/security/tokens#personal-access-tokens); `forgust audit-events` prints every event with its fields.
+
+## Reporting a vulnerability
+
+Report a problem in Forgust itself in private, never in a public issue: [how to](https://github.com/forgust-dev/forgust/blob/main/SECURITY.md#reporting-a-vulnerability). The same page says how to check that a release is genuine.

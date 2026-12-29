@@ -15,7 +15,7 @@ A project holds a repository, and what goes with it: issues, merge requests, pip
   Pushing to an address that doesn't exist is refused. Create the project first.
 </Callout>
 
-**Import projects** brings them from GitLab, GitHub, Gitea or Forgejo, with their issues, merge requests, labels, Git LFS files and protected branches. It first shows what it would do, without doing it. CI/CD variables and members come too when you are an Owner of the group they go to; members are matched by their email address.
+[**Import projects**](/docs/integrations/importing) brings them from GitLab, GitHub, Gitea or Forgejo, with their issues, merge requests, labels, Git LFS files and protected branches. It first shows what it would do, without doing it. CI/CD variables and members come too when you are an Owner of the group they go to; members are matched by their email address.
 
 ## The overview
 
@@ -67,8 +67,8 @@ A Maintainer sees **Settings**, at the bottom of the menu:
 | **Repository** | [Protected branches and tags, push rules](/docs/guides/repositories#protected-branches-and-tags), locked files, mirroring |
 | **Merge requests** | [Merge checks and approvals](/docs/guides/merge-requests#merge-checks) |
 | **CI/CD** | Pipelines, [runners](/docs/ci-cd/runners), [variables](/docs/ci-cd/variables-and-secrets), Pages, protected environments, the pipeline and coverage badges |
-| **Automation** | [Dependency updates](/docs/ci-cd/dependency-updates), security scanning, the [Smart View](/docs/guides/smart-view), [AI review](/docs/configuration/ai-review), the bot |
-| **Machine access** | Deploy keys, deploy tokens and access tokens |
-| **Integrations** | Webhooks, [Prometheus metrics](/docs/guides/analytics#prometheus-metrics) |
+| **Automation** | [Dependency updates](/docs/ci-cd/dependency-updates), [security scanning](/docs/security/scanners), the [Smart View](/docs/guides/smart-view), [AI review](/docs/configuration/ai-review), the bot |
+| **Machine access** | [Deploy keys, deploy tokens and access tokens](/docs/security/tokens#machine-access) |
+| **Integrations** | [Webhooks](/docs/integrations/webhooks), [Prometheus metrics](/docs/guides/analytics#prometheus-metrics) |
 
 Only an Owner can change the visibility. [Moving, archiving and deleting](/docs/guides/groups-and-permissions#archiving-and-transferring-projects) a project are for Owners too.

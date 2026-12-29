@@ -32,7 +32,7 @@ Each run is a pipeline named **Renovate**, on the default branch, that the pipel
 - **The bot**: `@renovate-bot-<id>`, named Renovate, a Developer of the project. It opens the merge requests and the Dependency Dashboard issue.
 - **Its token**: made for the run, scoped to the one project, and revoked when the pipeline ends.
 - **Runners**: the instance's runners only, even when the project doesn't use them; none of the project's CI variables are passed.
-- **Security**: Renovate opens the merge requests that fix vulnerable dependencies first, outside the schedule. A dependency finding of security scanning links to the Renovate merge request that fixes it.
+- **Security**: Renovate opens the merge requests that fix vulnerable dependencies first, outside the schedule. A dependency finding of [security scanning](/docs/security/scanners) links to the Renovate merge request that fixes it.
 
 ## Private registries
 

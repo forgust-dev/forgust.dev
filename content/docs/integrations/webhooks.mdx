@@ -2,33 +2,94 @@
 title: Webhooks
 description: Send events to Slack, Discord, Matrix, Mattermost, Teams or any endpoint.
 icon: Webhook
+published: true
 ---
 
-Webhooks post events to other services.
+A webhook sends a request to an address each time something happens: a message in a channel, or the event's data for a service of yours.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+## Adding a webhook
 
-## Creating a webhook
+In a project, a Maintainer opens **Settings > Integrations** and clicks **Add a webhook**. In a group, an Owner does the same: the webhook then covers every project in it, subgroups included.
 
-Events, secret token.
+<Screenshot name="webhooks" alt="New webhook: the URL, the secret, what it posts and on which events" className="rounded-xl border" />
 
-**Generate a secret** makes one for the webhook, shown once: copy it to the receiver.
+- **URL**: where to send.
+- **Secret**: lets the receiver check that a delivery is genuine. **Generate a secret** makes one, shown once: copy it to the receiver.
+- **Posts**: the event's data in JSON, or a message for a chat app.
+- **The events** to send:
 
-A webhook whose secret was lost, after [`forgust admin forget-secrets`](/docs/reference/cli#forgust-admin-forget-secrets), is off, and nothing is sent. **Set a new secret** turns it on again.
+| Event | Sent when | `X-Gitlab-Event` |
+| --- | --- | --- |
+| `push` | Commits or tags are pushed, a branch or a tag is deleted | `Push Hook` |
+| `merge_request` | One is opened, updated, approved, merged, closed | `Merge Request Hook` |
+| `issue` | One is opened, changed, closed | `Issue Hook` |
+| `note` | Someone comments | `Note Hook` |
+| `release` | One is published, changed, deleted | `Release Hook` |
+| `pipeline` | A pipeline changes status | `Pipeline Hook` |
+| `build` | A job changes status | `Job Hook` |
+| `confidential_issue`, `confidential_note` | The same for confidential issues and internal comments | `Confidential Issue Hook`, `Confidential Note Hook` |
 
-## Chat formats
+What is confidential goes only to webhooks that tick those last two: check who reads the channel first.
 
-Slack, Discord, Matrix, Mattermost and Teams.
+A webhook can't be edited: delete it and add another to change its address or its events.
 
-## Confidential events
+## Chat apps
 
-Confidential issues and internal comments only go to hooks that ask for them.
+Make an incoming webhook in the app, and paste its address in **URL**:
 
-## Payloads
+| App | Where the address comes from |
+| --- | --- |
+| **Slack** | An app with **Incoming Webhooks** on |
+| **Discord** | The channel's settings, **Integrations > Webhooks** |
+| **Mattermost** | **Integrations > Incoming Webhooks** |
+| **Teams** | A workflow that posts to a channel when a webhook request is received |
+| **Matrix** | A generic webhook of [matrix-hookshot](https://matrix-org.github.io/matrix-hookshot/) |
 
-GitLab-compatible payloads.
+The channel gets one short message per event, with its links:
+
+```txt
+Alice Martin opened #9 Webhook test in acme/shop
+```
+
+What would only be noise is left out: pipelines that start, jobs that pass, updates of merge requests. To hear about failures alone, tick `build` and not `pipeline`: a job that is allowed to fail is not announced.
+
+## The payload
+
+With **JSON payload**, the body follows GitLab's names, so a receiver written for GitLab reads it. It holds less than GitLab's does: check that the fields you need are there.
+
+```json
+{
+  "object_kind": "issue",
+  "event_type": "issue",
+  "user": { "id": 2, "name": "Alice Martin", "username": "alice" },
+  "project": {
+    "id": 1,
+    "name": "Shop",
+    "path_with_namespace": "acme/shop",
+    "web_url": "https://git.example.com/acme/shop"
+  },
+  "object_attributes": {
+    "id": 10,
+    "iid": 9,
+    "action": "open",
+    "state": "opened",
+    "title": "Webhook test",
+    "description": "hello",
+    "confidential": false,
+    "url": "https://git.example.com/acme/shop/-/issues/9",
+    "created_at": "2026-12-27T18:11:35.252380Z",
+    "updated_at": "2026-12-27T18:11:35.252380Z"
+  }
+}
+```
+
+`X-Forgust-Event` names the event, `X-Forgust-Hook-Id` the webhook, and `X-Forgust-Delivery` the delivery.
+
+## Deliveries
+
+The receiver has 10 seconds to answer with a `2xx` status. Redirects are not followed. Otherwise Forgust tries again, five times in all, over a minute or two. Every try has the same `X-Forgust-Delivery`: use it to skip what you already handled, and answer before you start a long task.
+
+**Deliveries**, beside each webhook, shows its last 50: the status, the error and the time it took.
 
 ## Checking that a delivery is genuine
 
@@ -40,6 +101,23 @@ A delivery of the JSON payload is signed in up to three ways: check the one that
 | **[Standard Webhooks](https://www.standardwebhooks.com)**, for which most languages have a library | `webhook-id`, `webhook-timestamp`, `webhook-signature` | The secret starts with `whsec_`, as generated ones do |
 | **HTTP Message Signatures** ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)), with the instance's own keys, `ed25519` and `ml-dsa-44` (post-quantum) | `Content-Digest`, `Signature-Input`, `Signature` | Always |
 
+### With the secret
+
+This is the simplest. In Python, with `body` as the bytes received, before any JSON is read:
+
+```python
+import hashlib, hmac
+
+def genuine(secret: str, body: bytes, signature: str) -> bool:
+    """signature: the X-Forgust-Signature header"""
+    expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+```
+
+GitLab's `X-Gitlab-Token` header is not sent: a receiver that relies on it has to check this one instead.
+
+### With the instance's keys
+
 The instance's public keys are at `/.well-known/http-message-signatures-directory`, so the receiver holds no secret. A receiver that relies on them:
 
 - **checks `X-Forgust-Hook-Id`**, which is signed, against the webhook it expects. The keys prove which instance sent a request, not which project: anyone who administers a project there can point a webhook at any address, and it is signed as well;
@@ -48,6 +126,17 @@ The instance's public keys are at `/.well-known/http-message-signatures-director
 
 The `ml-dsa-44` signature takes 3 KB of headers. A receiver that refuses them (uWSGI takes 4 KB by default) needs a larger header buffer, or an administrator sets [`webhooks_post_quantum = false`](/docs/configuration/options#features), which leaves `ed25519` alone. A delivery that could not be signed goes out all the same, and the list of deliveries says why.
 
-## Private addresses
+## A lost secret
 
-`features.webhooks_allow_local` and the SSRF risk.
+After [`forgust admin forget-secrets`](/docs/configuration/authentication#when-the-key-is-lost), a webhook that had a secret is off, and nothing is sent. **Set a new secret** turns it on again.
+
+## Services on your network
+
+Forgust refuses to call private and loopback addresses, or any name that leads to one: the delivery fails with `refused: the host resolves to an internal address`. To reach a service on your network, an administrator allows it for the whole instance:
+
+```toml title="forgust.toml"
+[features]
+webhooks_allow_local = true
+```
+
+Everyone who manages a project can then make the server call your internal services: see [Where the server may connect](/docs/security#where-the-server-may-connect). If the service's certificate comes from your own authority, give it to Forgust with [`security.ca_file`](/docs/configuration/options#security).

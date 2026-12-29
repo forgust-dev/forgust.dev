@@ -1,20 +1,28 @@
-// Records what the app asks a seeded instance for, on the pages of one pipeline and on the Smart View
-// of one project: run by scripts/gen-app-demo.sh in the Playwright image, with Forgust's web/ at /web
+// Records what the app asks a seeded instance for, on the pages of one pipeline, on the Smart View of one
+// project and on the commit tree of another: run by scripts/gen-app-demo.sh in the Playwright image, with Forgust's web/ at /web
 // and the output at /out.
 //
-//   node record.mjs <instance URL> <login> <password> <project path> <pipeline iid> <Smart View project path>
+//   node record.mjs <instance URL> <login> <password> <project path> <pipeline iid> <Smart View project path> <commit tree project path>
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 
 const { chromium } = createRequire('/web/')('@playwright/test');
-const [base, login, password, project, iid, smart] = process.argv.slice(2);
+const { afternoon } = await import('./afternoon.mjs');
+const [base, login, password, project, iid, smart, tree] = process.argv.slice(2);
 const out = '/out';
 const api = '/api/v1/';
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ baseURL: base, viewport: { width: 1360, height: 850 } });
+// it is the afternoon there: the tree tells today and yesterday apart, and seed-tree.py counts on it. The
+// replay keeps this clock (shim.js), wherever and whenever it is watched
+const zone = afternoon(new Date());
+const context = await browser.newContext({
+  baseURL: base,
+  viewport: { width: 1360, height: 850 },
+  timezoneId: zone.id,
+});
 const signedIn = await context.request.post(`${api}auth/login`, { data: { login, password } });
 if (!signedIn.ok()) throw new Error(`sign-in as ${login}: ${signedIn.status()}`);
 
@@ -114,13 +122,82 @@ const history = await (await context.request.get(`${map}/history`)).json();
 for (const chapter of history.chapters) await visit(`${smartView}?view=all&history=${chapter.commit}`);
 await visit(`${smartView}?view=all&share=1`);
 if (blocks.length) await visit(`${smartView}?view=all&block=${blocks[0]}&impact=1`);
+
+// the commit tree, as it is for who was there this morning: the line above what is new since. Then each
+// open merge request reviewed in its place, each row unfolded, what its links tell when they are pointed
+// at, each block chosen, and the same as a list
+const tid = (await (await context.request.get(`${api}projects/${encodeURIComponent(tree)}`)).json()).id;
+const { commits, merge_requests } = await (
+  await context.request.get(`${api}projects/${tid}/repository/graph?ref=main`)
+).json();
+const visited = Date.now() - 9 * 3_600_000;
+const mergedAt = new Map(merge_requests.map((m) => [m.iid, Date.parse(m.merged_at)]));
+const was = commits.find((c) => (mergedAt.get(c.merge_request) ?? c.committer.time * 1000) < visited);
+if (!was) throw new Error(`${tree} has nothing older than this morning: was scripts/app-demo/seed-tree.py run?`);
+const kept = { [`forgust.commits.seen.${tid}`]: JSON.stringify({ main: { now: { head: was.id, at: visited } } }) };
+await context.addInitScript((all) => {
+  for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
+}, kept);
+const treeView = `/${tree}/-/commits/main?view=tree`;
+await visit(treeView);
+await page.screenshot({ path: `${out}/recorded-tree.png`, fullPage: true });
+const cards = page.getByRole('button', { name: /^Review !/ });
+const open = await cards.evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') ?? b.textContent));
+if (open.length < 5) throw new Error(`${tree} has ${open.length} open merge requests in its tree`);
+for (const name of open) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+}
+const folds = page.locator('.flow-came button[aria-expanded=false]');
+while (await folds.count()) {
+  await folds.first().click();
+  await page.waitForTimeout(700);
+}
+/** The links of the rows pointed at so far, by where they lead: each has the same card everywhere. */
+const pointed = new Set();
+async function pointAtRows() {
+  for (const link of await page.locator('.flow-rows a[href]').all()) {
+    const to = await link.getAttribute('href');
+    if (pointed.has(to)) continue;
+    pointed.add(to);
+    // the card of the one before may be over this one
+    await page.keyboard.press('Escape');
+    // a title's link covers its row: its card is for its words
+    const words = link.locator('> span');
+    await ((await words.count()) ? words.first() : link).hover();
+    await page.waitForTimeout(600);
+  }
+  await Promise.all(pending.splice(0));
+}
+await pointAtRows();
+await visit(`/${tree}/-/commits/main?view=list`);
+await pointAtRows();
+const { all: parts } = await (
+  await context.request.get(`${api}projects/${tid}/repository/graph/blocks?commits=${commits[0].id}`)
+).json();
+for (const { id } of parts) await visit(`${treeView}&block=${encodeURIComponent(id)}`);
+// what its links lead to first: the map as each commit that changed it left it, the changes of each open
+// one, its page, and the comparison
+const { chapters } = await (await context.request.get(`${api}projects/${tid}/repository/map/history`)).json();
+for (const { commit } of chapters) await visit(`/${tree}/-/smart_view?history=${commit}`);
+for (const name of open) {
+  const mr = `/${tree}/-/merge_requests/${name.match(/!(\d+)/)[1]}`;
+  await visit(mr);
+  await visit(`${mr}/diffs`);
+}
+await page.goto(treeView, { waitUntil: 'load' });
+const compare = await page.getByRole('link', { name: 'Compare' }).first().getAttribute('href');
+await visit(compare);
+const clock = { at: Date.now(), offset: zone.offset };
 await browser.close();
 
 // nothing of the session leaves the instance
 for (const answer of Object.values(answers))
   answer.body = answer.body.replace(/"csrf_token":"[^"]*"/g, '"csrf_token":"recorded"');
 
-writeFileSync(`${out}/recording.json`, JSON.stringify({ pages, answers, missing: [...missing].sort() }));
+writeFileSync(`${out}/recording.json`, JSON.stringify({ clock, kept, pages, answers, missing: [...missing].sort() }));
 for (const [path, body] of Object.entries(files)) {
   const to = `${out}/files${path.split('?')[0]}`;
   mkdirSync(dirname(to), { recursive: true });

@@ -1,37 +1,122 @@
 ---
-title: Importing from GitLab and GitHub
-description: Move repositories, merge requests, issues, labels and members.
+title: Import your projects
+description: Bring repositories, merge requests, issues, labels and members from GitLab, GitHub, Gitea or Forgejo.
 icon: Import
+published: true
 ---
 
-Importers bring whole projects over: repositories, merge requests, issues, labels and members.
+**Import projects**, under **+** at the top of every page, brings projects over from another forge. It starts with a dry run: you see what will come and what won't before anything is created. The forge you import from is only read.
 
-<Callout type="warn" title="Work in progress">
-  This page is a skeleton: the outline is here, the content is coming.
-</Callout>
+<Screenshot name="import" alt="Import projects: the forge, its address, an access token, and the project to import" className="rounded-xl border" />
 
-## What is imported
+## What comes over
 
-Confidential issues stay confidential, internal notes stay internal.
+| What | How it comes |
+| --- | --- |
+| **Repository** | Branches, tags, the commits of every merge request, and Git LFS files |
+| **Merge requests** | With their number, state, labels, milestone, comments and review threads |
+| **Issues** | With their number, labels, milestone, due date and comments. On GitLab, confidential issues stay confidential, and internal notes stay internal |
+| **Labels and milestones** | A GitLab group's milestones become the project's |
+| **Protected branches** | Only when you are an Owner of the group the project goes to |
+| **CI/CD variables** | For Owners too, from GitLab, Gitea and Forgejo. GitHub's aren't read |
+| **Members** | For Owners too: those who have an account here |
 
-The links a project's texts make to itself, at the address it was imported from (its issues, merge requests, commits, files, releases), lead to the same thing here. The texts are not rewritten: what was not imported, or what the reader may not see, keeps its original address. Projects imported before 0.16 have this too.
+You choose among these before the dry run. A project keeps its visibility, unless the group it goes to allows less.
 
-## Dry run
+These don't come over:
 
-Seeing what will happen first.
+- **Releases**: their tags do.
+- **Wikis, packages and container images.**
+- **Secrets** of GitHub, Gitea and Forgejo Actions: no forge gives them back. Add them in **Settings > CI/CD > Variables**.
+- **Pipelines**: the workflow files are in the repository, but they don't run as they are. The [workflow converter](/docs/ci-cd/converter) writes the Forgust version of a GitHub Actions workflow or a `.gitlab-ci.yml`.
 
-## Running an import
+## Before you start
 
-Tokens, scopes, mapping users.
+You need a group where you can create projects, or your own account. Be an **Owner** of the group to bring the variables, protected branches and members too.
 
-The project to import is suggested as you type: the token's own projects, an owner's after `owner/`, or by name. Its path or its URL can be typed whole too.
+| From | Version, on your own server | What the access token needs |
+| --- | --- | --- |
+| GitLab | 12.10 or later | `read_api` and `read_repository` |
+| GitHub | Enterprise Server 3.9 or later | `repo` (classic), or read access to contents, issues, pull requests and metadata (fine-grained) |
+| Gitea | 1.22 or later | `read:repository`, `read:issue`, `read:user` and `read:organization` |
+| Forgejo | 8.0 or later | The same as Gitea |
 
-People are matched to accounts here by email. The import's page says how many were matched, and **Show their names** lists them. What the others wrote keeps their name, marked “imported”, and becomes theirs once they have an account here with that email.
+gitlab.com, github.com, gitea.com and codeberg.org work too.
 
-## Resuming
+A public project can be imported **without a token**, but less comes with it. gitlab.com shows no comments, and GitHub allows 60 requests an hour, gives no members, and people aren't matched to their accounts here.
 
-Imports are resumable.
+The token is kept encrypted, and erased when the import ends, unless you keep the repository in sync.
 
-## Importing from a private network
+## Importing
 
-`features.imports_allow_local`.
+<Steps>
+
+<Step>
+
+### Choose the source
+
+Pick the forge, its address and the token, then **One project** or **Several projects**. For one, type its path or paste its URL: projects are suggested as you type.
+
+For several, you list the projects of your account, or of a group or an organization, and pick up to 300 at once. Archived ones are left out unless you pick them.
+
+</Step>
+
+<Step>
+
+### Say where it goes
+
+Choose the group and the path. A path like `sub/project` creates the subgroup.
+
+**Bring along** lists what comes with the repository. Two of them do more than copy:
+
+- **Map it in the Smart View** turns the [Smart View](/docs/guides/smart-view) on, with the history of the code told by the merge requests you import.
+- **Keep the repository in sync**, off at first, makes the project a [pull mirror](/docs/guides/repositories#mirroring): its branches and tags follow the source, and you can't push to it here. Issues and merge requests come over once. The token is then kept for the mirror.
+
+</Step>
+
+<Step>
+
+### Read the dry run
+
+**Plan the import** counts what each project has and lists what won't come over as it is. Nothing has been created yet: you can still change a path or leave a project out.
+
+</Step>
+
+<Step>
+
+### Start
+
+**Start import** brings the projects over one after the other. You can close the page: the import goes on without it. Yours are listed under **Previous imports**.
+
+</Step>
+
+</Steps>
+
+## People
+
+Forgust matches people to accounts here by their **confirmed email**. The import's page says how many were matched, and **Show their names** lists them.
+
+What the others wrote keeps their name, marked "imported". It becomes theirs when they have an account here and confirm the email that the source showed for them. So you can import first and invite people afterwards.
+
+Forges don't show everyone's email. On your own GitLab, an administrator's token reads them all. Elsewhere, only the people who made their email public can be matched.
+
+## Links
+
+The links a project's texts make to itself (its issues, merge requests, commits and files), at the address it was imported from, lead to the same thing here. The texts are not rewritten: what was not imported, or what the reader may not see, keeps its original address.
+
+## When an import stops
+
+An import waits by itself when the source limits its requests, and its page says until when. After a network error or a restart of Forgust, it tries again and skips what it already brought.
+
+When a project fails, its error is on the import's page. Fix the cause, then **Retry**: it goes on from where it stopped. The token was erased when the import ended, so give it again.
+
+## From a private network
+
+Forgust refuses to import from private and loopback addresses, so that nobody can use it to reach your internal services. If your GitLab is on your own network, an administrator turns that off in the configuration:
+
+```toml
+[features]
+imports_allow_local = true
+```
+
+It applies to repository mirrors too. If the forge's certificate comes from your own authority, give it to Forgust with [`security.ca_file`](/docs/configuration/options#security).
