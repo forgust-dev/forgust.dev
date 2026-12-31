@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Git3Header } from '@/components/blog/git-3-header';
 import { LogFramesHeader } from '@/components/blog/log-header';
 import { PostCover } from '@/components/blog/post-cover';
 import { RunnerSlotsHeader } from '@/components/blog/runner-header';
@@ -6,6 +7,7 @@ import type { BlogPost } from '@/lib/blog';
 
 /** Headers drawn for one post, by the name its `header` gives. */
 const headers: Record<string, ComponentType<{ className?: string }>> = {
+  'git-3': Git3Header,
   'log-frames': LogFramesHeader,
   'runner-slots': RunnerSlotsHeader,
 };

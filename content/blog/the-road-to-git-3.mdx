@@ -1,0 +1,160 @@
+---
+title: The road to Git 3.0
+description: Thirteen years after 2.0, Git is about to change what a new repository is made of. What moves, why it took so long, what will break, and how Forgust gets ready.
+metaTitle: "The road to Git 3.0: SHA-256, reftable, and what will break"
+metaDescription: Git 3.0 makes SHA-256 and reftable the defaults of new repositories. What changes and why, when to expect it, what will break, and how to test your tools today.
+date: 2026-12-31
+authors: [d3vyce]
+tags: [Git]
+header: git-3
+---
+
+On 21 December, Git went from 2.56 to **2.98**. Nothing is missing in between: the number is a signal. Its [release notes](https://github.com/git/git/blob/v2.98.0/Documentation/RelNotes/2.98.0.adoc) call it the "antepenultimate release to prepare for the long anticipated Git 3.0 which has been vaporware for so long".
+
+Git almost never breaks anything. The last release that was allowed to is 2.0, in May 2014. The next one changes what a new repository is made of: how it names its commits, and how it stores its branches.
+
+## A long road
+
+Nothing in Git 3.0 is new. Its two big changes have been in Git for years, behind an option, waiting for the tools around them.
+
+<Git3Timeline />
+
+The date is not official. Git's documentation says that there is "[no planned release date](https://git-scm.com/docs/BreakingChanges)". [LWN reports](https://lwn.net/Articles/1094575/) the plan presented by Patrick Steinhardt, one of its developers: 2.99 in April 2027, and 3.0 at the same time.
+
+2.99 is for those who can't follow yet. It gets important bug fixes for at least four release cycles, and security fixes for six.
+
+## What changes
+
+| | Git 2 | Git 3 |
+| --- | --- | --- |
+| Hash of a new repository | SHA-1 | SHA-256 |
+| Storage of its branches and tags | `files` | `reftable` |
+| Its first branch | `master` | `main` |
+| A bare repository found by walking up the folders | used | refused |
+| Rust, to build Git | optional | required |
+
+In the first three, the word that counts is **new**: a repository you already have keeps its hash, its storage and its branches, and there is no plan to drop SHA-1. The last two apply to everyone, on the day they upgrade.
+
+### SHA-256: longer names
+
+Git names everything it stores, each commit, folder and file, by [the hash of its content](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects). That is what makes a history hard to tamper with: change one byte of an old file, and every name after it changes too.
+
+It holds as long as two contents never share a name, and for SHA-1 that ended in 2017, when [SHAttered](https://shattered.io/) produced two different PDFs with the same hash. Git detects the attacks known today. The change is for the next one.
+
+What you see is an id of 64 characters instead of 40. What you may not expect is the wall:
+
+<HashWall />
+
+A project can't move by halves, then: its server, its clones, its CI and its mirrors have to change together. And there is no conversion in place. You replay the history into a new repository, where every commit has a new id, and links to the old ones break.
+
+The [original plan](https://git-scm.com/docs/hash-function-transition) has a table that translates between the two, so that both kinds can talk. Git's developers are still working on it. Whether it comes in time for 3.0 is an open question.
+
+### reftable: branches in tables
+
+A branch is only a name that points at a commit. Git keeps each in a small file, `.git/refs/heads/main`, and packs the ones that don't move into one text file, `packed-refs`. You can read it all with `cat`, and it ages badly.
+
+- Deleting one packed branch rewrites the whole file, which can be dozens of megabytes in a large repository.
+- On macOS and Windows, the branches `Fix` and `fix` are the same file.
+- A push that moves several branches is not seen as one change: someone who reads at the wrong time sees half of it.
+
+[reftable](https://git-scm.com/docs/reftable) replaces them with sorted binary tables. A change adds one, and nothing is rewritten in place:
+
+<RefStorages />
+
+Unlike the hash, this one is private to each copy of a repository. A server can use `reftable` and its clones `files`, or the reverse, and an existing repository can switch, with [`git refs migrate`](https://git-scm.com/docs/git-refs), since Git 2.46:
+
+```bash
+git refs migrate --ref-format=reftable
+```
+
+Do it while nothing else writes to the repository. One with worktrees can't switch yet.
+
+What breaks is a script that reads the files by itself. `.git/HEAD` is still there, but it no longer says anything:
+
+```txt
+$ cat .git/HEAD
+ref: refs/heads/.invalid
+```
+
+### main: the name most already use
+
+`git init` has warned since 2020 that the name of the first branch would change. GitHub, GitLab and others moved to `main` long ago, so this one mostly ends a mismatch. A script that makes a repository and then says `master` has to be fixed, or to choose its name with `git init -b`.
+
+### Bare repositories: one less trap
+
+A bare repository is one without a working copy, as on a server. To Git, any folder with the right files inside is one, including a folder that came with a clone. And a repository's configuration can name programs to run.
+
+<BareTrap />
+
+Git 3 only uses a bare repository that you point at, with `--git-dir` or `GIT_DIR`. It is a setting, [`safe.bareRepository`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safebareRepository), and you can have it today:
+
+```bash
+git config --global safe.bareRepository explicit
+```
+
+### Rust, to build it
+
+Parts of Git are now written in Rust. Building it without is still possible in 2.98, and no longer will be in Git 3. If you install Git from a package, you won't notice. It matters to the platforms that have no Rust compiler, and they are the main reason for the long support of 2.99.
+
+### What goes away
+
+Mostly things you have never used: `git whatchanged`, which is `git log --raw`, `git pack-redundant`, [grafts](https://git-scm.com/docs/git-replace), and remotes kept in `.git/branches`. `git checkout`, on the other hand, is on the list of what will **not** go, although `git switch` and `git restore` cover all it does.
+
+## What will break
+
+Your repositories won't. The scripts that make new ones might, and one pattern is everywhere in CI: make an empty repository, then fetch a commit into it.
+
+<InitThenFetch />
+
+We know, because we tried. Each breaking change sits behind a build option, so the Git of today can be built with the defaults of tomorrow:
+
+```bash
+make WITH_BREAKING_CHANGES=YesPlease
+```
+
+Since 0.16, [a job of Forgust's CI](https://github.com/forgust-dev/forgust/blob/v0.18.1/.github/workflows/ci.yml) runs its Git tests on such a build. Forgust had SHA-256 projects since 0.10, a change that touched 60 files, and three places still needed a fix: the checkout of a job, [the copies the runner keeps](/blog/inside-the-forgust-runner#nothing-fetched-twice) of each repository, and the download of actions. All three had a `git init` that never said what it wanted. The runner's copies are also bare repositories, so it now says that it means to use them.
+
+The fix was 22 lines, and the lesson is worth more: **look for `git init`, not for SHA-1.**
+
+## Try it on your own tools
+
+You don't need to build anything. With Git 2.45 or later, in a container or a CI job made for it, this gives you the four defaults:
+
+```bash
+export GIT_DEFAULT_HASH=sha256
+export GIT_DEFAULT_REF_FORMAT=reftable
+git config --global init.defaultBranch main
+git config --global safe.bareRepository explicit
+```
+
+Git 2.98 renames the second one to `GIT_DEFAULT_REF_STORAGE_FORMAT`, and still takes the old name.
+
+Run your scripts and your tests there, then look for:
+
+- a `git init` followed by a `git fetch`: say [`--object-format`](https://git-scm.com/docs/git-init#Documentation/git-init.txt---object-formatformat);
+- a pattern, or a database column, that expects 40 characters;
+- anything that reads `.git/HEAD`, `.git/refs` or `packed-refs`: ask [`git rev-parse`](https://git-scm.com/docs/git-rev-parse) or [`git for-each-ref`](https://git-scm.com/docs/git-for-each-ref);
+- a command run inside a bare repository: add `--git-dir`.
+
+## Is everyone ready?
+
+Git set itself a condition: libraries, applications and forges have to be ready before the defaults change. December moved things:
+
+- **GitHub** opened SHA-256 repositories in [public preview](https://github.blog/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/) on the 3rd, for new ones only.
+- **libgit2**, the library in many Git tools, released [2.0](https://github.com/libgit2/libgit2/blob/main/docs/changelog.md) on the 19th, with SHA-256 and `reftable`. The tools built on it have to follow.
+- **GitLab** still calls SHA-256 projects [an experiment](https://docs.gitlab.com/user/project/), and **Forgejo** has had them [since 7.0](https://forgejo.org/2024-04-release-v7-0/), in 2024.
+- **gitoxide**, the Git library in Rust, lists both formats as [still to do](https://github.com/GitoxideLabs/gitoxide/blob/main/crate-status.md).
+
+For the rest, [Are We SHA-256 Yet?](https://github.com/qnighy/are-we-sha256-yet) keeps a list.
+
+In Forgust, you can choose SHA-256 and `reftable` when you [create a project](/docs/guides/projects), and [an import](/docs/integrations/importing) keeps the hash of its source. The defaults are still SHA-1 and `files`.
+
+## What comes next in Forgust
+
+**Your existing projects stay as they are.** Moving one to SHA-256 would change the id of every commit, so we won't do it behind your back. For new projects, the defaults will follow Git's, one at a time:
+
+<ForgustSteps />
+
+`reftable` can go first because nobody outside the server sees it. SHA-256 reaches your clones, your CI and your mirrors, so it waits for them. Until then, both are yours to choose.
+
+It will have taken Git more than six years to go from the first SHA-256 repository to the first release that makes one by default. If the plan holds, you have until April to find your `git init`.

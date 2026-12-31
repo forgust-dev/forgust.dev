@@ -7,6 +7,7 @@ import { AuthorList } from '@/components/blog/authors';
 import { ChunkRewrite } from '@/components/blog/chunk-rewrite';
 import { IncrementalIndex, LatencyBars, PostingLists, SearchPipeline } from '@/components/blog/diagrams';
 import { FrameWindow } from '@/components/blog/frame-window';
+import { BareTrap, ForgustSteps, Git3Timeline, HashWall, InitThenFetch, RefStorages } from '@/components/blog/git-3';
 import {
   CompressionBars,
   DefinitionGrid,
@@ -27,18 +28,24 @@ import { appName, blogRoute, siteUrl } from '@/lib/shared';
 
 /** What a post may draw with, on top of the components of the docs. */
 const blogComponents = {
+  BareTrap,
   ChunkRewrite,
   CompressionBars,
   DefinitionGrid,
   ForgeTimes,
+  ForgustSteps,
   FrameWindow,
+  Git3Timeline,
+  HashWall,
   IncrementalIndex,
+  InitThenFetch,
   JobOverlap,
   LatencyBars,
   LogLifecycle,
   LogResume,
   OnePort,
   PostingLists,
+  RefStorages,
   RowSplit,
   RunnerArchitecture,
   RunnerConversation,
