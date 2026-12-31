@@ -52,13 +52,29 @@ Forgust writes its files under `data_dir`: `/var/lib/forgust` in the Docker imag
 | `repositories/` | The Git repositories | Yes, with `forgust backup` |
 | `blobs/` | LFS objects, CI files, uploads and images, unless they are [in S3](/docs/configuration/storage) | Yes |
 | `secret.key` | The [key of the stored secrets](/docs/configuration/authentication#the-secret-key) | Yes |
-| `ssh_host_ed25519_key` | The SSH host key: with another one, Git clients refuse to connect | Yes |
+| `ssh_host_ed25519_key`, `ssh_host_mldsa44_ed25519_key` | The [SSH host keys](#ssh-host-keys): with others, Git clients refuse to connect | Yes |
 | `runner-ca.pem` | The authority of the [TLS runners use](/docs/ci-cd/runners#encryption) | Yes |
 | `backups/` | The backups made in **Admin > Backups** | Copy them elsewhere |
 | `code-index/` | The [code search](/docs/configuration/code-search) index | No, it is rebuilt |
 | `smart-view/`, `hooks/`, `run/` | Working files | No |
 
 `forgust backup` takes the database and the repositories, not the other files: see [Before you upgrade](/docs/deployment/upgrading#before-you-upgrade).
+
+## SSH host keys
+
+Git clients recognize the server by its host keys. Forgust makes two at its first start: an Ed25519 key, and a post-quantum one, ML-DSA-44 with Ed25519, for OpenSSH 10.6 and later. The log shows their fingerprints at each start.
+
+The client chooses which one it checks. OpenSSH prefers Ed25519; to use the post-quantum key:
+
+```bash
+ssh -T -p 2222 -o HostKeyAlgorithms=ssh-mldsa44-ed25519 git@git.example.com
+```
+
+To give the keys from the configuration, for one in a [secret storage](/docs/configuration/secret-storage#the-configurations-secrets), set `ssh_host_key` to the private keys, one after the other, each of its own type. Forgust then uses these alone, and makes none: add a post-quantum key yourself, made with OpenSSH 10.6 or later:
+
+```bash
+ssh-keygen -t mldsa44-ed25519 -N "" -f ssh_host_mldsa44_ed25519_key
+```
 
 ## Roles
 

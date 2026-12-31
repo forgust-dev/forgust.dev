@@ -25,7 +25,7 @@ ssh -T -p 2222 git@git.example.com
 
 It answers `Welcome to Forgust` with your username.
 
-Forgust refuses DSA keys, RSA keys under 2048 bits and `ssh-rsa` signatures (SHA-1, off since OpenSSH 8.8). When in doubt, make an Ed25519 key: `ssh-keygen -t ed25519`. The key exchange is post-quantum with OpenSSH 9.0 and later.
+Forgust refuses DSA keys, RSA keys under 2048 bits and `ssh-rsa` signatures (SHA-1, off since OpenSSH 8.8). When in doubt, make an Ed25519 key: `ssh-keygen -t ed25519`. With OpenSSH 10.6 and later, `ssh-keygen -t mldsa44-ed25519` makes a post-quantum one, to sign in and to sign commits. The key exchange is post-quantum with OpenSSH 9.0 and later.
 
 ### After a push
 

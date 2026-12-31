@@ -29,6 +29,13 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.18 to 0.19
+
+- **Backups**: add `ssh_host_mldsa44_ed25519_key`, the post-quantum SSH host key that the server makes in its data directory at its first start. The Ed25519 key doesn't change, so Git clients see no warning.
+- **`server.ssh_host_key`**: if you set it, Forgust makes no post-quantum key. Once upgraded, [add one](/docs/configuration/server#ssh-host-keys) after yours: 0.18 takes a single key.
+- **The database over TLS**: `sslmode=verify-ca` works. Before, it could stop Forgust at its start.
+- **PostgreSQL 18 and later** can use a post-quantum key exchange with Forgust, once [its `ssl_groups` allows it](/docs/configuration/database#over-tls).
+
 ### From 0.17 to 0.18
 
 - **Shared CI caches**: `cache_unused_days = 0` now keeps unused caches for ever. Before, it dropped them all. If you set it, check that this is what you want.
