@@ -204,6 +204,7 @@ export const apiSections: ApiSection[] = [
         icon: 'GitPullRequest',
         operations: {
           'GET /projects/{id}/merge_requests': 'List merge requests',
+          'GET /projects/{id}/merge_requests_by_turn': 'List merge requests by whose turn it is',
           'POST /projects/{id}/merge_requests': 'Create a merge request',
           'GET /projects/{id}/merge_requests/{iid}': 'Get a merge request',
           'GET /projects/{id}/merge_requests_count': 'Count merge requests',
@@ -301,6 +302,8 @@ export const apiSections: ApiSection[] = [
         icon: 'CircleDot',
         operations: {
           'GET /projects/{id}/issues': 'List issues',
+          'GET /projects/{id}/issues_by_turn': 'List issues by whose turn it is',
+          'GET /projects/{id}/issues_board': 'Get the issue board',
           'POST /projects/{id}/issues': 'Create an issue',
           'GET /projects/{id}/issues/{iid}': 'Get an issue',
           'PUT /projects/{id}/issues/{iid}': 'Update an issue',
@@ -442,7 +445,10 @@ export const apiSections: ApiSection[] = [
         icon: 'Globe',
         operations: {
           'GET /projects/{id}/environments': 'List environments',
+          'GET /projects/{id}/environments/recent': 'List what ran where lately',
           'GET /projects/{id}/environments/{env_id}': 'Get an environment',
+          'POST /projects/{id}/environments/{env_id}/deployments/{deployment_iid}/again':
+            'Deploy an older deployment again',
           'GET /projects/{id}/protected_environments': 'List protected environments',
           'POST /projects/{id}/protected_environments': 'Protect an environment',
           'POST /projects/{id}/environments/{env_id}/stop': 'Stop an environment',

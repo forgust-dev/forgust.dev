@@ -7,7 +7,7 @@ published: true
 
 Issues track the work around the code: bugs, ideas, tasks. Each has a number in its project, such as `#12`.
 
-<Screenshot name="issue" alt="An issue: its description, its activity, and its assignees, labels and milestone at the side" className="rounded-xl border" />
+<Screenshot name="issue" alt="An issue: its description, its activity, and at the side how far it got, its labels and its milestone" className="rounded-xl border" />
 
 ## Creating issues
 
@@ -32,6 +32,31 @@ A project can offer descriptions to start from. They are Markdown files on the d
 ```
 
 **Description template** then lists them by name. The one named `Default.md` is filled in by itself. GitHub's form templates (`.yml`) are not read.
+
+## From an issue to production
+
+The **Issues** page sorts the open ones as merge requests are: **Waiting for you**, **Waiting for others** and **Nobody on it yet**. At the end of each row is what comes next:
+
+1. **Take it** assigns the issue to you, for Reporters and above.
+2. **Create a branch** makes one named after the issue, such as `12-remember-the-cart`, and gives the commands to work on it.
+3. **Open a merge request**, once the branch has a commit. It [closes the issue](#closing-an-issue-with-a-merge-request) when it is merged.
+
+<Screenshot name="issues" alt="A project's open issues, by whose turn it is, with what comes next for each" className="rounded-xl border" />
+
+The issue's own page has the same steps at the side, down to production.
+
+### The board
+
+**Board**, at the top of the page, shows how far each issue got. Nobody moves a card: its place comes from who is on the issue and from its merge request.
+
+| Column | The issue |
+| --- | --- |
+| **Nobody on it yet** | Has no assignee and no merge request |
+| **In progress** | Is assigned, or its merge request is a draft |
+| **In review** | Has a merge request that is ready for review |
+| **Merged** | Was closed by a merge request that production doesn't have yet or, without a production environment, that isn't released yet |
+
+The last column needs [environments](/docs/ci-cd/environments) or [releases](/docs/guides/repositories#releases) in the project. The last two are for those who can read its code.
 
 ## Labels and milestones
 
@@ -69,6 +94,16 @@ A comment takes replies, which stay under it. A reply is as internal as the comm
 | `@alice` | The person, who gets a notification and a [to-do](/docs/guides/notifications#to-dos) if they can see it |
 
 The issue or merge request referred to says in its history where it was mentioned. For something in another project, paste its address.
+
+### Showing code
+
+Paste the link to lines of a file, alone on its line, and the text shows the code itself. The link must name the whole id of a commit, since what a branch holds changes:
+
+```txt
+https://git.example.com/acme/shop/-/blob/3f841ca9d0b7e6a25c18f4b93d7e0a61c5f28b94/shop/cart.py#L10-L20
+```
+
+It works in descriptions, comments and release notes, for 30 lines at most: past them, a link leads to the rest. Someone who can't read that project's code sees the link alone.
 
 ### Closing an issue with a merge request
 

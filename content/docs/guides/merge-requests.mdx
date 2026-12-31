@@ -7,7 +7,7 @@ published: true
 
 Merge requests are where code gets reviewed and lands. One proposes to merge a branch into another of the same project: Forgust has no forks.
 
-<Screenshot name="merge-request" alt="A merge request: its description, its pipeline, its readiness and its reviewers" className="rounded-xl border" />
+<Screenshot name="merge-request" alt="A merge request: its description, its activity, and the steps left before the merge at the side" className="rounded-xl border" />
 
 ## Opening a merge request
 
@@ -23,6 +23,21 @@ Developers and above can open one:
 ### Templates
 
 A project can offer descriptions to start from: Markdown files on the default branch, in `.gitlab/merge_request_templates/` or `.github/PULL_REQUEST_TEMPLATE/`, or the single file `.github/pull_request_template.md`. The one named `Default.md` is filled in by itself.
+
+## Whose turn it is
+
+The **Merge requests** page sorts the open ones by who has to act:
+
+| Group | |
+| --- | --- |
+| **Waiting for you** | You were asked for a review, or one of yours needs something: a conflict to solve, a job that failed, a merge that is ready |
+| **Waiting for others** | Someone else has the next step, or it ends by itself, such as a pipeline that runs |
+| **Nobody on it yet** | Opened by a bot or by someone who left, with nobody assigned or reviewing |
+| **Drafts** | Not ready yet |
+
+Each says what it waits for, and those that wait for you have the button that does it: **Review**, **See what failed**, **Merge**. "Ready to merge" there means what it means on the merge request: nothing is left that blocks it.
+
+On the page of a merge request or an issue, the activity says how many updates there are since your last visit. Your browser remembers it, and a new visit begins after an hour away.
 
 ## Reviewing
 
@@ -86,7 +101,7 @@ The file is read on the target branch. It only informs, until the [protected bra
 
 ## Merge checks
 
-**Merge readiness**, on the merge request, says what is missing. These always block it:
+The card at the side of a merge request lists the steps left before the merge, with the next one open and whose turn it is. These always block it:
 
 - it is a draft, or has conflicts;
 - a reviewer requested changes, or someone wrote `/hold`;
@@ -99,7 +114,7 @@ These do when a Maintainer turns them on, in **Settings > Merge requests**:
 - **New critical or high [security findings](/docs/security/scanners)** must be fixed or dismissed.
 - **Approvals**, from the rules above.
 
-Threads that are still open count among the checks left, but don't block.
+Threads that are still open count among the steps left, but don't block.
 
 Forgust doesn't resolve conflicts in the browser: merge or rebase on your computer, and push.
 
@@ -132,7 +147,7 @@ The source branch is deleted after, unless you say otherwise. A protected branch
 
 The **Merged** card says how far the change got: its branch, then its release, staging and production, each with its date, or "not yet". If production went back to an older version, it says so. The issue the merge request closed, and the commit's page, say the same in one line.
 
-<Screenshot name="merged" alt="A merged merge request: the release and the environments its change has reached" className="rounded-xl border" />
+<Screenshot name="merged" alt="A merged merge request: the environments its change has reached" className="rounded-xl border" />
 
 It needs [environments](/docs/ci-cd/environments) or [releases](/docs/guides/repositories#releases) in the project.
 
@@ -157,7 +172,7 @@ branches = ["release/1.2", "release/1.1"]
 
 ## Auto-merge and merge trains
 
-**Set to auto-merge** merges by itself once everything is ready, in the name of whoever set it. New commits or a conflict cancel it, and so does a failed pipeline when the project requires it to succeed.
+**Merge automatically once ready** merges by itself once everything is ready, in the name of whoever set it. New commits or a conflict cancel it, and so does a failed pipeline when the project requires it to succeed.
 
 A **merge train** tests merge requests together before they land, so that two that pass apart don't break the branch once merged. Turn it on in **Settings > Merge requests > Merge checks**, with the pipeline check. **Add to merge train** then queues a merge request: it is tested on top of those ahead of it, and they merge in order. One that fails leaves the train, and those behind it are tested again without it. Nothing merges beside the train: auto-merge and the API are refused too.
 
