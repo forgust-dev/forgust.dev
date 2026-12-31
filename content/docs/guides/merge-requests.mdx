@@ -7,7 +7,7 @@ published: true
 
 Merge requests are where code gets reviewed and lands. One proposes to merge a branch into another of the same project: Forgust has no forks.
 
-<Screenshot name="merge-request" alt="A merge request: its description, its pipeline, its readiness and its reviewers" className="rounded-xl border" />
+<Screenshot name="merge-request" alt="A merge request: its description, its activity, and the steps left before the merge at the side" className="rounded-xl border" />
 
 ## Opening a merge request
 
@@ -37,7 +37,7 @@ The **Merge requests** page sorts the open ones by who has to act:
 
 Each says what it waits for, and those that wait for you have the button that does it: **Review**, **See what failed**, **Merge**. "Ready to merge" there means what it means on the merge request: nothing is left that blocks it.
 
-On a merge request's page, the activity says how many updates there are since your last visit. Your browser remembers it, and a new visit begins after an hour away.
+On the page of a merge request or an issue, the activity says how many updates there are since your last visit. Your browser remembers it, and a new visit begins after an hour away.
 
 ## Reviewing
 
@@ -147,7 +147,7 @@ The source branch is deleted after, unless you say otherwise. A protected branch
 
 The **Merged** card says how far the change got: its branch, then its release, staging and production, each with its date, or "not yet". If production went back to an older version, it says so. The issue the merge request closed, and the commit's page, say the same in one line.
 
-<Screenshot name="merged" alt="A merged merge request: the release and the environments its change has reached" className="rounded-xl border" />
+<Screenshot name="merged" alt="A merged merge request: the environments its change has reached" className="rounded-xl border" />
 
 It needs [environments](/docs/ci-cd/environments) or [releases](/docs/guides/repositories#releases) in the project.
 
