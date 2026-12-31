@@ -25,6 +25,13 @@ docker compose pull
 docker compose up -d
 ```
 
+### 0.18.1
+
+- **Backups**: add `ssh_host_mldsa44_ed25519_key`, the post-quantum SSH host key that the server makes in its data directory at its first start. The Ed25519 key doesn't change, so Git clients see no warning.
+- **`server.ssh_host_key`**: if you set it, Forgust makes no post-quantum key. Once upgraded, [add one](/docs/configuration/server#ssh-host-keys) after yours: 0.18.0 takes a single key.
+- **The database over TLS**: `sslmode=verify-ca` works. Before, it could stop Forgust at its start.
+- **PostgreSQL 18 and later** can use a post-quantum key exchange with Forgust, once [its `ssl_groups` allows it](/docs/configuration/database#over-tls).
+
 ## A new minor version
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
@@ -44,7 +51,7 @@ Change the tag in `compose.yml` to the new version, or download the file of the 
 - **Renovate**: the login that pulls its image is no longer in its jobs. Whoever could change what Renovate runs in a project may have read it, so consider replacing it. If Renovate used it to look up images in that registry, [add the registry](/docs/ci-cd/dependency-updates#private-registries).
 - **Raw files**: `max_raw_bytes` can't go over 256 MiB. LFS files are not concerned.
 - **API**: the tags of an image (`GET .../registry/repositories/{repository_id}/tags`) come by pages of 50, and no longer have `created_at`.
-- **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key).
+- **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key), or, if it is lost for good, [remove the secrets it encrypted](/docs/configuration/authentication#when-the-key-is-lost).
 - **Rate limits**: `anonymous_heavy_reads_per_minute = 0` is refused at the start. Set at least 1.
 - **Merge trains**: where they are on, the API no longer merges beside the train, and auto-merge is refused.
 - **Requested changes**: the author no longer lifts them by asking for another review. Someone else does, or the reviewer approves.

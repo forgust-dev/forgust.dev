@@ -29,6 +29,8 @@ The URL says how the connection is encrypted:
 
 Don't forget `?tls=required` on port 587: without it the password crosses the network in clear. Keep the last form for a relay on the same machine or a private network, without a password.
 
+Over TLS, Forgust offers a post-quantum key exchange (X25519MLKEM768) first; the mail server decides.
+
 Percent-encode special characters in the user and the password: `git@example.com` is `git%40example.com`. If a private authority signed the server's certificate, give it in [`security.ca_file`](/docs/configuration/options#security).
 
 ## Sender address

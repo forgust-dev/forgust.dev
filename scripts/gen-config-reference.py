@@ -65,7 +65,7 @@ ADMIN = {
 # descriptions of the site, for keys config.rs and the example file say too little or nothing about
 NOTES = {
     "server.listen": "Address and port of the HTTP server.",
-    "server.data_dir": "Where Forgust keeps its files: repositories, local blobs, the generated secret key, the SSH host key, the code index and admin-made backups.",
+    "server.data_dir": "Where Forgust keeps its files: repositories, local blobs, the generated secret key, the SSH host keys, the code index and admin-made backups.",
     "server.static_dir": "The built web app. Empty: no web interface, only the APIs and Git.",
     "server.roles": "What this process runs besides the HTTP server, which every process serves: `api` adds the SSH server, `worker` the background jobs (mirrors, cleanups, mail, pipelines' housekeeping). `storage` is accepted and changes nothing yet. A single process runs them all.",
     "server.external_url": "The address browsers type, used in clone URLs, links in emails and OIDC redirects (a trailing slash is dropped). Its host is the relying party of security keys and passkeys, which need https (or `localhost`) and stop working when the host changes.",
@@ -74,7 +74,7 @@ NOTES = {
     "server.commit_email": "Email of the commits Forgust makes.",
     "server.ssh_external": "`host` or `host:port` shown in SSH clone URLs: what Git clients type.",
     "server.ssh_listen": "Address and port of the SSH server. Empty: no SSH.",
-    "server.ssh_host_key": "The SSH host key (OpenSSH private key), meant for an [reference to the secret storage](/docs/configuration/secret-storage#the-configurations-secrets). Empty: `<data_dir>/ssh_host_ed25519_key`, made at the first start.",
+    "server.ssh_host_key": "The [SSH host keys](/docs/configuration/server#ssh-host-keys) (OpenSSH private keys, one after the other, each of its own type), meant for a [reference to the secret storage](/docs/configuration/secret-storage#the-configurations-secrets). Empty: `<data_dir>/ssh_host_ed25519_key` and `ssh_host_mldsa44_ed25519_key` (post-quantum), made at the first start.",
     "secret_storage.address": "The address of OpenBao or HashiCorp Vault, e.g. `https://bao.example.com:8200`. Empty: there is no secret storage.",
     "secret_storage.namespace": "The namespace, when it has them.",
     "secret_storage.auth": "How Forgust signs in: `approle`, or `token` (development only).",
