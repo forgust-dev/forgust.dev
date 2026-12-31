@@ -279,9 +279,9 @@ export function InitThenFetch() {
 }
 
 const steps = [
-  { when: 'Git 3.0 is out, and our tests pass on it', then: 'It replaces Git 2.98 in the image of Forgust' },
-  { when: 'Forgust runs on Git 3', then: 'New projects use reftable by default' },
-  { when: 'The tools around a project can follow', then: 'New projects use SHA-256 by default' },
+  { when: 'Git 3.0 is out, and our tests pass on it', does: 'It replaces Git 2.98 in the image of Forgust' },
+  { when: 'Forgust runs on Git 3', does: 'New projects use reftable by default' },
+  { when: 'The tools around a project can follow', does: 'New projects use SHA-256 by default' },
 ];
 
 /** What Forgust does after Git 3.0, and what each step waits for. */
@@ -295,9 +295,9 @@ export function ForgustSteps() {
         <span>Then</span>
       </div>
       <ol className="space-y-4 sm:space-y-3">
-        {steps.map(({ when, then }, i) => (
+        {steps.map(({ when, does }, i) => (
           <li
-            key={then}
+            key={does}
             className="reveal-cell grid grid-cols-[1.75rem_1fr] items-center gap-x-3 gap-y-2 sm:grid-cols-[1.75rem_1fr_1rem_1fr]"
             style={delay(i)}
           >
@@ -307,7 +307,7 @@ export function ForgustSteps() {
             <span className="text-sm text-fd-muted-foreground">{when}</span>
             <ArrowRight className="hidden size-4 text-fd-muted-foreground sm:block" aria-hidden />
             <span className="col-start-2 rounded-md border border-brand/40 bg-brand-soft/60 px-3 py-2 text-sm font-medium sm:col-start-auto">
-              {then}
+              {does}
             </span>
           </li>
         ))}
