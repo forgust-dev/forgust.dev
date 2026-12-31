@@ -68,19 +68,27 @@ jobs:
       - run: ./teardown-review.sh
 ```
 
-The environments list groups names that share a folder, `review/…`.
-
 ## The Environments page
 
-**Deploy > Environments** lists a project's environments, production first, under **Available** and **Stopped**. Each says what runs there now, then how many commits that is behind the default branch, and how many of them are breaking. A deployment that waits, runs or failed is said after it, and doesn't take its place. **Open** and **Stop** are at the side.
+**Deploy > Environments** draws the way to production: the default branch first, then the environments, up to production. Each says what runs there and since when, then how many commits that is behind the default branch, and how many of them are breaking. A deployment that waits, runs or failed is said under it, and doesn't take its place.
+
+**The last two weeks**, below, shows which version ran where, day by day, with a red dot for a deployment that failed. [Review apps](#review-apps) come last, by their merge request. **Stopped** has the environments that were stopped.
 
 An environment's page lists its last 100 deployments, the live one marked, each with its pipeline, its merge request and its job, and how many commits it brought or took back.
 
 ### What a deployment brings
 
-A deploy job waiting for someone shows there with **Start**, and a failed one with **Run again**. Before you start it, the card says what it changes: "What it brings: 26 commits, 2 breaking", with what breaks first, then the features, the fixes and the dependency updates. When it goes back to an older version, it lists what it takes away. The project's Overview has the same card for production.
+A deploy job waiting for someone shows there with **Deploy**, and a failed one with **Run again**. Before you start it, the card says what it changes: "What it brings: 26 commits, 2 breaking", with what breaks first, then the features, the fixes and the dependency updates. When it goes back to an older version, it lists what it takes away. The project's Overview has the same card for production.
 
 A merge request counts as one commit. Commits are sorted by their [conventional](https://www.conventionalcommits.org) titles: `feat:`, `fix:`, and `!` or `BREAKING CHANGE:` for what breaks. When the environment and the new version each have commits that the other lacks, as after a hotfix, the card doesn't say.
+
+### Rolling back
+
+On an environment's page, **Roll back to it**, beside an older deployment that went through, puts that version back. Forgust first lists the commits that will no longer be there. They stay in the repository.
+
+It runs that deployment's job again, as you, so the job must be able to deploy the same version twice. For a version that was itself rolled back, the button is **Deploy it again**.
+
+You need the right to deploy there and to run jobs on that branch or tag. While something else is being deployed to the environment, it is refused.
 
 ## Stopping an environment
 
