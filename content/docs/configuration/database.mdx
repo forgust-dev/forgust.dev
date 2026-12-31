@@ -49,6 +49,14 @@ ca_file = "/etc/forgust/ca.pem"   # only for an authority of your own
 
 `sslmode=require` encrypts too, but accepts any certificate: it doesn't prove that the server is yours.
 
+Forgust offers a post-quantum key exchange (X25519MLKEM768) first, so that traffic recorded today can't be decrypted by a quantum computer later. PostgreSQL 18 and later can accept it, with OpenSSL 3.5 or later, but don't by default. Turn it on in the server's configuration:
+
+```ini title="postgresql.conf"
+ssl_groups = 'X25519MLKEM768:X25519:prime256v1'
+```
+
+Other servers connect with a classical key exchange.
+
 ### Connections
 
 Each Forgust process opens at most `max_connections` (20 by default), plus 4 for the background jobs. Keep the total under PostgreSQL's own `max_connections`, 100 by default. Connections that are not used are closed after a minute.
