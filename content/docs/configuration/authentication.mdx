@@ -142,17 +142,32 @@ A [secret storage](/docs/configuration/secret-storage#the-root-key) can keep it 
 
 ### When the key is lost
 
-Look for it in your backups first. If it is gone for good, the secrets it encrypted are too, and have to be entered again:
+Look for it in your backups first. If it is gone for good, the secrets it encrypted are too, and have to be entered again. This doesn't apply when the [secret storage](/docs/configuration/secret-storage#the-root-key) wraps the key: without its transit key, the command below fails too.
 
-1. Back up the database, and stop Forgust.
-2. Set `security.secret_key` to a new key, as above.
+1. Stop Forgust, and take a backup:
+
+   ```bash
+   docker compose stop forgust
+   docker compose run --rm forgust backup --output /var/lib/forgust/backups
+   ```
+
+2. Set `security.secret_key` to a new key, made as above. With Docker Compose, `.env` alone doesn't pass it to the container:
+
+   ```yaml title="compose.override.yml"
+   services:
+     forgust:
+       environment:
+         FORGUST_SECURITY__SECRET_KEY: "<the new key>"
+   ```
+
+   It stays there, and needs a backup too.
 3. Run `forgust admin forget-secrets`:
 
    ```bash
    docker compose run --rm forgust admin forget-secrets
    ```
 
-   It lists what the new key can't open, and asks before it takes it away. Note the list.
-4. Start Forgust, and enter those secrets again.
+   It lists what the new key can't open, and asks before it takes it away: they can't be read again afterwards, even with the old key. Note the list. It can wait up to two minutes first, to be sure that no server runs.
+4. Start Forgust with `docker compose up -d`, which gives it the new key (`docker compose start` would not), and enter those secrets again.
 
-People who had two-factor codes sign in with their password, and set them up again. Webhooks and pipeline schedules that lost a secret are off until someone gives them another.
+Two-factor codes are off for the people who had them: until they set them up again, their password is enough, unless they also have a security key. Passkeys and security keys still work. Webhooks and pipeline schedules that lost a secret are off until someone gives them another.

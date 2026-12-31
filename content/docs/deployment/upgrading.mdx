@@ -51,7 +51,7 @@ Change the tag in `compose.yml` to the new version, or download the file of the 
 - **Renovate**: the login that pulls its image is no longer in its jobs. Whoever could change what Renovate runs in a project may have read it, so consider replacing it. If Renovate used it to look up images in that registry, [add the registry](/docs/ci-cd/dependency-updates#private-registries).
 - **Raw files**: `max_raw_bytes` can't go over 256 MiB. LFS files are not concerned.
 - **API**: the tags of an image (`GET .../registry/repositories/{repository_id}/tags`) come by pages of 50, and no longer have `created_at`.
-- **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key).
+- **The secret key**: Forgust no longer makes a new one when `secret.key` is missing and secrets are stored. It doesn't start until you [put it back](/docs/configuration/authentication#the-secret-key), or, if it is lost for good, [remove the secrets it encrypted](/docs/configuration/authentication#when-the-key-is-lost).
 - **Rate limits**: `anonymous_heavy_reads_per_minute = 0` is refused at the start. Set at least 1.
 - **Merge trains**: where they are on, the API no longer merges beside the train, and auto-merge is refused.
 - **Requested changes**: the author no longer lifts them by asking for another review. Someone else does, or the reviewer approves.
