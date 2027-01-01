@@ -36,6 +36,10 @@ docker compose up -d
 
 Change the tag in `compose.yml` to the new version, or download the file of the new release again (your own settings stay in `.env` and `compose.override.yml`), then pull and restart as above.
 
+### From 0.18 to 0.19
+
+- **AI review**: the reviewer option `MAX_REQUESTS`, ignored since 0.14, is read again. If it is still set, in `[ai_review.options]` or in **Admin > AI review**, a large review or description can take that many requests to the model. Remove it to stay at one.
+
 ### From 0.17 to 0.18
 
 - **Shared CI caches**: `cache_unused_days = 0` now keeps unused caches for ever. Before, it dropped them all. If you set it, check that this is what you want.

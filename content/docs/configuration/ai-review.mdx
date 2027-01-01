@@ -5,7 +5,16 @@ icon: Sparkles
 published: true
 ---
 
-A model reviews a merge request when someone who can push asks for it in a comment: `/review` for a review, `/describe` for a title and a description, `/ask <question>` for an answer. The [Forgust bot](/docs/configuration/options#bot) reads the command, Forgust runs the review as a CI job on the instance's runners, and a bot of the project posts what the model says. It never approves, runs no bot command and notifies nobody.
+A model reads a merge request when someone who can push asks for it in a comment, or [by itself](#by-itself-on-new-merge-requests) where the project wants it. The [Forgust bot](/docs/configuration/options#bot) reads the command, Forgust runs the review as a CI job on the instance's runners, and a bot of the project posts what the model says. It never approves, runs no bot command and notifies nobody.
+
+| Command | What it posts |
+| --- | --- |
+| `/review` | A review: a summary, and comments on the lines it has something to say about, with suggested changes. |
+| `/describe` | A title and a description. Whoever may edit the merge request puts them in place of its own with **Apply description**. |
+| `/labels` | Those of the project's labels that fit. Whoever can push adds them with **Apply labels**. |
+| `/ask <question>` | An answer, in the thread of the question. |
+
+`/labels` only chooses among the labels the project has, and never a `backport/…` one: it would [start a backport](/docs/guides/merge-requests#backports).
 
 Settings for this page live in the `[ai_review]` section of `forgust.toml`. Every key can also be set as an environment variable; see the [configuration reference](/docs/configuration/options#ai_review).
 
@@ -13,7 +22,7 @@ Settings for this page live in the `[ai_review]` section of `forgust.toml`. Ever
 
 AI review is off by default, because **the code of every reviewed merge request leaves for `base_url`**: its changes, title and description. The job sends them from the runner that takes it, not from the server. Use an endpoint you trust with this code, or a model of your own.
 
-What the model writes is advice. It reads the changes, so whoever writes a merge request can steer what it says (prompt injection). That is why its output is only ever text marked as automated, and a suggested description or change is applied only by a person. A clean AI review is no sign that a merge request is safe.
+What the model writes is advice. It reads the changes, so whoever writes a merge request can steer what it says (prompt injection). That is why its output is only ever text marked as automated, and a suggestion is applied only by a person, unless the project [chose otherwise](#applying-without-asking) for descriptions and labels. A clean AI review is no sign that a merge request is safe.
 
 ## Turning it on
 
@@ -31,7 +40,7 @@ Two switches, in this order:
 
    Or in **Admin > AI review**: under **Model**, the **Endpoint**, the **API key** and the **Model** (**Fetch models** lists those the endpoint knows), then **Offer AI review to projects** under **Projects**. That switch waits for an endpoint and a model.
 
-2. **Each project uses it.** A Maintainer turns on **Offer AI review on merge requests** in the project's **Settings > Automation > AI review**. Until then, the bot doesn't offer `/review`, `/describe` and `/ask` there.
+2. **Each project uses it.** A Maintainer turns on **Offer AI review on merge requests** in the project's **Settings > Automation > AI review**. Until then, the bot doesn't offer these commands there.
 
 The `api_key` is sent as `Authorization: Bearer` and masked in the job's log. `forgust config` hides it.
 
@@ -40,6 +49,31 @@ The `api_key` is sent as `Authorization: Bearer` and masked in the job's log. `f
 </Callout>
 
 `provider` says which API the reviewer talks to. The one this version knows, `openai`, is any OpenAI-compatible `/chat/completions`: OpenAI, Ollama, vLLM, llama.cpp, LiteLLM and others.
+
+## By itself, on new merge requests
+
+Under **By itself, when a merge request is opened**, in the project's **Settings > Automation > AI review**, a Maintainer chooses what the AI does without being asked. All of it is off by default:
+
+- **Suggest a title and a description**
+- **Suggest labels**
+- **Review the changes**
+
+Each runs once per merge request, when it is opened, or when it is marked ready if it was a draft. It runs in the name of whoever did that, who must be able to push to the project. Merge requests opened by Forgust's own bots are left alone. Runs wait for their turn under `max_concurrent`, for a day at most.
+
+### Applying without asking
+
+Descriptions and labels each have a switch to be applied without a person. The merge request's activity then says so in one line, and there is no comment:
+
+- **The description goes under the author's text**, which stays. The title is replaced, and the activity keeps the old one.
+- **Labels are added.** None is removed.
+
+It stays a suggestion, in a comment with its button, when:
+
+- the model couldn't read all of the changes (see [large merge requests](#large-merge-requests));
+- someone edited the merge request in the meantime;
+- the description would close an issue that the author didn't name.
+
+With these switches on, text in the changes can influence a title, a description and labels with nobody in between. Leave them off where people you don't trust open merge requests.
 
 ## Using a local model
 
@@ -69,6 +103,28 @@ A review is a job on the instance's own [Forgust runners](/docs/ci-cd/runners), 
 
 Before a bot of the project posts it, Forgust checks every comment of a review against the merge request: the line must be in the diff, the version must still be current, the count is capped and repeats are skipped. Suggested changes are checked against the file.
 
+## Large merge requests
+
+The changes are fitted into the model's context, `CONTEXT_TOKENS` below. When they don't all fit:
+
+1. Code is read first, then tests, then data files, then documentation.
+2. Parts that only delete lines are left out, to make room for the others.
+3. What still doesn't fit isn't read. The comment says how many files were read ("Read 57 of 430 files"), and lists the others.
+
+First, set `CONTEXT_TOKENS` to what your model really takes: the default is small. If that isn't enough, `MAX_REQUESTS` lets a `/review` or a `/describe` take several requests, each on a part of the files:
+
+```toml title="forgust.toml"
+[ai_review.options]
+CONTEXT_TOKENS = "128000"
+MAX_REQUESTS = "3"
+```
+
+- **It costs more.** Each request can fill the model's context, so 3 requests can send three times as many tokens. A description takes one more, for its title and summary.
+- **Requests run four at a time.** All of them must end within the job's `timeout_secs`: raise it for a slow model.
+- **When a request fails**, what the others read is posted, and its files are listed as not reviewed. The next `/review` covers them again.
+
+`/labels` and `/ask` always take one request.
+
 ## Reviewer options
 
 `[ai_review.options]` are the reviewer's own options, given to the job as `AI_REVIEW_<NAME>` and shown in its variables: no secrets there. `[ai_review.secret_options]` are masked. In the admin page, both are one `NAME=value` per line under **Reviewer**.
@@ -81,12 +137,15 @@ EXTRA_BODY = '{"chat_template_kwargs": {"enable_thinking": false}}'
 
 | Option | Default | |
 | --- | --- | --- |
-| `CONTEXT_TOKENS` | `32768` | The model's context, in tokens. The changes are fitted into it, in one request, and the files that didn't fit are listed as not reviewed. |
+| `CONTEXT_TOKENS` | `32768` | The model's context, in tokens. The changes are fitted into it, and the files that didn't fit are listed as not reviewed. |
+| `MAX_REQUESTS` | `1` | How many requests one review or description may take, from 1 to 32, when the changes [don't fit in one](#large-merge-requests). |
 | `REQUEST_TIMEOUT_SECS` | `600` | Per request to the model. |
 | `TEMPERATURE` | the endpoint's | Some models (OpenAI's reasoning models) take only their own. |
 | `EXTRA_BODY` | none | A JSON object added to each request's body, for an endpoint's own parameters. On vLLM, `{"chat_template_kwargs": {"enable_thinking": false}}` turns off a Qwen model's thinking, and `{"thinking_token_budget": 4000}` bounds it. |
 
-`MAX_DIFF_BYTES`, `MAX_REQUESTS` and `JSON_MODE`, from earlier versions, are no longer read. The job's log names the options it doesn't read.
+An endpoint that says it is busy (429 or 503) is asked again twice, after the time it asks for, up to a minute. Other errors fail the request.
+
+`MAX_DIFF_BYTES` and `JSON_MODE`, from earlier versions, are no longer read. The job's log names the options it doesn't read.
 
 ## A project's instructions: `.forgust/ai.toml`
 
@@ -110,6 +169,9 @@ diagram = true           # a diagram of the changes
 
 [ask]
 instructions = "Answer briefly."
+
+[labels]
+instructions = "At most three."
 ```
 
 - **It is read from the target branch**, at the merge request's base: a merge request can't change the settings it is reviewed with.
